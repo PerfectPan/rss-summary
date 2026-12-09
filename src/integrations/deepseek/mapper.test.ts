@@ -28,6 +28,14 @@ describe("DeepSeek date granularity", () => {
       day: "2027-01-01",
       timezoneOffset: "+08:00"
     });
+    expect(deepSeekPublicationDay("2026-12-08T16:00:00+00:00")).toEqual({
+      day: "2026-12-09",
+      timezoneOffset: "+08:00"
+    });
+    expect(deepSeekPublicationDay("2026-12-08T16:00:00.000+00:00")).toEqual({
+      day: "2026-12-09",
+      timezoneOffset: "+08:00"
+    });
   });
 
   it("keeps real time-of-day values at instant precision", () => {

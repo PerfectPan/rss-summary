@@ -178,7 +178,7 @@
         ]
       }
     ],
-    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型并开放 API](https://example.com/supplement)**\n并开放 API。\nexample.com · 2026-08-16（仅日期）\n\n采集说明：含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）；1 组查询由 DeepSeek 补充采集\n"
+    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型并开放 API](https://example.com/supplement)**\n并开放 API。\nexample.com · 2026-08-16（仅日期）\n"
   },
   "state": {
     "deepseek-search.json": "{\"version\":1,\"timezoneOffset\":\"+08:00\",\"daily\":{\"2026-08-16\":1},\"cache\":{\"94677a89a16382175f65c3c64793088fc86cd059e571a0a618970493c7a21e47\":{\"request\":{\"provider\":\"https://api.deepseek.com/v1/tools/search\",\"query\":\"Claude Code release\",\"count\":10,\"day\":\"2026-08-16\",\"sinceDay\":\"2026-08-16\",\"sourcePolicy\":\"news\",\"window\":{\"since\":\"2026-08-15T16:00:00.000Z\",\"until\":\"2026-08-16T04:00:00.000Z\"}},\"fetchedAt\":\"2026-08-16T04:00:00.000Z\",\"page\":{\"provider\":\"deepseek\",\"resultCount\":1,\"results\":[{\"id\":\"deepseek:https://example.com/supplement\",\"title\":\"OpenAI 正式发布新模型并开放 API\",\"url\":\"https://example.com/supplement\",\"rankPosition\":1,\"siteName\":\"example.com\",\"snippet\":\"OpenAI 正式发布新模型并开放 API snippet.\",\"summary\":\"OpenAI 正式发布新模型并开放 API，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3}]}}}}\n",

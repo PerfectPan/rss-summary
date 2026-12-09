@@ -110,14 +110,14 @@ it("does not present incomplete collection as no news and keeps recovery informa
       sourceStatus: { ...status, state: "recovered", notes: ["备用来源已完成"] }
     })
   );
-  expect(recovered).toContain("采集说明：备用来源已完成");
+  expect(recovered).not.toContain("采集说明：");
   expect(recovered).not.toContain("数据源状态：");
   expect(
     newsView({
       ...document,
       sourceStatus: { ...status, state: "recovered", notes: ["备用来源已完成"] }
-    }).trailing.at(-1)
-  ).toEqual({ kind: "status", text: "采集说明：备用来源已完成" });
+    }).trailing.some(({ kind }) => kind === "status")
+  ).toBe(false);
   expect(renderViewMarkdown(newsView({ ...document, sourceStatus: { ...status, state: "unavailable" } }))).toContain(
     "无法判断是否有新增"
   );

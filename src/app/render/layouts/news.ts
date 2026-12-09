@@ -1,6 +1,6 @@
 import type { NewsBriefEdition, NewsSourceStatus, SelectedNewsStory } from "../../../editorial/index.js";
 import type { NewsTopic } from "../../products/news/output.js";
-import { displayTime, markdownLinkText } from "../markdown.js";
+import { displayTime, markdownLinkText, trailingStatusLines } from "../markdown.js";
 import type { ViewDocument, ViewItem } from "../view.js";
 
 export type NewsBriefDocument = {
@@ -57,17 +57,10 @@ export function newsView(document: NewsBriefDocument): ViewDocument {
       };
     })
     .filter((section) => section.items.length > 0);
-  const trailing = [
-    ...(document.stories.length === 0
-      ? [{ kind: "plain" as const, text: emptyNewsMessage(document.sourceStatus) }]
-      : []),
-    ...(document.warnings.length > 0
-      ? [{ kind: "status" as const, text: `数据源状态：${document.warnings.join("；")}` }]
-      : []),
-    ...(!document.warnings.length && document.sourceStatus?.notes.length
-      ? [{ kind: "status" as const, text: `采集说明：${document.sourceStatus.notes.join("；")}` }]
-      : [])
-  ];
+  const trailing = trailingStatusLines(
+    document.stories.length === 0 ? emptyNewsMessage(document.sourceStatus) : undefined,
+    document.warnings
+  );
   return {
     title: `${title} · ${document.day}`,
     meta: [`${document.stories.length} 条重要动态 · ${document.windowLabel}`],

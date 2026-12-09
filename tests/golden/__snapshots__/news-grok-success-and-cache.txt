@@ -125,7 +125,7 @@
         ]
       }
     ],
-    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://x.com/openai/status/2088807957918646272)**\n并开放 API。\n@OpenAI · X（Grok 整理） · 10:00\n\n采集说明：含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）\n"
+    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://x.com/openai/status/2088807957918646272)**\n并开放 API。\n@OpenAI · X（Grok 整理） · 10:00\n"
   },
   "grokInvocations": 1,
   "second": {

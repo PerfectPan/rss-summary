@@ -1,6 +1,16 @@
 import { formatCompactCount, parseOffsetMilliseconds } from "../../kernel/index.js";
 import type { ViewDocument, ViewItem } from "./view.js";
 
+export function trailingStatusLines(
+  emptyNotice: string | undefined,
+  warnings: readonly string[]
+): ViewDocument["trailing"] {
+  return [
+    ...(emptyNotice ? [{ kind: "plain" as const, text: emptyNotice }] : []),
+    ...(warnings.length > 0 ? [{ kind: "status" as const, text: `数据源状态：${warnings.join("；")}` }] : [])
+  ];
+}
+
 export function markdownLinkText(value: string): string {
   return value.replace(/([\\[\]])/gu, "\\$1");
 }
