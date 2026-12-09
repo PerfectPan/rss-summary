@@ -20,7 +20,8 @@ function withNewsMarkdown(result: RivusNewsBriefResult): RivusNewsBriefOutput {
         topics: result.topics,
         warnings: result.warnings,
         sourceStatus: result.sourceStatus,
-        windowLabel: result.windowLabel
+        windowLabel: result.windowLabel,
+        timezoneOffset: process.env.FEED_TIMEZONE_OFFSET ?? "+08:00"
       })
     )
   };

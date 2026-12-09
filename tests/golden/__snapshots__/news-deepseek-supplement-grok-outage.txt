@@ -66,7 +66,7 @@
       "recovered": 0,
       "incompleteTopics": [],
       "notes": [
-        "1 个查询由备用来源 DeepSeek 补查；DeepSeek 结果无时间范围过滤，已按发布时间重新核对时间窗"
+        "1 组查询由备用来源 DeepSeek 补查（已按发布时间重新核对窗口）"
       ]
     },
     "windowLabel": "00:00–12:00",
@@ -134,7 +134,7 @@
         ]
       }
     ],
-    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nopenai.com · 2026-08-16（仅日期）\n\n采集说明：1 个查询由备用来源 DeepSeek 补查；DeepSeek 结果无时间范围过滤，已按发布时间重新核对时间窗\n"
+    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nopenai.com · 2026-08-16（仅日期）\n\n采集说明：1 组查询由备用来源 DeepSeek 补查（已按发布时间重新核对窗口）\n"
   },
   "state": {
     "deepseek-search.json": "{\"version\":1,\"timezoneOffset\":\"+08:00\",\"daily\":{\"2026-08-16\":1},\"cache\":{\"70dac268e55f40f6c25510a223e45f0ed880add39ab21843f4e8d3530b026c12\":{\"request\":{\"provider\":\"https://api.deepseek.com/v1/tools/search\",\"query\":\"OpenAI 新模型\",\"count\":10,\"day\":\"2026-08-16\",\"sinceDay\":\"2026-08-16\",\"sourcePolicy\":\"news\",\"window\":{\"since\":\"2026-08-15T16:00:00.000Z\",\"until\":\"2026-08-16T04:00:00.000Z\"}},\"fetchedAt\":\"2026-08-16T04:00:00.000Z\",\"page\":{\"provider\":\"deepseek\",\"resultCount\":1,\"results\":[{\"id\":\"deepseek:https://openai.com/news/new-model\",\"title\":\"OpenAI 正式发布新模型\",\"url\":\"https://openai.com/news/new-model\",\"rankPosition\":1,\"siteName\":\"openai.com\",\"snippet\":\"OpenAI 正式发布新模型 snippet.\",\"summary\":\"OpenAI 正式发布新模型，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3}]}}}}\n",

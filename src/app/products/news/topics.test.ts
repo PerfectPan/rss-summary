@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { buildNewsStoriesWithAudit, projectNewsHit } from "../../../editorial/index.js";
 import { parseNewsTopics } from "./topics.js";
 
 function rawQuery(id: string, text = "AI 正式发布") {
@@ -44,6 +45,64 @@ describe("news topics", () => {
         .filter(({ id }) => ["infrastructure-security", "capital-industry"].includes(id))
         .every(({ sourcePolicy }) => sourcePolicy === "news")
     ).toBe(true);
+
+    const window = {
+      since: Date.parse("2026-12-08T00:00:00+08:00"),
+      until: Date.parse("2026-12-08T19:00:00+08:00"),
+      timezoneOffset: "+08:00"
+    };
+    const samples: Array<{ queryId: string; title: string; summary: string; url: string }> = [
+      {
+        queryId: "coding-agent-release",
+        title: "Claude Code 发布 v2.1.340，新增组织锁定 effort 级别",
+        summary: "Anthropic 更新 Claude Code，支持多项并发修复。",
+        url: "https://x.com/claudedevs/status/1"
+      },
+      {
+        queryId: "runtime-toolchain-change",
+        title: "Node.js 24.10 发布，修复 HTTP 解析器漏洞",
+        summary: "官方发布新版本并建议尽快升级。",
+        url: "https://x.com/nodejs/status/2"
+      },
+      {
+        queryId: "cloud-service-incident",
+        title: "Cloudflare 欧美多地节点宕机",
+        summary: "部分边缘网络请求报错，官方正在排查。",
+        url: "https://x.com/cloudflare/status/3"
+      },
+      {
+        queryId: "open-source-security",
+        title: "Docker Sandboxes 曝严重漏洞",
+        summary: "安全研究者披露第三方组件存在凭据窃取风险。",
+        url: "https://x.com/sec/status/4"
+      }
+    ];
+    for (const sample of samples) {
+      const topic = topics.find((candidate) => candidate.queries.some((query) => query.id === sample.queryId))!;
+      const query = topic.queries.find((candidate) => candidate.id === sample.queryId)!;
+      const hit = projectNewsHit(
+        {
+          id: sample.queryId,
+          title: sample.title,
+          summary: sample.summary,
+          url: sample.url,
+          publishTime: "2026-12-08T10:00:00.000Z",
+          rankPosition: 1
+        },
+        {
+          topicId: topic.id,
+          topicLabel: topic.label,
+          sourcePolicy: topic.sourcePolicy,
+          queryId: query.id,
+          queryText: query.text,
+          subjectAny: query.subjectAny,
+          eventAny: query.eventAny,
+          excludedAny: query.excludedAny
+        },
+        { tier: "unrated", rank: 4 }
+      );
+      expect(buildNewsStoriesWithAudit([hit], window).stories).toHaveLength(1);
+    }
   });
 
   it("rejects duplicate topic ids and empty queries", () => {

@@ -63,10 +63,13 @@ describe("news output projection", () => {
     });
   });
 
-  it("keeps the model-caution warning in the source status", () => {
-    const { sourceStatus } = summarizeNewsSources([request()], [page([{ id: "1" }])]);
-    expect(sourceStatus.notes.join(" ")).toContain("Grok 原生搜索");
+  it("keeps the model-caution note only when Grok returns results", () => {
+    const { sourceStatus, warnings } = summarizeNewsSources([request()], [page([{ id: "1" }])]);
+    expect(sourceStatus.notes.join(" ")).toContain("含 X 平台资讯");
     expect(sourceStatus.state).toBe("healthy");
+    expect(warnings).toEqual([]);
+    const empty = summarizeNewsSources([request()], [page([])]);
+    expect(empty.sourceStatus.notes).toEqual([]);
   });
 
   it("keeps the GLM topic key in the topic projection type", () => {

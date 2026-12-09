@@ -310,8 +310,9 @@ describe("app/config/env news variables", () => {
     await expect(runNewsBrief({ NEWS_SEARCH_MAX_QUERIES: "0" })).rejects.toThrow(
       "Numeric configuration must be an integer between 1 and 32."
     );
+    await expect(runNewsBrief({ NEWS_SEARCH_MODE: "grok", NEWS_GROK_MAX_QUERIES: "8" })).resolves.toBeTruthy();
     await expect(runNewsBrief({ NEWS_SEARCH_MODE: "grok", NEWS_GROK_MAX_QUERIES: "9" })).rejects.toThrow(
-      "Numeric configuration must be an integer between 1 and 4."
+      "Numeric configuration must be an integer between 1 and 8."
     );
   });
 

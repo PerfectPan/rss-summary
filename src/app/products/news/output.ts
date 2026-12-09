@@ -49,7 +49,7 @@ export type NewsBriefAudit = Omit<NewsBriefAuditDraft, "queries"> & {
   queries: NewsQueryAudit[];
 };
 
-const modelSearchCaution = "X 资讯经 Grok 原生搜索和模型整理，未独立核验原文、作者或事实；搜索结果不代表完整时间线";
+const modelSearchCaution = "含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）";
 
 function publishQueryAudit(query: NewsQueryAuditDraft): NewsQueryAudit {
   const { receipt, ...rest } = query;
@@ -100,6 +100,11 @@ function normalizeSettlement(settlement: SearchSettlement): NewsQuerySettlement 
   if (settlement._tag === "Fulfilled") {
     const page = settlement.value as SearchPage & { grok?: NewsNativeReceipt };
     const receipt = page.grok ? page.grok : undefined;
+    const grokContributed =
+      page.provider === "grok" &&
+      (page.mergedSources
+        ? page.mergedSources.some((source) => source.source === "grok" && source.contributed > 0)
+        : page.results.length > 0);
     const value: NewsQueryPage = {
       ...(page.provider ? { provider: page.provider } : {}),
       ...(page.searchUsage ? { searchUsage: page.searchUsage } : {}),
@@ -110,7 +115,7 @@ function normalizeSettlement(settlement: SearchSettlement): NewsQuerySettlement 
       resultCount: page.resultCount,
       results: page.results,
       ...(receipt ? { receipt } : {}),
-      ...(page.provider === "grok" ? { modelCompiled: true } : {})
+      ...(grokContributed ? { modelCompiled: true } : {})
     };
     return { _tag: "Fulfilled", value };
   }
@@ -165,7 +170,7 @@ export function summarizeNewsSources(
   if (outageBackedUp) {
     sourceStatus.notes = [
       ...sourceStatus.notes,
-      `${outageBackedUp} 个查询由备用来源 DeepSeek 补查；DeepSeek 结果无时间范围过滤，已按发布时间重新核对时间窗`
+      `${outageBackedUp} 组查询由备用来源 DeepSeek 补查（已按发布时间重新核对窗口）`
     ];
   }
   // Deferred queries the primary never executed; the supplement covered them.
@@ -173,7 +178,7 @@ export function summarizeNewsSources(
     (result) => result._tag === "Fulfilled" && result.value.providerFallback?.triggeredBy === "query_deferred"
   ).length;
   if (deferredBackedUp) {
-    sourceStatus.notes = [...sourceStatus.notes, `${deferredBackedUp} 个查询主来源本轮未执行，由 DeepSeek 补充采集`];
+    sourceStatus.notes = [...sourceStatus.notes, `${deferredBackedUp} 组查询由 DeepSeek 补充采集`];
   }
   return { sourceStatus, warnings };
 }

@@ -78,6 +78,39 @@ describe("rss-summary/rivus-schedules", () => {
     });
   });
 
+  it("instructs noon and evening news schedules to suppress empty briefs and renders clean empty cards", () => {
+    const built = createRssSummarySchedules({
+      env: { RIVUS_SCHEDULE_FEISHU_CHAT_ID: "oc_test_chat" }
+    });
+    for (const id of ["noon-news-brief", "evening-news-brief"]) {
+      const job = built.jobs.find((entry) => entry.id === id);
+      expect(job?.suppressPrefix).toBe("RIVUS_AUTOMATION_SUPPRESSED:");
+      const prompt = job?.createInput({ occurrence: "2026-12-09T12:30:00+08:00" }).text ?? "";
+      expect(prompt).toContain("itemCount 为 0");
+      expect(prompt).toContain("RIVUS_AUTOMATION_SUPPRESSED: no news updates");
+    }
+
+    const card = renderRssPresentationToFeishuCard({
+      kind: "news",
+      meta: ["0 条重要动态 · 00:00–12:30", "本期未发现符合条件的新资讯。"],
+      footnote: "采集说明：3 组查询由 DeepSeek 补充采集",
+      schemaVersion: 1,
+      sections: [],
+      title: "午间热点 · 2026-12-09"
+    }).card as {
+      body: {
+        elements: Array<{ tag: string; content?: string; text?: { content?: string } }>;
+      };
+    };
+    expect(card.body.elements[0]?.text?.content).toBe("0 条重要动态 · 00:00–12:30");
+    expect(card.body.elements[1]?.tag).toBe("hr");
+    expect(card.body.elements[2]).toMatchObject({
+      tag: "markdown",
+      content: "本期未发现符合条件的新资讯。"
+    });
+    expect(card.body.elements.some((el) => el.text?.content === "采集说明：3 组查询由 DeepSeek 补充采集")).toBe(true);
+  });
+
   it("rejects empty presentations when rendering a Feishu Card 2.0", () => {
     expect(() =>
       renderRssPresentationToFeishuCard({

@@ -71,7 +71,7 @@ export function decodeViewFromMarkdown(markdown: string): ViewDocument {
     if (index <= headingIndex || !line) {
       continue;
     }
-    if (/^数据源状态[：:]/u.test(line)) {
+    if (/^(?:数据源状态|采集说明)[：:]/u.test(line)) {
       footnote = line;
       activeItem = undefined;
       continue;

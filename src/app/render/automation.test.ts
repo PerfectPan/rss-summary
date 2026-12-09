@@ -192,4 +192,37 @@ describe("app/render/automation presentation", () => {
     expect(item?.note).toBe("另有 1 篇论文等待原文核验，暂不直接推送。");
     expect(item?.sources).toEqual([{ label: "个人博客", url: "https://deno.example.test/v2.4" }]);
   });
+
+  it("preserves long footnotes up to 400 chars and truncates cleanly at clause boundaries", () => {
+    const medium = `数据源状态：${"部分来源暂不可用、".repeat(32)}收尾说明`;
+    expect(medium.length).toBeGreaterThan(240);
+    expect(medium.length).toBeLessThan(400);
+    const preserved = renderAutomationPresentation(
+      {
+        title: "Daily AI Digest",
+        meta: ["1 条 AI 动态"],
+        sections: [],
+        trailing: [{ kind: "status", text: medium }],
+        variant: "daily-ai"
+      },
+      "daily-ai"
+    );
+    expect(preserved.footnote).toBe(medium);
+
+    const overflow = `数据源状态：${Array.from({ length: 45 }, (_, index) => `Anthropic Source ${index + 1}`).join("、")}`;
+    const truncated = renderAutomationPresentation(
+      {
+        title: "Daily AI Digest",
+        meta: ["1 条 AI 动态"],
+        sections: [],
+        trailing: [{ kind: "status", text: overflow }],
+        variant: "daily-ai"
+      },
+      "daily-ai"
+    );
+    expect(truncated.footnote).toBeDefined();
+    expect(truncated.footnote!.length).toBeLessThanOrEqual(400);
+    expect(truncated.footnote!.endsWith("…")).toBe(true);
+    expect(truncated.footnote).not.toMatch(/Anthropic S…$/u);
+  });
 });

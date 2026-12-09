@@ -12,12 +12,13 @@ export type NewsBriefDocument = {
   warnings: string[];
   sourceStatus?: NewsSourceStatus;
   windowLabel: string;
+  timezoneOffset?: string;
 };
 
-function cardItem(story: SelectedNewsStory, number: number): ViewItem {
+function cardItem(story: SelectedNewsStory, number: number, timezoneOffset: string): ViewItem {
   const time = /^\d{4}-\d{2}-\d{2}$/u.test(story.publishTime)
     ? `${story.publishTime}（仅日期）`
-    : (displayTime(story.publishTime) ?? story.publishTime);
+    : (displayTime(story.publishTime, timezoneOffset) ?? story.publishTime);
   return {
     shape: "card",
     number,
@@ -44,6 +45,7 @@ function shortTopicLabel(value: string): string {
 /** Lay a noon/evening news brief out as a View IR document. */
 export function newsView(document: NewsBriefDocument): ViewDocument {
   const title = document.edition === "noon" ? "午间热点" : "晚间热点";
+  const timezoneOffset = document.timezoneOffset ?? "+08:00";
   const sections = document.topics
     .filter(({ enabled }) => enabled)
     .map((topic) => {
@@ -51,7 +53,7 @@ export function newsView(document: NewsBriefDocument): ViewDocument {
       return {
         heading: `${topic.icon} ${shortTopicLabel(topic.label)} · ${stories.length}`,
         style: "strong" as const,
-        items: stories.map((story, index) => cardItem(story, index + 1))
+        items: stories.map((story, index) => cardItem(story, index + 1, timezoneOffset))
       };
     })
     .filter((section) => section.items.length > 0);
@@ -63,7 +65,7 @@ export function newsView(document: NewsBriefDocument): ViewDocument {
       ? [{ kind: "status" as const, text: `数据源状态：${document.warnings.join("；")}` }]
       : []),
     ...(!document.warnings.length && document.sourceStatus?.notes.length
-      ? [{ kind: "plain" as const, text: `采集说明：${document.sourceStatus.notes.join("；")}` }]
+      ? [{ kind: "status" as const, text: `采集说明：${document.sourceStatus.notes.join("；")}` }]
       : [])
   ];
   return {

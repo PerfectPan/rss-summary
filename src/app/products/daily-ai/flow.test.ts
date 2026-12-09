@@ -278,6 +278,14 @@ describe("Daily AI subscriptions", () => {
                 status: "failed",
                 itemCount: 0,
                 error: "HTTP 403"
+              },
+              {
+                id: "anthropic-news",
+                kind: "web-page",
+                name: "Anthropic News",
+                status: "failed",
+                itemCount: 0,
+                error: "Web page Anthropic News returned no dated links matching its path prefixes"
               }
             ],
             counts: { fetched: 1, inWindow: 1, ranked: 1, selected: 1, researchPending: 0 },
@@ -286,6 +294,7 @@ describe("Daily AI subscriptions", () => {
         })
       }
     );
-    expect(result.warnings).toContain("官方来源采集不完整：xAI News（HTTP 403）");
+    expect(result.warnings).toEqual(["部分官方来源暂不可用：xAI News、Anthropic News"]);
+    expect(result.sourceAudit.industry?.sources[0]?.error).toBe("HTTP 403");
   });
 });

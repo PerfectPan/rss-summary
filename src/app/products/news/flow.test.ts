@@ -398,7 +398,7 @@ describe("Rivus news brief Tool adapter", () => {
         }
       )
     );
-    expect(partial.warnings).toEqual(["采集覆盖不完整：科技新闻；详见采集审计"]);
+    expect(partial.warnings).toEqual(["部分主题采集失败：科技新闻"]);
     expect(partial.audit.queries).toEqual([
       expect.objectContaining({ queryId: "working", status: "ok" }),
       expect.objectContaining({
@@ -581,7 +581,7 @@ describe("Rivus news brief Tool adapter", () => {
     expect(search).toHaveBeenCalledTimes(4);
     expect(sleep).toHaveBeenCalledTimes(2);
     expect(sleepDelays).toEqual([125, 250]);
-    expect(result.warnings).toEqual(["采集覆盖不完整：technology；详见采集审计"]);
+    expect(result.warnings).toEqual(["部分主题采集失败：technology"]);
     expect(result.audit.queries).toEqual([
       expect.objectContaining({ queryId: "limited", status: "failed" }),
       expect.objectContaining({ queryId: "working", status: "ok" })
@@ -982,7 +982,7 @@ it.each([{}, { NEWS_SEARCH_MODE: "grok" }, { DOUBAO_SEARCH_API_KEY: "unused" }])
         grok: { rejectedResults: 2, costUsd: 0.01 },
         searchUsage: { dailyUsed: 1, dailyLimit: 4, monthlyLimit: 120 }
       });
-      expect(result.warnings.join(" ")).toContain("未独立核验");
+      expect(result.warnings).toEqual(["本轮按预算轮换采集 1/3 组主题"]);
       const cached = await run();
       expect(grok).toHaveBeenCalledTimes(1);
       expect(cached.audit.queries.find(({ status }) => status === "ok")?.searchUsage?.source).toBe("cache");
@@ -993,7 +993,7 @@ it.each([{}, { NEWS_SEARCH_MODE: "grok" }, { DOUBAO_SEARCH_API_KEY: "unused" }])
   }
 );
 
-it("uses full topic text for Grok and preserves the model warning on healthy coverage", async () => {
+it("uses full topic text for Grok and records the model note only when Grok returns results", async () => {
   const query = {
     ...newsQuery("test", "OpenAI released", ["OpenAI"], ["released"]),
     glm: {
@@ -1002,11 +1002,23 @@ it("uses full topic text for Grok and preserves the model warning on healthy cov
       sourceQueries: { "openai.com": "domain-specific" }
     }
   };
-  const search = vi.fn<() => Promise<{ provider: "grok"; resultCount: number; results: never[] }>>(async () => ({
-    provider: "grok" as const,
-    resultCount: 0,
-    results: []
-  }));
+  const search = vi.fn<() => Promise<{ provider: "grok"; resultCount: number; results: NewsSearchResult[] }>>(
+    async () => ({
+      provider: "grok" as const,
+      resultCount: 1,
+      results: [
+        {
+          id: "grok-1",
+          title: "OpenAI released",
+          url: "https://x.com/openai/status/1",
+          summary: "OpenAI released a new model.",
+          publishTime: "2026-10-08T02:00:00.000Z",
+          authInfoLevel: 4,
+          rankPosition: 1
+        }
+      ]
+    })
+  );
   const result = await Effect.runPromise(
     generateRivusNewsBrief(
       { edition: "noon", occurrence: "2026-10-08T04:30:00Z" },
@@ -1027,7 +1039,8 @@ it("uses full topic text for Grok and preserves the model warning on healthy cov
     })
   );
   expect(result.sourceStatus?.state).toBe("healthy");
-  expect(result.warnings.join(" ")).toContain("未独立核验");
+  expect(result.warnings).toEqual([]);
+  expect(result.sourceStatus?.notes.join(" ")).toContain("未独立核验");
 });
 
 it.each([undefined, "grok"])("does not retry Grok failures or invoke fallback in mode %s", async (mode) => {
@@ -1223,8 +1236,8 @@ describe("DeepSeek news fallback", () => {
         searchUsage: { source: "network", dailyLimit: 14, monthlyLimit: 420 }
       });
       expect(outcome.result.stories[0]).toMatchObject({ siteName: "Microsoft DevBlogs" });
-      expect(outcome.result.sourceStatus?.notes.join(" ")).toContain("1 个查询由备用来源 DeepSeek 补查");
-      expect(outcome.result.sourceStatus?.notes.join(" ")).toContain("已按发布时间重新核对时间窗");
+      expect(outcome.result.sourceStatus?.notes.join(" ")).toContain("1 组查询由备用来源 DeepSeek 补查");
+      expect(outcome.result.sourceStatus?.notes.join(" ")).toContain("已按发布时间重新核对窗口");
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
@@ -1686,7 +1699,7 @@ describe("DeepSeek news supplement", () => {
         providerFallback: { triggeredBy: "query_deferred" },
         mergedSources: [{ source: "deepseek", status: "ok", fetched: 1, contributed: 1 }]
       });
-      expect(result.sourceStatus?.notes.join(" ")).toContain("1 个查询主来源本轮未执行，由 DeepSeek 补充采集");
+      expect(result.sourceStatus?.notes.join(" ")).toContain("1 组查询由 DeepSeek 补充采集");
       expect(result.stories.map(({ canonicalUrl }) => canonicalUrl).sort()).toEqual([
         "https://example.com/deferred-only",
         "https://example.com/selected",
