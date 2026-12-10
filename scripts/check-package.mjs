@@ -86,6 +86,7 @@ try {
 
   const installed = join(consumer, "node_modules", "rss-summary");
   requireFile(join(installed, "dist", "app", "rivus", "plugin.d.ts"));
+  requireFile(join(installed, "dist", "app", "rivus", "schedules.d.ts"));
   requireFile(join(installed, "docs", "development", "rivus-plugin.md"));
   requireFile(join(installed, "industry-feeds.json"));
   requireFile(join(installed, "news-topics.json"));
@@ -99,8 +100,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import plugin from "rss-summary/rivus-plugin";
+import { jobs as scheduleJobs } from "rss-summary/rivus-schedules";
 import { assertRivusPluginConforms } from "@rivus/agent/testing";
 createRequire(import.meta.url).resolve("rss-summary/rivus-plugin");
+createRequire(import.meta.url).resolve("rss-summary/rivus-schedules");
+if (!Array.isArray(scheduleJobs) || scheduleJobs.length !== 5) {
+  throw new Error("Expected 5 native Rivus v2 ScheduleJob definitions from rss-summary/rivus-schedules");
+}
 const installed = ${JSON.stringify(installed)};
 const { loadEnvConfig } = await import(
   pathToFileURL(join(installed, "dist", "app", "config", "env.js")).href

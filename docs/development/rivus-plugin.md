@@ -1,6 +1,11 @@
 # Rivus Agent Plugin
 
-`rss-summary/rivus-plugin` is an external Plugin for `@rivus/agent`. The Host owns scheduling, model execution, channel rendering, Feishu delivery, credentials, traces, and the delivery ledger. This package owns source collection, filtering, ranking, audit data, and presentation semantics.
+`rss-summary` exposes two integration subpaths for Rivus hosts:
+
+- **`rss-summary/rivus-schedules`** (recommended for Rivus Gateway v2 / Superagent-first deployments): zero-`@rivus/agent`-runtime-dependency ESM module exporting native `ScheduleJob[]` (`jobs`, `createRssSummarySchedules`, and `renderRssPresentationToFeishuCard`) directly loadable via `superagent.scheduleModules`. Configure the target channel via `RIVUS_SCHEDULE_FEISHU_CHAT_ID` (or `RIVUS_SCHEDULE_CHANNEL_ID` + `RIVUS_SCHEDULE_TARGET_JSON`).
+- **`rss-summary/rivus-plugin`** (legacy plugin contract for `@rivus/agent` 0.12–0.24 hosts): registers the `rss-digest` profile, tools, and automations through `RivusPluginRegistry`.
+
+The Host owns scheduling, model execution, channel rendering, Feishu delivery, credentials, traces, and the delivery ledger. This package owns source collection, filtering, ranking, audit data, and presentation semantics.
 
 Each Automation returns two compatible views of the same result: canonical Markdown remains the durable fallback, while `createPresentation` projects that Markdown into the channel-neutral Automation Presentation IR (`kind`, `title`, metadata, sections, items, notes, and source links). The adapter treats an explicit `来源：...` line as the semantic label for the preceding link rather than as a second item note, keeps collection labels out of event headlines, gives common providers readable badge labels, and collapses repeated provider badges per item. A modern Rivus Host renders the IR with native channel components; an older Host safely falls back to Markdown. The Plugin never emits CardKit JSON or chooses Feishu colors, spacing, buttons, or containers.
 
