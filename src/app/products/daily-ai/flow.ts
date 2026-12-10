@@ -125,16 +125,14 @@ export async function generateDailyAiDigest(
   if (digest.evidence.length === 0) {
     throw new Error("Daily AI digest has no usable evidence from subscribed X accounts or official sources.");
   }
+  const failedOfficial = official.audit?.sources.filter(({ status }) => status !== "ok") ?? [];
   return {
     ...digest,
     day,
     windowLabel,
     generatedAt: (dependencies.now ?? (() => new Date()))().toISOString(),
-    warnings: [
-      ...(official.audit?.sources
-        .filter(({ status }) => status !== "ok")
-        .map(({ name, error }) => `官方来源采集不完整：${name}${error ? `（${error}）` : ""}`) ?? [])
-    ],
+    warnings:
+      failedOfficial.length > 0 ? [`部分官方来源暂不可用：${failedOfficial.map(({ name }) => name).join("、")}`] : [],
     sourceAudit: {
       xAccounts: xAccounts.audit,
       ...(official.audit ? { industry: official.audit } : {})

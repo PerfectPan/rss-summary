@@ -139,6 +139,25 @@ function presentItem(item: ViewItem): AutomationPresentationItem {
  * footnote and resets the active item, plain notices join the last item's
  * note when one exists and otherwise land in meta (capped, then footnote).
  */
+function boundedFootnote(value: string, maximum = 400): string {
+  const normalized = value.replace(/\s+/gu, " ").trim();
+  if (!normalized) {
+    return "未命名";
+  }
+  if (normalized.length <= maximum) {
+    return normalized;
+  }
+  const slice = normalized.slice(0, maximum - 1);
+  const cut = Math.max(
+    slice.lastIndexOf("；"),
+    slice.lastIndexOf("、"),
+    slice.lastIndexOf("，"),
+    slice.lastIndexOf(" ")
+  );
+  const trimmed = cut >= Math.floor(maximum * 0.6) ? slice.slice(0, cut).trimEnd() : slice.trimEnd();
+  return `${trimmed}…`;
+}
+
 function replayTrailing(
   trailing: ViewDocument["trailing"],
   meta: string[],
@@ -148,7 +167,7 @@ function replayTrailing(
   let active = lastItem;
   for (const entry of trailing) {
     if (entry.kind === "status") {
-      footnote = bounded(entry.text, 240);
+      footnote = boundedFootnote(entry.text);
       active = undefined;
       continue;
     }
@@ -159,7 +178,7 @@ function replayTrailing(
     if (meta.length < 6) {
       meta.push(bounded(entry.text, 80));
     } else if (footnote === undefined) {
-      footnote = bounded(entry.text, 240);
+      footnote = boundedFootnote(entry.text);
     }
   }
   return footnote;

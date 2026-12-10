@@ -125,7 +125,7 @@
     },
     "phase": "render",
     "itemCount": 1,
-    "markdown": "# Daily AI Digest · 2026-08-16\n\n1 条 AI 动态 · 2026-08-15 12:00–2026-08-16 12:00 +08:00 · 来源可追溯 · 质量不足不凑数\n\n## 模型发布\n\n1. Claude 更新了 TypeScript 工具链 [↗ #1 · X（Grok 整理）](https://x.com/claudedevs/status/2088596564997046272)"
+    "markdown": "# Daily AI Digest · 2026-08-16\n\n1 条 AI 动态 · 2026-08-15 12:00–2026-08-16 12:00 +08:00\n\n## 模型发布\n\n1. Claude 更新了 TypeScript 工具链 [↗ #1 · X（Grok 整理）](https://x.com/claudedevs/status/2088596564997046272)"
   },
   "state": {
     "feeds.json": "[]\n",

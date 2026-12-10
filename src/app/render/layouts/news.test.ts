@@ -81,7 +81,7 @@ describe("app/render/news-render", () => {
     expect(markdown).toContain("**💻 科技 · 1**");
     expect(markdown).toContain("Headline");
     expect(markdown).not.toContain("空主题");
-    expect(markdown).toContain("数据源状态：某源：1 个查询暂不可用");
+    expect(markdown).not.toContain("数据源状态：");
   });
 });
 
@@ -110,9 +110,55 @@ it("does not present incomplete collection as no news and keeps recovery informa
       sourceStatus: { ...status, state: "recovered", notes: ["备用来源已完成"] }
     })
   );
-  expect(recovered).toContain("采集说明：备用来源已完成");
+  expect(recovered).not.toContain("采集说明：");
   expect(recovered).not.toContain("数据源状态：");
+  expect(
+    newsView({
+      ...document,
+      sourceStatus: { ...status, state: "recovered", notes: ["备用来源已完成"] }
+    }).trailing.some(({ kind }) => kind === "status")
+  ).toBe(false);
   expect(renderViewMarkdown(newsView({ ...document, sourceStatus: { ...status, state: "unavailable" } }))).toContain(
     "无法判断是否有新增"
   );
+  const utcMarkdown = renderViewMarkdown(
+    newsView({
+      ...document,
+      edition: "evening",
+      windowLabel: "12:30–19:00",
+      timezoneOffset: "+08:00",
+      topics: [
+        {
+          id: "security",
+          label: "基础设施与安全事件",
+          icon: "🛡️",
+          enabled: true,
+          sourcePolicy: "news",
+          maxItems: 2,
+          queries: []
+        }
+      ],
+      stories: [
+        {
+          id: "s-utc",
+          title: "HashiCorp 供应链安全通告",
+          canonicalUrl: "https://x.com/slowmist_team/status/1",
+          summary: "通告摘要。",
+          siteName: "@SlowMist_Team · X（Grok 整理）",
+          publishTime: "2026-12-08T10:54:31.538Z",
+          rankScore: 0,
+          authInfoLevel: 4,
+          topicIds: ["security"],
+          topicLabels: ["基础设施与安全事件"],
+          queryIds: ["open-source-security"],
+          queries: ["open-source-security"],
+          queryHits: 1,
+          scoreBreakdown: { rank: 16, authority: 0, freshness: 8, crossQuery: 0 },
+          score: 24,
+          selectedTopicId: "security"
+        }
+      ]
+    })
+  );
+  expect(utcMarkdown).toContain("@SlowMist_Team · X（Grok 整理） · 18:54");
 });

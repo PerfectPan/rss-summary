@@ -55,7 +55,7 @@ ledger conservatively counts every reserved attempt, including failed attempts a
 | `DEEPSEEK_SEARCH_MONTHLY_LIMIT` | `420` | integer `0..1000000` | Attempt cap the DeepSeek caller enforces over its own ledger for the current local month |
 | `DEEPSEEK_SEARCH_STATE_FILE` | `deepseek-search.json` beside `NEWS_SEARCH_STATE_FILE` | nonempty path | DeepSeek's own budget ledger and raw cache, independent of the primary's |
 
-Grok further limits standalone news query plans with `NEWS_GROK_MAX_QUERIES=1` (range `1..4`). Query caps are
+Grok further limits standalone news query plans with `NEWS_GROK_MAX_QUERIES=1` (range `1..8`). Query caps are
 bounded by the number of enabled configured queries. `DAILY_AI_NEWS_MAX_QUERIES` is obsolete.
 Account retrieval uses `DAILY_AI_X_HANDLES` and `X_ACCOUNT_POSTS_PER_FETCH`; see [X collection](grok-x-search.md). A zero daily or monthly limit
 blocks new provider requests; an eligible cache entry may still be read. The caps constrain attempts,

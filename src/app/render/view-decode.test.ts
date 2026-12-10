@@ -66,6 +66,29 @@ describe("app/render/view-decode", () => {
     expect(view.trailing).toEqual([{ kind: "status", text: "数据源状态：X 资讯经 Grok 整理" }]);
   });
 
+  it("routes 采集说明 lines to the status footnote instead of the last item note", () => {
+    const view = decodeViewFromMarkdown(`# 晚间热点 · 2026-12-08
+
+1 条重要动态 · 12:30–19:00
+
+**🛡️ 基础设施与安全事件 · 1**
+
+**1. [HashiCorp 安全通告](https://x.com/slowmist_team/status/1)**
+摘要内容。
+@SlowMist_Team · 18:54
+
+采集说明：含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）；3 组查询由 DeepSeek 补充采集
+`);
+
+    expect(view.sections[0]?.items[0]?.notes).toEqual(["摘要内容。", "@SlowMist_Team · 18:54"]);
+    expect(view.trailing).toEqual([
+      {
+        kind: "status",
+        text: "采集说明：含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）；3 组查询由 DeepSeek 补充采集"
+      }
+    ]);
+  });
+
   it("falls back to the generic title and a 动态 section for headingless text", () => {
     const view = decodeViewFromMarkdown("一条没有标题的说明\n\n- 列表项 [来源 ↗](https://example.com/a)");
     expect(view.title).toBe("Rivus 自动简报");

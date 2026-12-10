@@ -74,9 +74,7 @@
     "edition": "noon",
     "generatedAt": "2026-08-16T04:00:00.000Z",
     "itemCount": 1,
-    "warnings": [
-      "X 资讯经 Grok 原生搜索和模型整理，未独立核验原文、作者或事实；搜索结果不代表完整时间线"
-    ],
+    "warnings": [],
     "sourceStatus": {
       "state": "healthy",
       "queries": 1,
@@ -84,7 +82,7 @@
       "recovered": 0,
       "incompleteTopics": [],
       "notes": [
-        "X 资讯经 Grok 原生搜索和模型整理，未独立核验原文、作者或事实；搜索结果不代表完整时间线"
+        "含 X 平台资讯（经 Grok 搜索整理，未独立核验原文）"
       ]
     },
     "windowLabel": "00:00–12:00",
@@ -153,7 +151,7 @@
         ]
       }
     ],
-    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nopenai.com · 2026-08-16（仅日期）\n\n数据源状态：X 资讯经 Grok 原生搜索和模型整理，未独立核验原文、作者或事实；搜索结果不代表完整时间线\n"
+    "markdown": "# 午间热点 · 2026-08-16\n\n1 条重要动态 · 00:00–12:00\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nopenai.com · 2026-08-16（仅日期）\n"
   },
   "state": {
     "deepseek-search.json": "{\"version\":1,\"timezoneOffset\":\"+08:00\",\"daily\":{\"2026-08-16\":2},\"cache\":{\"70dac268e55f40f6c25510a223e45f0ed880add39ab21843f4e8d3530b026c12\":{\"request\":{\"provider\":\"https://api.deepseek.com/v1/tools/search\",\"query\":\"OpenAI 新模型\",\"count\":10,\"day\":\"2026-08-16\",\"sinceDay\":\"2026-08-16\",\"sourcePolicy\":\"news\",\"window\":{\"since\":\"2026-08-15T16:00:00.000Z\",\"until\":\"2026-08-16T04:00:00.000Z\"}},\"fetchedAt\":\"2026-08-16T04:00:00.000Z\",\"page\":{\"provider\":\"deepseek\",\"resultCount\":2,\"results\":[{\"id\":\"deepseek:https://openai.com/news/new-model\",\"title\":\"OpenAI 正式发布新模型\",\"url\":\"https://openai.com/news/new-model\",\"rankPosition\":1,\"siteName\":\"openai.com\",\"snippet\":\"OpenAI 正式发布新模型 snippet.\",\"summary\":\"OpenAI 正式发布新模型，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3},{\"id\":\"deepseek:https://example.com/deepseek-only\",\"title\":\"OpenAI 正式发布新模型并开放 API\",\"url\":\"https://example.com/deepseek-only\",\"rankPosition\":2,\"siteName\":\"example.com\",\"snippet\":\"OpenAI 正式发布新模型并开放 API snippet.\",\"summary\":\"OpenAI 正式发布新模型并开放 API，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3}]}},\"e4bd1f4f93a7f7182d1bb0ac45586bb327d1e48110c1fbc6c5ddba7c509a0a70\":{\"request\":{\"provider\":\"https://api.deepseek.com/v1/tools/search\",\"query\":\"OpenAI new model\",\"count\":10,\"day\":\"2026-08-16\",\"sinceDay\":\"2026-08-16\",\"sourcePolicy\":\"news\",\"window\":{\"since\":\"2026-08-15T16:00:00.000Z\",\"until\":\"2026-08-16T04:00:00.000Z\"}},\"fetchedAt\":\"2026-08-16T04:00:00.000Z\",\"page\":{\"provider\":\"deepseek\",\"resultCount\":2,\"results\":[{\"id\":\"deepseek:https://openai.com/news/new-model\",\"title\":\"OpenAI 正式发布新模型\",\"url\":\"https://openai.com/news/new-model\",\"rankPosition\":1,\"siteName\":\"openai.com\",\"snippet\":\"OpenAI 正式发布新模型 snippet.\",\"summary\":\"OpenAI 正式发布新模型，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3},{\"id\":\"deepseek:https://example.com/deepseek-only\",\"title\":\"OpenAI 正式发布新模型并开放 API\",\"url\":\"https://example.com/deepseek-only\",\"rankPosition\":2,\"siteName\":\"example.com\",\"snippet\":\"OpenAI 正式发布新模型并开放 API snippet.\",\"summary\":\"OpenAI 正式发布新模型并开放 API，并开放 API。\",\"publishTime\":\"2026-08-16\",\"publishDay\":{\"day\":\"2026-08-16\",\"timezoneOffset\":\"+08:00\"},\"rankScore\":2.4,\"authority\":3}]}}}}\n",

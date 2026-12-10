@@ -110,7 +110,7 @@
         ]
       }
     ],
-    "markdown": "# 晚间热点 · 2026-08-16\n\n1 条重要动态 · 2026-08-15T12:00:00.000Z–2026-08-16T12:00:00.000Z（补采）\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nOpenAI · 02:00\n"
+    "markdown": "# 晚间热点 · 2026-08-16\n\n1 条重要动态 · 2026-08-15T12:00:00.000Z–2026-08-16T12:00:00.000Z（补采）\n\n**🤖 AI 模型与 Agent 发布 · 1**\n\n**1. [OpenAI 正式发布新模型](https://openai.com/news/new-model)**\n并开放 API。\nOpenAI · 10:00\n"
   },
   "state": {
     "feeds.json": "[]\n",

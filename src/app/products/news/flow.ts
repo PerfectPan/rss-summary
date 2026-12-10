@@ -417,7 +417,7 @@ export function generateRivusNewsBrief(
     });
     const maxQueries =
       mode === "grok"
-        ? Math.min(requestedMaxQueries, boundedInteger(env.NEWS_GROK_MAX_QUERIES, 1, 1, 4))
+        ? Math.min(requestedMaxQueries, boundedInteger(env.NEWS_GROK_MAX_QUERIES, 1, 1, 8))
         : requestedMaxQueries;
     const selectedQueryIds = selectQueryIds(
       requests.map((request) => request.query.id),

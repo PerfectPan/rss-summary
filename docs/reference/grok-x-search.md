@@ -66,7 +66,7 @@ occurrence 为止；补采使用请求指定的窗口。窗口参与缓存匹配
 4. 检查 `audit.queries` 中的 `provider: "grok"`、`grok.nativeTools`、`searchUsage` 和
    `warnings`。确认这些字段后再让现有调度使用此配置；调度 ID、时间和通知目标无需改变。
 
-`NEWS_GROK_MAX_QUERIES` 范围为 1..4，进一步限制独立新闻的 `NEWS_SEARCH_MAX_QUERIES`。
+`NEWS_GROK_MAX_QUERIES` 范围为 1..8，进一步限制独立新闻的 `NEWS_SEARCH_MAX_QUERIES`。
 旧的 `DAILY_AI_NEWS_MAX_QUERIES` 不再使用。默认只轮换执行一个主题查询，覆盖会明显少于原有多查询计划，
 其余查询在审计中标为延后。若全局环境已有 14/420 等显式预算，需改成希望用于 Grok 的值；
 4/120 只在对应变量未设置时生效。状态持久化、并发锁与恢复见[搜索预算](news-search-budget.md)。

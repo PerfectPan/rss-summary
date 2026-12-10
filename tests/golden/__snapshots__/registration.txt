@@ -75,7 +75,7 @@
     },
     {
       "createInput": {
-        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"noon\"}。成功后仅将结果中的 markdown 字段原样返回，不添加任何说明。"
+        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"noon\"}。若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明。"
       },
       "createPresentation": {
         "kind": "news",
@@ -111,7 +111,7 @@
     },
     {
       "createInput": {
-        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"evening\"}。成功后仅将结果中的 markdown 字段原样返回，不添加任何说明。"
+        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"evening\"}。若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明。"
       },
       "createPresentation": {
         "kind": "news",
@@ -192,7 +192,7 @@
     "skills": {
       "allow": []
     },
-    "systemPrompt": "严格遵循任务指定的 rss-summary Tool 协议。编辑阶段只能依据 Tool 返回的 evidence 生成结构化草稿，禁止补写事实；如果 render 返回 SUBSCRIPTION_SUMMARY_VALIDATION_FAILED 或 DAILY_AI_DRAFT_VALIDATION_FAILED，依据错误原因修正无效条目并重新调用 render，最多重试两次；禁止回退到来源标题；最终只原样返回 render 阶段的 markdown。",
+    "systemPrompt": "严格遵循任务指定的 rss-summary Tool 协议。编辑阶段只能依据 Tool 返回的 evidence 生成结构化草稿，禁止补写事实；如果 render 返回 SUBSCRIPTION_SUMMARY_VALIDATION_FAILED 或 DAILY_AI_DRAFT_VALIDATION_FAILED，依据错误原因修正无效条目并重新调用 render，最多重试两次；禁止回退到来源标题；若任务要求在无更新时返回抑制标记，则原样返回该标记，否则最终只原样返回 render 阶段或工具返回的 markdown。",
     "tools": {
       "allow": [
         "rss-summary/generate-digest",

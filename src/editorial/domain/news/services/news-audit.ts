@@ -114,6 +114,20 @@ export function summarizeNewsSources(
         .map(({ topic }) => topic.label)
     )
   ];
+  const failedTopics = [
+    ...new Set(
+      requests
+        .filter((_, index) => {
+          const result = settled[index]!;
+          return (
+            (result._tag === "Rejected" &&
+              !["query_deferred", "local_budget_exhausted"].includes(result.reason.code ?? "")) ||
+            (result._tag === "Fulfilled" && Boolean(result.value.fallback?.incomplete))
+          );
+        })
+        .map(({ topic }) => topic.label)
+    )
+  ];
   const state =
     completed === 0 ? "unavailable" : incompleteTopics.length ? "partial" : recovered ? "recovered" : "healthy";
   const sourcePlans = settled.flatMap((result) =>
@@ -134,9 +148,7 @@ export function summarizeNewsSources(
       : []
   );
   if (deferred) {
-    notes.push(
-      `按预算轮换查询，本轮执行至多 ${requests.length - deferred}/${requests.length} 组，其余 ${deferred} 组延后`
-    );
+    notes.push(`本轮按预算轮换采集 ${requests.length - deferred}/${requests.length} 组主题`);
   }
   if (limited) {
     notes.push(`搜索请求预算已用完，${limited} 组未刷新；未转用其他付费搜索`);
@@ -148,7 +160,10 @@ export function summarizeNewsSources(
     notes.push(`本轮按预算轮换检索 ${searchedSources} 组官网查询，另 ${deferredSources} 组留待后续轮次`);
   }
   const modelNotes =
-    modelCaution && settled.some((result) => result._tag === "Fulfilled" && result.value.modelCompiled)
+    modelCaution &&
+    settled.some(
+      (result) => result._tag === "Fulfilled" && result.value.modelCompiled && result.value.results.length > 0
+    )
       ? [modelCaution]
       : [];
   notes.push(...modelNotes);
@@ -168,7 +183,7 @@ export function summarizeNewsSources(
             ...notes
           ]
         : state === "partial"
-          ? [`采集覆盖不完整：${incompleteTopics.join("、")}；详见采集审计`, ...notes]
-          : modelNotes
+          ? [...(failedTopics.length ? [`部分主题采集失败：${failedTopics.join("、")}`] : []), ...notes]
+          : []
   };
 }

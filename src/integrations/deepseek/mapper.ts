@@ -31,7 +31,7 @@ export const deepSeekSourcePolicies: readonly SearchSourcePolicy[] = ["news", "a
  * real time-of-day stay instants.
  */
 export function deepSeekPublicationDay(publishTime: string): PublicationDay | undefined {
-  const match = /^(\d{4}-\d{2}-\d{2})T16:00:00(?:\.000)?Z$/u.exec(publishTime);
+  const match = /^(\d{4}-\d{2}-\d{2})T16:00:00(?:\.000)?(?:Z|\+00:00)$/u.exec(publishTime);
   if (!match) {
     return undefined;
   }

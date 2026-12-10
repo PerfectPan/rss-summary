@@ -1,4 +1,4 @@
-import { formatCompactCount } from "../../kernel/index.js";
+import { formatCompactCount, parseOffsetMilliseconds } from "../../kernel/index.js";
 import type { ViewDocument, ViewItem } from "./view.js";
 
 export function markdownLinkText(value: string): string {
@@ -8,8 +8,17 @@ export function markdownLinkText(value: string): string {
 /** @internal */
 export const formatStarCount = formatCompactCount;
 
-export function displayTime(value: string | undefined): string | undefined {
-  const match = /[T ](\d{2}:\d{2})/u.exec(value ?? "");
+export function displayTime(value: string | undefined, timezoneOffset?: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  if (timezoneOffset && /(?:Z|[+-]\d{2}:\d{2})$/u.test(value.trim())) {
+    const instant = Date.parse(value);
+    if (Number.isFinite(instant)) {
+      return new Date(instant + parseOffsetMilliseconds(timezoneOffset)).toISOString().slice(11, 16);
+    }
+  }
+  const match = /[T ](\d{2}:\d{2})/u.exec(value);
   return match?.[1];
 }
 
