@@ -1,5 +1,4 @@
 import { dailyAiCategories, type DailyAiEditorialItem, type DailyAiEvidence } from "../../../editorial/index.js";
-import { trailingStatusLines } from "../markdown.js";
 import type { ViewDocument, ViewItem } from "../view.js";
 
 export type DailyAiDigestDocument = {
@@ -48,13 +47,13 @@ export function dailyAiView(document: DailyAiDigestDocument): ViewDocument {
         .map((item, index) => numberedItem(document.evidence, usedRefs, item, index + 1))
     }))
     .filter((section) => section.items.length > 0);
-  const trailing = trailingStatusLines(
-    document.items.length === 0 ? "本日没有足够可信且具备明确事件信息的 AI 动态。" : undefined,
-    document.warnings
-  );
+  const trailing =
+    document.items.length === 0
+      ? [{ kind: "plain" as const, text: "本日没有足够可信且具备明确事件信息的 AI 动态。" }]
+      : [];
   return {
     title: `Daily AI Digest · ${document.day}`,
-    meta: [`${document.items.length} 条 AI 动态 · ${document.windowLabel} · 来源可追溯 · 质量不足不凑数`],
+    meta: [`${document.items.length} 条 AI 动态 · ${document.windowLabel}`],
     sections,
     trailing,
     variant: "daily-ai"

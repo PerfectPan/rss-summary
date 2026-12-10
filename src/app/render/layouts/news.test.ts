@@ -81,7 +81,7 @@ describe("app/render/news-render", () => {
     expect(markdown).toContain("**💻 科技 · 1**");
     expect(markdown).toContain("Headline");
     expect(markdown).not.toContain("空主题");
-    expect(markdown).toContain("数据源状态：某源：1 个查询暂不可用");
+    expect(markdown).not.toContain("数据源状态：");
   });
 });
 

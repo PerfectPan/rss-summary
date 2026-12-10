@@ -34,7 +34,7 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).toMatchInlineSnapshot(`
       "# Daily AI Digest · 2026-08-10
 
-      1 条 AI 动态 · 2026-08-09 09:00–2026-08-10 09:00 +08:00 · 来源可追溯 · 质量不足不凑数
+      1 条 AI 动态 · 2026-08-09 09:00–2026-08-10 09:00 +08:00
 
       ## 开发生态
 
@@ -102,7 +102,7 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).not.toContain("条可信动态");
   });
 
-  it("renders source degradation warnings in the deliverable Markdown", () => {
+  it("keeps source degradation warnings out of deliverable Markdown", () => {
     const markdown = renderViewMarkdown(
       dailyAiView({
         day: "2026-08-10",
@@ -113,6 +113,8 @@ describe("Daily AI digest renderer", () => {
       })
     );
 
-    expect(markdown).toContain("数据源状态：Doubao 搜索暂不可用：本期仅使用官方来源");
+    expect(markdown).not.toContain("数据源状态：");
+    expect(markdown).not.toContain("质量不足不凑数");
+    expect(markdown).toContain("本日没有足够可信且具备明确事件信息的 AI 动态。");
   });
 });
