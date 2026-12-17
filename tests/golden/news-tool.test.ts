@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { describe, it, vi } from "vite-plus/test";
 
 import { RSS_SUMMARY_NEWS_TOOL_ID } from "../../src/app/rivus/plugin.js";
-import { DEEPSEEK_URL, DOUBAO_URL, deepSeekPayload, doubaoPayload, grokStream } from "./fixtures.js";
+import { DEEPSEEK_URL, DOUBAO_URL, FROZEN_NOW, deepSeekPayload, doubaoPayload, grokStream } from "./fixtures.js";
 import {
   errorRecord,
   executeTool,
@@ -34,6 +34,46 @@ async function writeHangingGrokExecutable(path: string): Promise<void> {
   const script = `#!${process.execPath}\nconst fs = require("node:fs");\nfs.appendFileSync(${JSON.stringify(counter)}, "1\\n");\nsetInterval(() => {}, 60000);\n`;
   await writeFile(path, script, { mode: 0o755 });
   process.env.NEWS_GROK_EXECUTABLE = path;
+}
+
+/** Waits on real timers until the hanging Grok stub records an invocation and arms its timeout. */
+async function waitForGrokTimeoutArm(
+  executable: string,
+  timers: { clearTimeout: typeof clearTimeout; setTimeout: typeof setTimeout },
+  isSettled: () => boolean,
+  onCleanup: (cleanup: () => void) => void
+): Promise<boolean> {
+  const isReady = (): boolean => isSettled() || (grokInvocationCount(executable) > 0 && vi.getTimerCount() > 0);
+  if (isReady()) {
+    return true;
+  }
+  return new Promise<boolean>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const finish = (ready: boolean): void => {
+      if (done) {
+        return;
+      }
+      done = true;
+      if (timer !== undefined) {
+        timers.clearTimeout(timer);
+        timer = undefined;
+      }
+      resolve(ready);
+    };
+    onCleanup(() => {
+      finish(false);
+    });
+    const poll = (): void => {
+      timer = undefined;
+      if (isReady()) {
+        finish(true);
+        return;
+      }
+      timer = timers.setTimeout(poll, 10);
+    };
+    timer = timers.setTimeout(poll, 10);
+  });
 }
 
 async function matchDoubao(
@@ -182,9 +222,10 @@ describe("golden news tool", () => {
   it("falls back to DeepSeek when Grok times out", async () => {
     const context = harness.context();
     const executable = join(context.root, "grok");
+    const timeoutMs = 1_000;
     process.env.NEWS_SEARCH_MODE = "grok";
     process.env.NEWS_GROK_MAX_QUERIES = "1";
-    process.env.NEWS_GROK_TIMEOUT_MS = "1000";
+    process.env.NEWS_GROK_TIMEOUT_MS = String(timeoutMs);
     process.env.NEWS_SEARCH_FALLBACK = "deepseek";
     process.env.DEEPSEEK_API_KEY = "golden-deepseek";
     await writeHangingGrokExecutable(executable);
@@ -195,10 +236,50 @@ describe("golden news tool", () => {
       throw new Error(`Unexpected fetch ${url}`);
     });
     const { tools } = registerPlugin();
-    const result = await executeTool(tools, RSS_SUMMARY_NEWS_TOOL_ID, {
+    const realTimers = { clearTimeout: globalThis.clearTimeout, setTimeout: globalThis.setTimeout };
+    // Control Grok's timeout timer so heavy coverage load cannot SIGKILL the stub
+    // before it finishes booting Node and recording its invocation.
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date(FROZEN_NOW));
+    const state = { settled: false };
+    const execution = executeTool(tools, RSS_SUMMARY_NEWS_TOOL_ID, {
       edition: "noon",
       occurrence: "2026-08-16T04:00:00.000Z"
-    });
+    }).then(
+      (value) => {
+        state.settled = true;
+        return { ok: true as const, value };
+      },
+      (error: unknown) => {
+        state.settled = true;
+        return { ok: false as const, error };
+      }
+    );
+    let result: unknown;
+    try {
+      const armed = await waitForGrokTimeoutArm(
+        executable,
+        realTimers,
+        () => state.settled,
+        (cleanup) => {
+          context.restore.push(cleanup);
+        }
+      );
+      if (armed && !state.settled) {
+        vi.advanceTimersByTime(timeoutMs);
+        vi.setSystemTime(new Date(FROZEN_NOW));
+      }
+      const outcome = await execution;
+      if (!outcome.ok) {
+        throw outcome.error;
+      }
+      result = outcome.value;
+    } finally {
+      if (vi.isFakeTimers()) {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(FROZEN_NOW));
+      }
+    }
     await matchSnapshot(
       "news-deepseek-fallback-grok-timeout.txt",
       { grokInvocations: grokInvocationCount(executable), result, state: readTree(context.root) },
