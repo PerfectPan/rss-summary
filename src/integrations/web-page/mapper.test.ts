@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { extractWebPageEntries } from "./dto.js";
+import { extractWebPageEntries } from "./sites.js";
 import { acquireWebPage } from "./mapper.js";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
@@ -13,72 +13,6 @@ const source: WebPageSubscription = {
 };
 
 describe("web page sources", () => {
-  it("pairs an Anthropic News row's date only with its repeated headline, never its category", () => {
-    const entries = extractWebPageEntries(
-      `<ul><li data-listing-row="one">
-        <div><a href="/news/launch?from=list"><span><h3>New tools</h3></span><span>Read more</span></a></div>
-        <div><a href="/news/launch"><p>We released new tools for developers.</p></a></div>
-        <div><a href="/news/announcements">Announcements</a></div>
-        <div><time>Dec 18, 2026</time></div>
-        <div aria-hidden="true"><a href="/news/launch#details"><h3>New tools</h3></a></div>
-      </li><li data-listing-row="two">
-        <a href="/news/undated"><h3>Another update</h3></a>
-      </li></ul>`,
-      { ...source, url: "https://www.anthropic.com/news" }
-    );
-    expect(entries).toEqual([
-      {
-        url: "https://www.anthropic.com/news/launch",
-        title: "New tools",
-        publishedAt: "2026-12-18T12:00:00.000Z",
-        summary: "We released new tools for developers."
-      }
-    ]);
-  });
-
-  it.each(["research", "engineering"])("reads the header date of an Anthropic %s article", (section) => {
-    const entries = extractWebPageEntries(
-      `<article data-listing-row="one">
-        <header><p><a href="/research/team/economics">Economics</a></p><time>Dec 15, 2026</time></header>
-        <div><h3><a href="/research/index">Economic index: December 2026</a></h3></div>
-      </article>
-      <article data-listing-row="two">
-        <header><time datetime="2026-11-25">Nov 25</time></header>
-        <h3><a href="/research/migration">Migrating the API</a></h3>
-      </article>`,
-      { ...source, url: `https://www.anthropic.com/${section}`, pathPrefixes: ["/research/"] }
-    );
-    expect(entries).toEqual([
-      {
-        url: "https://www.anthropic.com/research/index",
-        title: "Economic index: December 2026",
-        publishedAt: "2026-12-15T12:00:00.000Z"
-      },
-      {
-        url: "https://www.anthropic.com/research/migration",
-        title: "Migrating the API",
-        publishedAt: "2026-11-25T12:00:00.000Z"
-      }
-    ]);
-  });
-
-  it("rejects ambiguous and out-of-scope Anthropic rows and leaves other sites alone", () => {
-    const news = { ...source, url: "https://www.anthropic.com/news" };
-    const row = (links: string) => `<li data-listing-row><time>Dec 10, 2026</time>${links}</li>`;
-    const headline = '<a href="/news/one"><h3>One</h3></a>';
-    const html = [
-      row(`${headline}<a href="/news/two"><h3>Two</h3></a>`),
-      row(`${headline}<time>Dec 11, 2026</time>`),
-      row('<a href="/research/other"><h3>Other section</h3></a>'),
-      row('<a href="https://other.example/news/post"><h3>External</h3></a>'),
-      row('<a href="https://www.anthropic.com:8443/news/post"><h3>Other origin</h3></a>'),
-      row('<a href="/news/announcements">Announcements</a>'),
-      `<article><time>Dec 10, 2026</time>${headline}</article>`
-    ].join("");
-    expect(extractWebPageEntries(html, news)).toEqual([]);
-    expect(extractWebPageEntries(row(headline), source)).toEqual([]);
-  });
-
   it("reads a blog card title without mixing in its author and reading time", () => {
     const entries = extractWebPageEntries(
       `<a href="/news/efficiency"><article>

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { type CheerioAPI, load } from "cheerio";
+import type { CheerioAPI } from "cheerio";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
@@ -10,6 +10,16 @@ export type WebPageEntry = {
   title: string;
   publishedAt: string;
   summary?: string;
+};
+
+export type WebPageHeadline = {
+  title: string;
+  publishedAt: string;
+};
+
+export type WebPageSiteAdapter = {
+  readonly hostname: string;
+  readonly extract: ($: CheerioAPI, source: WebPageSubscription) => WebPageEntry[];
 };
 
 type PendingEntry = {
@@ -41,7 +51,7 @@ function isSameHost(value: string, sourceUrl: string): boolean {
   return new URL(value).hostname === new URL(sourceUrl).hostname;
 }
 
-function canonicalUrl(value: string | undefined, base: string): string | undefined {
+export function canonicalUrl(value: string | undefined, base: string): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -55,12 +65,12 @@ function canonicalUrl(value: string | undefined, base: string): string | undefin
   }
 }
 
-function cleanText(value: string | undefined): string | undefined {
+export function cleanText(value: string | undefined): string | undefined {
   const cleaned = value?.replace(/\s+/gu, " ").trim();
   return cleaned || undefined;
 }
 
-function normalizedDate(value: string | undefined): string | undefined {
+export function normalizedDate(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -84,6 +94,10 @@ const SENTENCE_END = /[.!?。！？…]["'”’)\]]*$/u;
 const BARE_DATE = /^(?:\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} \d{1,2}, \d{4})$/u;
 /** Longer than a category or author label, so a short card stays description-less. */
 const MIN_DESCRIPTION_WORDS = 4;
+
+export function isBareDate(value: string): boolean {
+  return BARE_DATE.test(value);
+}
 
 /** A card repeats its category and author as unpunctuated one- or two-word paragraphs next to
  * the real description. Requiring prose keeps the body and drops the labels, so a card without a
@@ -110,40 +124,12 @@ function betterSummary(current: string | undefined, candidate: string | undefine
   return candidate.length > current.length ? candidate : current;
 }
 
-function anthropicHeadlines($: CheerioAPI, sourceUrl: string) {
-  const headlines = new Map<string, { title: string; publishedAt: string }>();
-  const page = new URL(sourceUrl);
-  if (page.origin !== "https://www.anthropic.com" || !/^\/(?:news|research|engineering)\/?$/u.test(page.pathname)) {
-    return headlines;
-  }
-
-  // Category links can share the article prefix, and an expanded row repeats its headline.
-  // Only a single distinct headline URL can own the row's date.
-  $("li[data-listing-row], article[data-listing-row]").each((_, node) => {
-    const row = $(node);
-    const time = row.find("time");
-    const headings = row.find("a[href] h3, h3 a[href]");
-    const urls = new Set(
-      headings.toArray().map((heading) => canonicalUrl($(heading).closest("a[href]").attr("href"), sourceUrl))
-    );
-    const [url] = urls;
-    if (time.length !== 1 || urls.size !== 1 || !url || new URL(url).origin !== page.origin) {
-      return;
-    }
-
-    const title = cleanText(headings.first().text());
-    const publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text()));
-    if (title && !BARE_DATE.test(title) && publishedAt) {
-      headlines.set(url, { title, publishedAt });
-    }
-  });
-  return headlines;
-}
-
-export function extractWebPageEntries(html: string, source: WebPageSubscription): WebPageEntry[] {
-  const $ = load(html);
+export function extractGenericWebPageEntries(
+  $: CheerioAPI,
+  source: WebPageSubscription,
+  headlines?: ReadonlyMap<string, WebPageHeadline>
+): WebPageEntry[] {
   const entries = new Map<string, PendingEntry>();
-  const headlines = anthropicHeadlines($, source.url);
 
   $("a[href]").each((_, anchor) => {
     const element = $(anchor);
@@ -153,7 +139,7 @@ export function extractWebPageEntries(html: string, source: WebPageSubscription)
     }
 
     const current = entries.get(url) ?? { titleScore: 0 };
-    const headline = headlines.get(url);
+    const headline = headlines?.get(url);
     const time = element.find("time").first();
     let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ?? headline?.publishedAt;
     if (!publishedAt) {

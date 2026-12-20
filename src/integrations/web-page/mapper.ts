@@ -2,7 +2,8 @@ import type { Acquired, ActivityCardDto, WebPageSubscription } from "../../acqui
 import { listingPublicationType } from "../../acquisition/index.js";
 
 import { publicationAcquired } from "../shared/activity-card.js";
-import { decodeEntry, extractWebPageEntries, type WebPageEntry } from "./dto.js";
+import { decodeEntry, type WebPageEntry } from "./dto.js";
+import { extractWebPageEntries } from "./sites.js";
 
 export function normalizeWebPageEntry(entry: WebPageEntry, source: WebPageSubscription): ActivityCardDto {
   return {
