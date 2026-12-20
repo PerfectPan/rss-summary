@@ -22,7 +22,10 @@ server-rendered listing page when all of these are true:
 - a live dry-run proves titles, timestamps, source health, filtering, and final candidates.
 
 The adapter fetches one configured page, retries only transient network failures, HTTP 429, and
-HTTP 5xx responses, and extracts only dated same-origin links under `pathPrefixes`. It normalizes
+HTTP 5xx responses, and extracts only dated same-origin links under `pathPrefixes`. Extraction in
+`src/integrations/web-page/sites.ts` checks a small hostname-matched site adapter list first and
+delegates to the matching site adapter when present; all other pages fall through to the generic
+extractor in `src/integrations/web-page/dto.ts`, which stays site-agnostic. It normalizes
 them into `ActivityCard` values with `source: "web"`; the existing time window, ranking, only-new
 state, rendering, evidence, and audit pipeline remains unchanged. Zero valid entries is a source
 failure, not a healthy empty result, because it usually means the page structure drifted.
@@ -54,7 +57,14 @@ Example:
 
 - Anthropic News: `https://www.anthropic.com/news`, articles under `/news/`.
 - Anthropic Research: `https://www.anthropic.com/research`, articles under `/research/`.
-- Anthropic Engineering: `https://www.anthropic.com/engineering`, articles under `/engineering/`.
+- Anthropic Engineering: `https://www.anthropic.com/engineering`, articles under `/research/`
+  or `/engineering/`. The listing URL stays distinct from Anthropic Research.
+  All three Anthropic listings put the date outside the headline link, so they are handled by
+  the dedicated `www.anthropic.com` site adapter (`src/integrations/web-page/anthropic.ts`). Within
+  each `data-listing-row`, a single `time` belongs to the one distinct linked `h3` URL; a `<time>`
+  inside the link still takes precedence, with the row date filling in only when missing.
+  The News layout repeats that headline in its expanded view. Category and team links
+  can share a configured path prefix, so they cannot establish a headline or inherit its date.
 - Cursor Changelog: `https://cursor.com/changelog`, entries under `/changelog/`.
 - Cursor Blog: `https://cursor.com/blog`, entries under `/blog/`.
 - Framer Blog: `https://www.framer.com/blog/`, entries under `/blog/`. Cards put the title in an

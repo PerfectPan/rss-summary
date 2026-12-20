@@ -36,5 +36,9 @@ describe("repository feed configuration", () => {
     expect(sources.length).toBeGreaterThan(0);
     expect(new Set(urls).size).toBe(urls.length);
     expect(sources.some((source) => "type" in source)).toBe(true);
+    expect(sources.find((source) => source.url === "https://www.anthropic.com/engineering")).toMatchObject({
+      type: "page",
+      pathPrefixes: expect.arrayContaining(["/research/"])
+    });
   });
 });

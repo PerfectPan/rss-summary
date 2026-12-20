@@ -3,8 +3,8 @@ import { HttpClient } from "effect/http";
 
 import type { ActivityCardDto, WebPageSubscription } from "../../acquisition/index.js";
 
-import { extractWebPageEntries } from "./dto.js";
 import { normalizeWebPageEntry } from "./mapper.js";
+import { extractWebPageEntries } from "./sites.js";
 import { asError, provideHttp, timeoutFetch } from "../shared/http.js";
 
 /** @internal */

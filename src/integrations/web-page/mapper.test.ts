@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { extractWebPageEntries } from "./dto.js";
+import { extractWebPageEntries } from "./sites.js";
 import { acquireWebPage } from "./mapper.js";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 

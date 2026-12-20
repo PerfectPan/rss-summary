@@ -22,7 +22,7 @@
     "type": "page",
     "name": "Anthropic Engineering",
     "url": "https://www.anthropic.com/engineering",
-    "pathPrefixes": ["/engineering/"],
+    "pathPrefixes": ["/engineering/", "/research/"],
     "tags": ["Articles", "Developer Tools"]
   },
   {

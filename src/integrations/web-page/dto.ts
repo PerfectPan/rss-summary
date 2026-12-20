@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { load } from "cheerio";
+import type { CheerioAPI } from "cheerio";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
@@ -10,6 +10,16 @@ export type WebPageEntry = {
   title: string;
   publishedAt: string;
   summary?: string;
+};
+
+export type WebPageHeadline = {
+  title: string;
+  publishedAt: string;
+};
+
+export type WebPageSiteAdapter = {
+  readonly hostname: string;
+  readonly extract: ($: CheerioAPI, source: WebPageSubscription) => WebPageEntry[];
 };
 
 type PendingEntry = {
@@ -41,7 +51,7 @@ function isSameHost(value: string, sourceUrl: string): boolean {
   return new URL(value).hostname === new URL(sourceUrl).hostname;
 }
 
-function canonicalUrl(value: string | undefined, base: string): string | undefined {
+export function canonicalUrl(value: string | undefined, base: string): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -55,12 +65,12 @@ function canonicalUrl(value: string | undefined, base: string): string | undefin
   }
 }
 
-function cleanText(value: string | undefined): string | undefined {
+export function cleanText(value: string | undefined): string | undefined {
   const cleaned = value?.replace(/\s+/gu, " ").trim();
   return cleaned || undefined;
 }
 
-function normalizedDate(value: string | undefined): string | undefined {
+export function normalizedDate(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -84,6 +94,10 @@ const SENTENCE_END = /[.!?。！？…]["'”’)\]]*$/u;
 const BARE_DATE = /^(?:\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} \d{1,2}, \d{4})$/u;
 /** Longer than a category or author label, so a short card stays description-less. */
 const MIN_DESCRIPTION_WORDS = 4;
+
+export function isBareDate(value: string): boolean {
+  return BARE_DATE.test(value);
+}
 
 /** A card repeats its category and author as unpunctuated one- or two-word paragraphs next to
  * the real description. Requiring prose keeps the body and drops the labels, so a card without a
@@ -110,8 +124,11 @@ function betterSummary(current: string | undefined, candidate: string | undefine
   return candidate.length > current.length ? candidate : current;
 }
 
-export function extractWebPageEntries(html: string, source: WebPageSubscription): WebPageEntry[] {
-  const $ = load(html);
+export function extractGenericWebPageEntries(
+  $: CheerioAPI,
+  source: WebPageSubscription,
+  headlines?: ReadonlyMap<string, WebPageHeadline>
+): WebPageEntry[] {
   const entries = new Map<string, PendingEntry>();
 
   $("a[href]").each((_, anchor) => {
@@ -122,8 +139,9 @@ export function extractWebPageEntries(html: string, source: WebPageSubscription)
     }
 
     const current = entries.get(url) ?? { titleScore: 0 };
+    const headline = headlines?.get(url);
     const time = element.find("time").first();
-    let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text()));
+    let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ?? headline?.publishedAt;
     if (!publishedAt) {
       // Some cards print a bare date in a plain element instead of a `<time>`. Only a descendant
       // whose whole text is one calendar date counts, so a headline or sentence that mentions a
@@ -146,7 +164,8 @@ export function extractWebPageEntries(html: string, source: WebPageSubscription)
       .find("h1, h2, h3, h4, h5, h6, [role='heading'], [class*='title'], [class*='headline']")
       .first();
     const ariaTitle = cleanTitle(element.attr("aria-label"));
-    const structuredTitle = cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
+    const structuredTitle =
+      headline?.title ?? cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
     const textTitle = cleanTitle(element.clone().find("time").remove().end().text());
     const [title, titleScore] = ariaTitle
       ? [ariaTitle, 3]
