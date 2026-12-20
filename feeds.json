@@ -399,5 +399,13 @@
       "Blog",
       "claude"
     ]
+  },
+  {
+    "name": "TanStack Blog",
+    "url": "https://tanstack.com/rss.xml",
+    "tags": [
+      "Articles",
+      "Blog"
+    ]
   }
 ]
