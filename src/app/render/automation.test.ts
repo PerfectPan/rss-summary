@@ -4,6 +4,13 @@ import { automationPresentationForText, renderAutomationPresentation } from "./a
 import type { ViewDocument } from "./view.js";
 
 describe("app/render/automation presentation", () => {
+  it("preserves a full subscription summary with supplementary characters in the card note", () => {
+    const note = "🧪".repeat(359) + "。";
+    const text = `# 我的订阅\n\n**重点摘要**\n\n**[文章](https://example.com/article)**\n${note}\n`;
+    expect(automationPresentationForText(text, "subscriptions").sections[0]?.items[0]?.note).toBe(note);
+    expect(automationPresentationForText(text, "industry").sections[0]?.items[0]?.note).toHaveLength(400);
+  });
+
   it("presents delivered reply text through the single decode path", () => {
     const presentation = automationPresentationForText(
       "# 固定标题\n\n一条固定说明\n\n## 模型发布\n\n1. 新模型上线 [↗ #1](https://example.com/item)\n",

@@ -28,12 +28,12 @@ export type RssAutomationPresentation = {
   title: string;
 };
 
-function bounded(value: string, maximum: number): string {
+function bounded(value: string, maximum: number, countCodePoints = false): string {
   const normalized = value.replace(/\s+/gu, " ").trim();
   if (!normalized) {
     return "未命名";
   }
-  return normalized.slice(0, maximum);
+  return countCodePoints ? Array.from(normalized).slice(0, maximum).join("") : normalized.slice(0, maximum);
 }
 
 function sourceLabel(url: string): string {
@@ -115,7 +115,7 @@ function baseSources(item: ViewItem): AutomationPresentationSource[] {
   }));
 }
 
-function presentItem(item: ViewItem): AutomationPresentationItem {
+function presentItem(item: ViewItem, kind: RssAutomationPresentationKind): AutomationPresentationItem {
   // The legacy parser deduped sources when the item was created and only then
   // let a `来源：` line relabel the last survivor, so keep that order.
   const sources = compactSources(baseSources(item));
@@ -129,7 +129,7 @@ function presentItem(item: ViewItem): AutomationPresentationItem {
       : bounded(collapseListItemHeadline(item.headline), 240);
   return {
     headline,
-    ...(notes.length > 0 ? { note: bounded(notes.join(" · "), 400) } : {}),
+    ...(notes.length > 0 ? { note: bounded(notes.join(" · "), 400, kind === "subscriptions") } : {}),
     sources
   };
 }
@@ -161,7 +161,8 @@ function boundedFootnote(value: string, maximum = 400): string {
 function replayTrailing(
   trailing: ViewDocument["trailing"],
   meta: string[],
-  lastItem: AutomationPresentationItem | undefined
+  lastItem: AutomationPresentationItem | undefined,
+  kind: RssAutomationPresentationKind
 ): string | undefined {
   let footnote: string | undefined;
   let active = lastItem;
@@ -172,7 +173,7 @@ function replayTrailing(
       continue;
     }
     if (active) {
-      active.note = bounded(active.note ? `${active.note} · ${entry.text}` : entry.text, 400);
+      active.note = bounded(active.note ? `${active.note} · ${entry.text}` : entry.text, 400, kind === "subscriptions");
       continue;
     }
     if (meta.length < 6) {
@@ -198,7 +199,7 @@ export function renderAutomationPresentation(
   kind: RssAutomationPresentationKind = "generic"
 ): RssAutomationPresentation {
   const meta = view.meta.map((line) => bounded(line, 80));
-  const items = view.sections.map((section) => section.items.map((item) => presentItem(item)));
+  const items = view.sections.map((section) => section.items.map((item) => presentItem(item, kind)));
   const sections = view.sections.map((section, index) => {
     const heading = normalizeSectionTitle(section.heading);
     return {
@@ -208,7 +209,7 @@ export function renderAutomationPresentation(
     };
   });
   const lastItem = items.flat().at(-1);
-  const footnote = replayTrailing(view.trailing, meta, lastItem);
+  const footnote = replayTrailing(view.trailing, meta, lastItem, kind);
   return {
     ...(footnote === undefined ? {} : { footnote }),
     kind,

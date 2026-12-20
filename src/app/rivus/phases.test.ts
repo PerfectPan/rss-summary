@@ -219,7 +219,7 @@ describe("subscription Tool editorial workflow", () => {
         draft: [
           {
             ref: "publication:https://deno.com/blog/v2.4",
-            summary: "a".repeat(181)
+            summary: "a".repeat(361)
           }
         ]
       });

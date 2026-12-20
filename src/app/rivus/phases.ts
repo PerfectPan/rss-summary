@@ -2,6 +2,7 @@ import type { RunAudit } from "../../delivery/index.js";
 import {
   applyEditorialSelectionToAudit,
   excludeSubscriptionResearchFailures,
+  subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft,
   type SubscriptionEvidence
@@ -25,12 +26,15 @@ import {
   type RivusDigestResult
 } from "../products/subscriptions/tool.js";
 
+const subscriptionSummaryLength =
+  `one topic in about 300 Chinese characters, at most ${subscriptionSummaryMaxLength} Unicode code points` as const;
+
 export type RivusSubscriptionToolResult =
   | {
       day?: string;
       editorialContract: {
         outputShape: "Array<{ref, summary}>";
-        summaryLength: "one-to-two Chinese sentences, at most 180 characters";
+        summaryLength: typeof subscriptionSummaryLength;
         summaryPolicy: "write summaries only for evidence with summaryPolicy=required";
       };
       evidence: SubscriptionEvidence[];
@@ -129,7 +133,7 @@ export function createRivusSubscriptionExecutor(
         ...(collected.day ? { day: collected.day } : {}),
         editorialContract: {
           outputShape: "Array<{ref, summary}>",
-          summaryLength: "one-to-two Chinese sentences, at most 180 characters",
+          summaryLength: subscriptionSummaryLength,
           summaryPolicy: "write summaries only for evidence with summaryPolicy=required"
         },
         evidence: buildSubscriptionEvidence(collected.document),

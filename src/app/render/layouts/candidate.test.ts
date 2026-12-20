@@ -168,6 +168,23 @@ describe("candidate brief", () => {
     expect(renderViewMarkdown(candidateBriefView({ ...common, semanticSummaries: true }))).toContain("**Expanded**");
   });
 
+  it("preserves a validated 360-point summary and still bounds unedited feed excerpts", () => {
+    const summary = "新".repeat(358) + "🧪。";
+    const article = {
+      repo: "rss:https://example.com/article",
+      source: "rss" as const,
+      category: "article" as const,
+      score: 30,
+      actors: ["Example"],
+      eventTypes: ["article" as const],
+      reasons: [],
+      events: [],
+      description: summary
+    };
+    expect(candidateCopy(article, { editorialSummary: summary }).summary).toBe(summary);
+    expect(candidateCopy(article).summary).toBe("新".repeat(219) + "…");
+  });
+
   it("keeps the default expanded section bounded while allowing a subscription override", () => {
     const candidates = Array.from({ length: 10 }, (_, index) => ({
       repo: `example/${index}`,

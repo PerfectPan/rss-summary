@@ -5,6 +5,7 @@ export { validateEditorialDraft } from "./domain/daily-ai/index.js";
 export type { DailyAiDigest, DailyAiEditorialItem, DailyAiEvidence } from "./domain/daily-ai/index.js";
 export {
   excludeSubscriptionResearchFailures,
+  subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft
 } from "./domain/evidence/index.js";

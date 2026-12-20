@@ -180,7 +180,7 @@ describe("golden subscription tool", () => {
     try {
       await executeTool(tools, RSS_SUMMARY_TOOL_ID, {
         ...request,
-        draft: [{ ref: article.id, summary: "字".repeat(181) }],
+        draft: [{ ref: article.id, summary: "字".repeat(361) }],
         phase: "render",
         research: [
           {

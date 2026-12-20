@@ -1,6 +1,7 @@
 export {
   invalidEditorialCollectionMessage,
   invalidEditorialItemMessage,
+  subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft
 } from "./policies/validation.js";

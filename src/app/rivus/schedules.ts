@@ -24,7 +24,11 @@ import {
   type RivusArticleResearchResult
 } from "../products/research/tool.js";
 import { RSS_SUMMARY_RESEARCH_TOOL_ID } from "../products/shared/tool-ids.js";
-import { subscriptionsAutomation } from "../products/subscriptions/automation.js";
+import {
+  prepareSubscriptionArguments,
+  subscriptionDeliveryText,
+  subscriptionsAutomation
+} from "../products/subscriptions/automation.js";
 import {
   createSubscriptionsToolExecutor,
   RSS_SUMMARY_TOOL_ID,
@@ -42,6 +46,10 @@ export interface RivusScheduleToolDefinition {
   readonly name: string;
   readonly description: string;
   readonly jsonSchema?: Readonly<Record<string, unknown>>;
+  readonly prepareArguments?: (
+    input: unknown,
+    context: { readonly scheduleId: string; readonly occurrence: string }
+  ) => unknown;
   readonly execute: (
     input: unknown,
     context: { readonly scheduleId: string; readonly occurrence: string }
@@ -79,6 +87,10 @@ export interface RivusScheduleJob {
     readonly type: "pi_job";
     readonly systemPrompt?: string;
     readonly tools?: readonly RivusScheduleToolDefinition[];
+    readonly toolOutput?: {
+      readonly name: string;
+      readonly text: (result: unknown) => string | undefined;
+    };
   };
   readonly delivery: RivusScheduleDeliveryRule;
   readonly createInput: (context: { readonly occurrence: string }) => { readonly text: string };
@@ -312,7 +324,10 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
   const executeResearch = deps.researchArticle ?? createArticleResearchExecutor();
   const executeIndustry = deps.generateIndustryBrief ?? generateRivusIndustryBrief;
 
-  const subscriptionsTool = buildTool(RSS_SUMMARY_TOOL_ID, subscriptionsToolDescriptor, executeDigest);
+  const subscriptionsTool = {
+    ...buildTool(RSS_SUMMARY_TOOL_ID, subscriptionsToolDescriptor, executeDigest),
+    prepareArguments: prepareSubscriptionArguments
+  };
   const dailyAiTool = buildTool(RSS_SUMMARY_DAILY_AI_TOOL_ID, dailyAiToolDescriptor, executeDailyAi);
   const newsTool = buildTool(RSS_SUMMARY_NEWS_TOOL_ID, newsToolDescriptor, executeNews);
   const researchTool = buildTool(RSS_SUMMARY_RESEARCH_TOOL_ID, researchToolDescriptor, executeResearch);
@@ -346,7 +361,12 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       cron: "0 9 * * *",
       timeZone,
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
-      run: { type: "pi_job", systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT, tools: [subscriptionsTool, researchTool] },
+      run: {
+        type: "pi_job",
+        systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT,
+        tools: [subscriptionsTool, researchTool],
+        toolOutput: { name: subscriptionsTool.name, text: subscriptionDeliveryText }
+      },
       delivery: makeDelivery("subscriptions", "我的订阅"),
       createInput: ({ occurrence }) => ({ text: rewriteLegacyToolIds(subTemplate.createInput({ occurrence }).text) })
     },
