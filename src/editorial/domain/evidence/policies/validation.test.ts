@@ -190,16 +190,17 @@ describe("subscription editorial contract", () => {
     ]);
   });
 
-  it("accepts a summary of exactly 8 and exactly 180 characters", () => {
+  it("counts supplementary characters once at the 8 and 360 code point limits", () => {
     const evidence = buildSubscriptionEvidence(document());
     const ref = "github-pull-request:example/project:41";
     expect(validateSubscriptionEditorialDraft([{ ref, summary: "a".repeat(8) }], evidence)).toEqual([
       { ref, summary: "a".repeat(8) }
     ]);
-    expect(validateSubscriptionEditorialDraft([{ ref, summary: "a".repeat(180) }], evidence)).toEqual([
-      { ref, summary: "a".repeat(180) }
-    ]);
-    expect(() => validateSubscriptionEditorialDraft([{ ref, summary: "a".repeat(7) }], evidence)).toThrow(/too short/u);
+    const summary = "字".repeat(358) + "🧪。";
+    expect(validateSubscriptionEditorialDraft([{ ref, summary }], evidence)).toEqual([{ ref, summary }]);
+    expect(() => validateSubscriptionEditorialDraft([{ ref, summary: "🧪".repeat(7) }], evidence)).toThrow(
+      /too short/u
+    );
   });
 
   it("accepts a selection reason of 4 characters and keeps 240 characters", () => {
@@ -268,14 +269,14 @@ describe("subscription editorial contract", () => {
     reject("reach 3万 now");
   });
 
-  it("rejects summaries longer than 180 characters", () => {
+  it("rejects a 361-code-point summary", () => {
     const evidence = buildSubscriptionEvidence(document());
     expect(() =>
       validateSubscriptionEditorialDraft(
         [
           {
             ref: "github-pull-request:example/project:41",
-            summary: "a".repeat(181)
+            summary: "字".repeat(360) + "🧪"
           }
         ],
         evidence

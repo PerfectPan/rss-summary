@@ -3,7 +3,7 @@
     "day": "2026-08-15",
     "editorialContract": {
       "outputShape": "Array<{ref, summary}>",
-      "summaryLength": "one-to-two Chinese sentences, at most 180 characters",
+      "summaryLength": "one topic in about 300 Chinese characters, at most 360 Unicode code points",
       "summaryPolicy": "write summaries only for evidence with summaryPolicy=required"
     },
     "evidence": [

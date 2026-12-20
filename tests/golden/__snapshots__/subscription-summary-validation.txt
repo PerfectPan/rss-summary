@@ -1,11 +1,11 @@
 {
   "error": {
     "name": "SubscriptionDraftValidationError",
-    "message": "SUBSCRIPTION_SUMMARY_VALIDATION_FAILED: publication:https://example.com/deno-2-4: summary is too long. Regenerate the invalid summaries and call render again.",
+    "message": "SUBSCRIPTION_SUMMARY_VALIDATION_FAILED: publication:https://example.com/deno-2-4: summary is too long (maximum 360 Unicode code points). Regenerate the invalid summaries and call render again.",
     "code": "SUBSCRIPTION_SUMMARY_VALIDATION_FAILED",
     "issues": [
       {
-        "message": "summary is too long",
+        "message": "summary is too long (maximum 360 Unicode code points)",
         "ref": "publication:https://example.com/deno-2-4"
       }
     ]

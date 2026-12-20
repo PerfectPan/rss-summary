@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 
 import type { DigestDocument } from "./output.js";
+import { subscriptionSummaryMaxLength } from "../../../editorial/index.js";
 import { shiftCalendarDay } from "../../../kernel/index.js";
 import { runPluginEffect } from "../../runtime.js";
 import { loadEnvConfig, type AppConfig } from "../../config/env.js";
@@ -129,7 +130,7 @@ export const subscriptionsToolDescriptor: Pick<
           additionalProperties: false,
           properties: {
             ref: { minLength: 1, type: "string" },
-            summary: { maxLength: 180, minLength: 8, type: "string" }
+            summary: { maxLength: subscriptionSummaryMaxLength, minLength: 8, type: "string" }
           },
           required: ["ref", "summary"],
           type: "object"

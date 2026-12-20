@@ -23,16 +23,19 @@ export function invalidEditorialItemMessage(entry: unknown): string | undefined 
   return undefined;
 }
 
+export const subscriptionSummaryMaxLength = 360;
+
 function cleanSummary(value: unknown): string {
   if (typeof value !== "string") {
     throw new Error("summary must be a string");
   }
   const summary = value.replace(/\s+/gu, " ").trim();
-  if (summary.length < 8) {
-    throw new Error("summary is too short");
+  // JSON Schema counts Unicode code points, including punctuation and spaces, before whitespace cleanup.
+  if (Array.from(value).length > subscriptionSummaryMaxLength) {
+    throw new Error(`summary is too long (maximum ${subscriptionSummaryMaxLength} Unicode code points)`);
   }
-  if (summary.length > 180) {
-    throw new Error("summary is too long");
+  if (Array.from(summary).length < 8) {
+    throw new Error("summary is too short");
   }
   return summary;
 }

@@ -61,7 +61,7 @@ export function candidateCopy(candidate: CandidateProject, options: CandidateCop
     url,
     source,
     oneLine,
-    summary: boundedText(options.editorialSummary ?? candidate.description ?? fallback, 220)
+    summary: options.editorialSummary ?? boundedText(candidate.description ?? fallback, 220)
   };
 }
 

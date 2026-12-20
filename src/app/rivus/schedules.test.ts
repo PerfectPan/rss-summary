@@ -64,6 +64,53 @@ describe("rss-summary/rivus-schedules", () => {
     }
   });
 
+  it("pins all morning phases to collect parameters without forwarding a returned day", () => {
+    const job = jobs.find(({ id }) => id === "morning-feed-digest")!;
+    const occurrence = "2026-12-09T09:00:00+08:00";
+    const prompt = job.createInput({ occurrence }).text;
+    expect(prompt).toContain("一个主题");
+    expect(prompt).toContain("约 300 字符");
+    expect(prompt).toContain("360 个 Unicode 码点");
+    expect(prompt).toContain("不传 day");
+    expect(prompt).not.toContain('"day":');
+    const tool = job.run.tools!.find(({ name }) => name === "rss_summary_generate_digest")!;
+    expect(tool.jsonSchema).toMatchObject({
+      properties: { draft: { items: { properties: { summary: { minLength: 8, maxLength: 360 } } } } }
+    });
+    for (const phase of ["collect", "select", "render"]) {
+      const request = { occurrence, window: "previous-calendar-day", onlyNew: true, rssOnly: false, phase };
+      expect(prompt).toContain(JSON.stringify(request));
+      expect(
+        tool.prepareArguments!(
+          {
+            phase,
+            occurrence: "wrong",
+            day: "2026-12-08",
+            onlyNew: false,
+            rssOnly: true
+          },
+          { occurrence, scheduleId: job.id }
+        )
+      ).toEqual(request);
+    }
+  });
+
+  it("requires a successful render only for the morning job on both delivery paths", () => {
+    for (const channelId of ["feishu", "chat"]) {
+      const { jobs: schedules } = createRssSummarySchedules({ channelId });
+      const optedIn = schedules.filter(({ run }) => run.toolOutput);
+      expect(optedIn.map(({ id }) => id)).toEqual(["morning-feed-digest"]);
+      const output = optedIn[0]!.run.toolOutput!;
+      expect(output.name).toBe("rss_summary_generate_digest");
+      const markdown = "# 今日简报\n\n已核验的原文。\n";
+      expect(output.text({ phase: "render", selectedCount: 1, markdown })).toBe(markdown);
+      expect(output.text({ phase: "render", selectedCount: 0, markdown })).toMatch(/^RIVUS_AUTOMATION_SUPPRESSED:/u);
+      expect(output.text({ phase: "select", selectedCount: 1, markdown })).toBeUndefined();
+      expect(output.text({ markdown })).toBeUndefined();
+      expect(output.text({ phase: "render", selectedCount: 1, error: "failed" })).toBeUndefined();
+    }
+  });
+
   it("supports router delivery for non-Feishu channels and RIVUS_SCHEDULE_TARGET_JSON", () => {
     const built = createRssSummarySchedules({
       env: {
