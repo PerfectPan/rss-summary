@@ -54,7 +54,12 @@ Example:
 
 - Anthropic News: `https://www.anthropic.com/news`, articles under `/news/`.
 - Anthropic Research: `https://www.anthropic.com/research`, articles under `/research/`.
-- Anthropic Engineering: `https://www.anthropic.com/engineering`, articles under `/engineering/`.
+- Anthropic Engineering: `https://www.anthropic.com/engineering`, articles under `/research/`
+  or `/engineering/`. The listing URL stays distinct from Anthropic Research.
+  All three Anthropic listings put the date outside the headline link. Within each
+  `data-listing-row`, a single `time` belongs to the one distinct linked `h3` URL.
+  The News layout repeats that headline in its expanded view. Category and team links
+  can share a configured path prefix, so they cannot establish a headline or inherit its date.
 - Cursor Changelog: `https://cursor.com/changelog`, entries under `/changelog/`.
 - Cursor Blog: `https://cursor.com/blog`, entries under `/blog/`.
 - Framer Blog: `https://www.framer.com/blog/`, entries under `/blog/`. Cards put the title in an

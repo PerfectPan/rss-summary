@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { load } from "cheerio";
+import { type CheerioAPI, load } from "cheerio";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
@@ -110,9 +110,40 @@ function betterSummary(current: string | undefined, candidate: string | undefine
   return candidate.length > current.length ? candidate : current;
 }
 
+function anthropicHeadlines($: CheerioAPI, sourceUrl: string) {
+  const headlines = new Map<string, { title: string; publishedAt: string }>();
+  const page = new URL(sourceUrl);
+  if (page.origin !== "https://www.anthropic.com" || !/^\/(?:news|research|engineering)\/?$/u.test(page.pathname)) {
+    return headlines;
+  }
+
+  // Category links can share the article prefix, and an expanded row repeats its headline.
+  // Only a single distinct headline URL can own the row's date.
+  $("li[data-listing-row], article[data-listing-row]").each((_, node) => {
+    const row = $(node);
+    const time = row.find("time");
+    const headings = row.find("a[href] h3, h3 a[href]");
+    const urls = new Set(
+      headings.toArray().map((heading) => canonicalUrl($(heading).closest("a[href]").attr("href"), sourceUrl))
+    );
+    const [url] = urls;
+    if (time.length !== 1 || urls.size !== 1 || !url || new URL(url).origin !== page.origin) {
+      return;
+    }
+
+    const title = cleanText(headings.first().text());
+    const publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text()));
+    if (title && !BARE_DATE.test(title) && publishedAt) {
+      headlines.set(url, { title, publishedAt });
+    }
+  });
+  return headlines;
+}
+
 export function extractWebPageEntries(html: string, source: WebPageSubscription): WebPageEntry[] {
   const $ = load(html);
   const entries = new Map<string, PendingEntry>();
+  const headlines = anthropicHeadlines($, source.url);
 
   $("a[href]").each((_, anchor) => {
     const element = $(anchor);
@@ -122,8 +153,9 @@ export function extractWebPageEntries(html: string, source: WebPageSubscription)
     }
 
     const current = entries.get(url) ?? { titleScore: 0 };
+    const headline = headlines.get(url);
     const time = element.find("time").first();
-    let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text()));
+    let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ?? headline?.publishedAt;
     if (!publishedAt) {
       // Some cards print a bare date in a plain element instead of a `<time>`. Only a descendant
       // whose whole text is one calendar date counts, so a headline or sentence that mentions a
@@ -146,7 +178,8 @@ export function extractWebPageEntries(html: string, source: WebPageSubscription)
       .find("h1, h2, h3, h4, h5, h6, [role='heading'], [class*='title'], [class*='headline']")
       .first();
     const ariaTitle = cleanTitle(element.attr("aria-label"));
-    const structuredTitle = cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
+    const structuredTitle =
+      headline?.title ?? cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
     const textTitle = cleanTitle(element.clone().find("time").remove().end().text());
     const [title, titleScore] = ariaTitle
       ? [ariaTitle, 3]
