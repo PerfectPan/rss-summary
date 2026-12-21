@@ -21,8 +21,8 @@ const usage = {
   fetchedAt: since,
   dailyUsed: 1,
   monthlyUsed: 1,
-  dailyLimit: 4,
-  monthlyLimit: 120
+  dailyLimit: 12,
+  monthlyLimit: 360
 };
 
 describe("collectXAccountPosts", () => {
@@ -168,6 +168,133 @@ describe("collectXAccountPosts", () => {
         )
       )
     ).rejects.toThrow("client exploded");
+  });
+});
+
+describe("cache key bucketing and window filtering", () => {
+  it("produces the same hour-bucketed cache key for jitter within the same hour", async () => {
+    const queries: string[] = [];
+    const openBudget: OpenSearchBudget = () =>
+      budgetOf(async (value) => {
+        queries.push(value.query);
+        return { resultCount: 0, results: [] };
+      });
+    await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: "2026-08-16T01:02:03.456Z", until: "2026-08-17T01:02:03.456Z" },
+        { env: {}, openBudget, client: { search: async () => ({ resultCount: 0, results: [] }) } }
+      )
+    );
+    await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: "2026-08-16T01:59:59.999Z", until: "2026-08-17T01:59:59.999Z" },
+        { env: {}, openBudget, client: { search: async () => ({ resultCount: 0, results: [] }) } }
+      )
+    );
+    expect(queries).toEqual([
+      "x-account:v1:claudedevs:2026-08-16T01:00:00.000Z:2026-08-17T02:00:00.000Z",
+      "x-account:v1:claudedevs:2026-08-16T01:00:00.000Z:2026-08-17T02:00:00.000Z"
+    ]);
+  });
+
+  it("changes the cache key when advancing into the next hour", async () => {
+    const queries: string[] = [];
+    const openBudget: OpenSearchBudget = () =>
+      budgetOf(async (value) => {
+        queries.push(value.query);
+        return { resultCount: 0, results: [] };
+      });
+    await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: "2026-08-16T01:00:00.000Z", until: "2026-08-17T01:00:00.000Z" },
+        { env: {}, openBudget, client: { search: async () => ({ resultCount: 0, results: [] }) } }
+      )
+    );
+    await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: "2026-08-16T01:00:00.000Z", until: "2026-08-17T01:01:00.000Z" },
+        { env: {}, openBudget, client: { search: async () => ({ resultCount: 0, results: [] }) } }
+      )
+    );
+    expect(queries[0]).toBe("x-account:v1:claudedevs:2026-08-16T01:00:00.000Z:2026-08-17T01:00:00.000Z");
+    expect(queries[1]).toBe("x-account:v1:claudedevs:2026-08-16T01:00:00.000Z:2026-08-17T02:00:00.000Z");
+  });
+
+  it("keeps cacheSince < cacheUntil for sub-hour windows", async () => {
+    let query = "";
+    const openBudget: OpenSearchBudget = () =>
+      budgetOf(async (value) => {
+        query = value.query;
+        return { resultCount: 0, results: [] };
+      });
+    await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: "2026-08-16T01:10:00.000Z", until: "2026-08-16T01:25:00.000Z" },
+        { env: {}, openBudget, client: { search: async () => ({ resultCount: 0, results: [] }) } }
+      )
+    );
+    expect(query).toBe("x-account:v1:claudedevs:2026-08-16T01:00:00.000Z:2026-08-16T02:00:00.000Z");
+  });
+
+  it("passes the exact window to client.search and filters cached posts outside [since, until)", async () => {
+    const exactSince = "2026-08-16T01:10:00.000Z";
+    const exactUntil = "2026-08-16T02:20:00.000Z";
+    let receivedWindow: { since: string; until: string } | undefined;
+    const openBudget: OpenSearchBudget = (options) =>
+      budgetOf(async () => {
+        await options.search();
+        return {
+          resultCount: 4,
+          results: [
+            {
+              id: "before",
+              title: "before",
+              url: "https://x.com/claudedevs/status/1",
+              publishTime: "2026-08-16T01:09:59.999Z",
+              rankPosition: 1
+            },
+            {
+              id: "start",
+              title: "start",
+              url: "https://x.com/claudedevs/status/2",
+              publishTime: exactSince,
+              rankPosition: 2
+            },
+            {
+              id: "inside",
+              title: "inside",
+              url: "https://x.com/claudedevs/status/3",
+              publishTime: "2026-08-16T02:19:59.999Z",
+              rankPosition: 3
+            },
+            {
+              id: "end",
+              title: "end",
+              url: "https://x.com/claudedevs/status/4",
+              publishTime: exactUntil,
+              rankPosition: 4
+            }
+          ]
+        };
+      });
+    const result = await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since: exactSince, until: exactUntil },
+        {
+          env: {},
+          openBudget,
+          client: {
+            search: async (req) => {
+              receivedWindow = { since: req.since, until: req.until };
+              return { resultCount: 0, results: [] };
+            }
+          }
+        }
+      )
+    );
+    expect(receivedWindow).toEqual({ since: exactSince, until: exactUntil });
+    expect(result.posts.map(({ id }) => id)).toEqual(["start", "inside"]);
+    expect(result.audit[0]?.acceptedCount).toBe(2);
   });
 });
 

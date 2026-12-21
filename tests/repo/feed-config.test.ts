@@ -40,5 +40,17 @@ describe("repository feed configuration", () => {
       type: "page",
       pathPrefixes: expect.arrayContaining(["/research/"])
     });
+    expect(
+      sources.find((source) => source.url === "https://openai.com/safety-alignment/misalignment-reports/")
+    ).toMatchObject({
+      type: "page",
+      name: "OpenAI Misalignment Reports",
+      pathPrefixes: ["/safety-alignment/misalignment-reports/"]
+    });
+    expect(sources.find((source) => source.url === "https://antigravity.google/docs/changelog/")).toMatchObject({
+      type: "page",
+      name: "Antigravity Changelog",
+      pathPrefixes: ["/releases"]
+    });
   });
 });

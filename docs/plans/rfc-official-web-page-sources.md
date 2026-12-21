@@ -76,6 +76,20 @@ Example:
   all, so extraction falls back to the first descendant whose entire text is one calendar date. A
   headline or sentence that merely mentions a date does not count, and a card that declares no date
   is still skipped rather than given an invented one.
+- OpenAI Misalignment Reports: `https://openai.com/safety-alignment/misalignment-reports/`, reports
+  under `/safety-alignment/misalignment-reports/`. Each card lists multiple timestamps (`Incident date`,
+  `Discovered`, `First posted`, `Last updated`), so it is handled by the dedicated `openai.com` site
+  adapter (`src/integrations/web-page/openai.ts`). It uses only the `<time>` under a `First posted:`
+  label (never falling back to other dates), skips the listing index URL itself, reads the title from
+  `.text-h5` (or the first heading), and deduplicates by canonical URL. Other `openai.com` paths fall
+  back to generic extraction.
+- Antigravity Changelog: `https://antigravity.google/docs/changelog/`, releases under `/releases`.
+  Handled by the dedicated `antigravity.google` site adapter
+  (`src/integrations/web-page/antigravity.ts`). It walks `article.rn-row.release-entry` rows across
+  product panels (`panel-hub`, `panel-cli`, `panel-ide`, or panel `h2`), skips `.rn-model-card` rows
+  that duplicate blog announcements, preserves query parameters (`tab` and `version`) while stripping
+  hashes so each release keeps a unique URL, and prefixes titles with the product label and version.
+  Other `antigravity.google` paths fall back to generic extraction.
 
 These listing routes allow automated access in their robots policies. Production-client and CLI
 dry-run checks cover dated links, canonical URLs and source health. Blog card titles omit author and

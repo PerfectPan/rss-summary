@@ -985,7 +985,7 @@ it.each([{}, { NEWS_SEARCH_MODE: "grok" }, { DOUBAO_SEARCH_API_KEY: "unused" }])
       expect(result.audit.queries.find(({ status }) => status === "ok")).toMatchObject({
         provider: "grok",
         grok: { rejectedResults: 2, costUsd: 0.01 },
-        searchUsage: { dailyUsed: 1, dailyLimit: 4, monthlyLimit: 120 }
+        searchUsage: { dailyUsed: 1, dailyLimit: 12, monthlyLimit: 360 }
       });
       expect(result.warnings).toEqual(["本轮按预算轮换采集 1/3 组主题"]);
       const cached = await run();
@@ -1711,6 +1711,140 @@ describe("DeepSeek news supplement", () => {
         "https://example.com/selected-ds"
       ]);
     } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("auto-enables DeepSeek supplement in Grok mode when DEEPSEEK_API_KEY is set", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "news-grok-ds-auto-"));
+    const grok = vi.spyOn(GrokSearchClient.prototype, "search").mockResolvedValue({
+      provider: "grok",
+      resultCount: 0,
+      results: []
+    });
+    const fetch = vi.fn<() => Promise<Response>>(
+      async () => new Response(deepSeekBody("https://example.com/auto-supplement", "Auto"), { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const result = await Effect.runPromise(
+        generateRivusNewsBrief(
+          { edition: "noon", occurrence },
+          {
+            env: {
+              NEWS_SEARCH_MODE: "grok",
+              DEEPSEEK_API_KEY: "test",
+              NEWS_SEARCH_STATE_FILE: join(directory, "news-search.json")
+            },
+            now: () => new Date(occurrence),
+            topics: [
+              {
+                ...newsTopic("technology", []),
+                sourcePolicy: "news" as const,
+                queries: [supplementQuery("one", ["auto-keyword"])]
+              }
+            ]
+          }
+        )
+      );
+      expect(grok).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.audit.queries[0]).toMatchObject({
+        status: "ok",
+        mergedSources: [
+          { source: "grok", status: "ok", fetched: 0, contributed: 0 },
+          { source: "deepseek", status: "ok", fetched: 1, contributed: 1 }
+        ]
+      });
+    } finally {
+      grok.mockRestore();
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("allows disabling the Grok DeepSeek auto-supplement with an empty NEWS_SEARCH_SUPPLEMENT", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "news-grok-ds-opt-out-"));
+    const grok = vi.spyOn(GrokSearchClient.prototype, "search").mockResolvedValue({
+      provider: "grok",
+      resultCount: 0,
+      results: []
+    });
+    const fetch = vi.fn<() => Promise<Response>>(async () => {
+      throw new Error("should not call DeepSeek when disabled");
+    });
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const result = await Effect.runPromise(
+        generateRivusNewsBrief(
+          { edition: "noon", occurrence },
+          {
+            env: {
+              NEWS_SEARCH_MODE: "grok",
+              NEWS_SEARCH_SUPPLEMENT: "",
+              DEEPSEEK_API_KEY: "test",
+              NEWS_SEARCH_STATE_FILE: join(directory, "news-search.json")
+            },
+            now: () => new Date(occurrence),
+            topics: [
+              {
+                ...newsTopic("technology", []),
+                sourcePolicy: "news" as const,
+                queries: [supplementQuery("one", ["disabled-keyword"])]
+              }
+            ]
+          }
+        )
+      );
+      expect(grok).toHaveBeenCalledTimes(1);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.audit.queries[0]?.mergedSources).toBeUndefined();
+    } finally {
+      grok.mockRestore();
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not auto-enable supplement when NEWS_SEARCH_FALLBACK=deepseek is set in Grok mode", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "news-grok-ds-fallback-coexist-"));
+    const grok = vi.spyOn(GrokSearchClient.prototype, "search").mockResolvedValue({
+      provider: "grok",
+      resultCount: 0,
+      results: []
+    });
+    const fetch = vi.fn<() => Promise<Response>>(async () => {
+      throw new Error("should not call DeepSeek supplement when fallback is configured");
+    });
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const result = await Effect.runPromise(
+        generateRivusNewsBrief(
+          { edition: "noon", occurrence },
+          {
+            env: {
+              NEWS_SEARCH_MODE: "grok",
+              NEWS_SEARCH_FALLBACK: "deepseek",
+              DEEPSEEK_API_KEY: "test",
+              NEWS_SEARCH_STATE_FILE: join(directory, "news-search.json")
+            },
+            now: () => new Date(occurrence),
+            topics: [
+              {
+                ...newsTopic("technology", []),
+                sourcePolicy: "news" as const,
+                queries: [supplementQuery("one", ["coexist-keyword"])]
+              }
+            ]
+          }
+        )
+      );
+      expect(grok).toHaveBeenCalledTimes(1);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.audit.queries[0]?.mergedSources).toBeUndefined();
+    } finally {
+      grok.mockRestore();
       vi.unstubAllGlobals();
       await rm(directory, { recursive: true, force: true });
     }

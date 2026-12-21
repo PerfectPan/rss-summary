@@ -87,8 +87,12 @@ export function collectXAccountPosts(
       try: () => Schema.decodeUnknownSync(inputSchema)(value),
       catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
     });
-    const since = new Date(input.since).toISOString();
-    const until = new Date(input.until).toISOString();
+    const sinceMs = Date.parse(input.since);
+    const untilMs = Date.parse(input.until);
+    const since = new Date(sinceMs).toISOString();
+    const until = new Date(untilMs).toISOString();
+    const cacheSince = new Date(Math.floor(sinceMs / 3_600_000) * 3_600_000).toISOString();
+    const cacheUntil = new Date(Math.ceil(untilMs / 3_600_000) * 3_600_000).toISOString();
     if (since >= until) {
       return yield* Effect.fail(new Error("X account collection requires a non-empty time window."));
     }
@@ -147,7 +151,7 @@ export function collectXAccountPosts(
       });
       const outcome = yield* Effect.result(
         search({
-          query: `x-account:v1:${handle}:${since}:${until}`,
+          query: `x-account:v1:${handle}:${cacheSince}:${cacheUntil}`,
           count,
           sinceDay: calendarDayAtOffset(since, timezoneOffset),
           day: calendarDayAtOffset(new Date(Date.parse(until) - 1).toISOString(), timezoneOffset),
@@ -169,8 +173,12 @@ export function collectXAccountPosts(
         continue;
       }
       const page = outcome.success;
+      const inWindow = page.results.filter((post) => {
+        const publishMs = Date.parse(post.publishTime ?? "");
+        return Number.isFinite(publishMs) && publishMs >= sinceMs && publishMs < untilMs;
+      });
       result.posts.push(
-        ...page.results.map((post) => ({
+        ...inWindow.map((post) => ({
           id: post.id,
           author: handle,
           url: post.url,
@@ -182,7 +190,7 @@ export function collectXAccountPosts(
       result.audit.push({
         handle,
         status: "ok",
-        acceptedCount: page.results.length,
+        acceptedCount: inWindow.length,
         limitReached: page.resultCount >= count,
         grok: pageReceipt(page),
         searchUsage: page.searchUsage

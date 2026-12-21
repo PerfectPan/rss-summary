@@ -213,7 +213,7 @@ when `NEWS_SEARCH_MODE` is absent. Explicit `doubao`, `hybrid` and `combined` se
 set `NEWS_SEARCH_MODE=grok` to change an existing Host to Grok. The host's OS user must
 already have an authenticated Grok CLI. No Doubao or GLM key is needed in this mode;
 Daily AI independently combines official RSS/websites with subscribed X accounts, defaulting to
-`DAILY_AI_X_HANDLES=ClaudeDevs` (explicit empty disables X). It never calls the broad news Tool.
+`DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK` (explicit empty disables X). It never calls the broad news Tool.
 Account collection always uses Grok, shares the CLI settings and request ledger, and is reusable
 with caller-owned windows. `sourceAudit.xAccounts` retains per-account results/failures, request
 usage and possible retrieval saturation; X evidence remains unverified and labelled Grok-relayed.

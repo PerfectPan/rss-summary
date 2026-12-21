@@ -141,6 +141,19 @@ describe("shared X transport", () => {
     expect(page.grok?.rejectedResults).toBe(2);
   });
 
+  it("accepts display names while rejecting conflicting explicit handles", async () => {
+    const { executable } = await fixture(
+      stream([
+        { ...post, author: "Claude Developers", url: `https://x.com/OpenAI/status/${postId}` },
+        { ...post, author: "Other (@other)", url: `https://x.com/OpenAI/status/${(BigInt(postId) + 1n).toString()}` }
+      ])
+    );
+    const page = await new GrokXClient({ executable }).search(input);
+    expect(page.results).toHaveLength(1);
+    expect(page.results[0]).toMatchObject({ id: postId });
+    expect(page.grok?.rejectedResults).toBe(1);
+  });
+
   it("widens UTC discovery while requesting an exact intraday window", async () => {
     const { executable, capture } = await fixture(stream());
     await new GrokXClient({ executable }).search(input);
@@ -261,8 +274,7 @@ describe("native Grok X search", () => {
     };
     expect(invocation.args).toEqual(
       expect.arrayContaining([
-        "--tools",
-        "x_search",
+        "--disallowed-tools",
         "--no-subagents",
         "--no-plan",
         "--reasoning-effort",
@@ -275,6 +287,39 @@ describe("native Grok X search", () => {
         "grok-test"
       ])
     );
+    expect(invocation.args).not.toContain("--tools");
+    expect(invocation.args).not.toContain("--disable-web-search");
+    const disallowedIndex = invocation.args.indexOf("--disallowed-tools");
+    const disallowedList = invocation.args[disallowedIndex + 1]!.split(",");
+    expect(disallowedList).toEqual([
+      "run_terminal_command",
+      "read_file",
+      "search_replace",
+      "list_dir",
+      "grep",
+      "kill_command_or_subagent",
+      "todo_write",
+      "get_command_or_subagent_output",
+      "scheduler_create",
+      "scheduler_delete",
+      "scheduler_list",
+      "monitor",
+      "search_tool",
+      "use_tool",
+      "workflow",
+      "enter_plan_mode",
+      "exit_plan_mode",
+      "ask_user_question",
+      "send_feedback",
+      "web_search",
+      "web_fetch",
+      "image_gen",
+      "image_edit",
+      "image_to_video",
+      "reference_to_video",
+      "write"
+    ]);
+    expect(disallowedList).not.toContain("x_search");
     expect(invocation.args[1]).toContain("since:2026-10-07 until:2026-10-09");
     await expect(stat(invocation.cwd)).rejects.toMatchObject({ code: "ENOENT" });
   });
@@ -359,7 +404,7 @@ describe("native Grok X search", () => {
         topicPost,
         topicPost,
         {},
-        { ...topicPost, author: "someone_else" },
+        { ...topicPost, author: "@someone_else" },
         { ...topicPost, url: `https://evil.example/OpenAI/status/${topicPostId}` },
         { ...topicPost, url: `https://user:secret@x.com/OpenAI/status/${topicPostId}` },
         { ...topicPost, url: `https://x.com/i/status/${topicPostId}` },
@@ -444,7 +489,9 @@ it.each([
   ["wrong date", { ...topicPost, publishedAt: "2026-10-07T01:00:00Z" }],
   ["no timezone", { ...topicPost, publishedAt: "2026-10-08T01:00:00" }],
   ["invalid date", { ...topicPost, publishedAt: "not a date" }],
-  ["author mismatch", { ...topicPost, author: "other" }],
+  ["author mismatch", { ...topicPost, author: "@other" }],
+  ["display-name with mismatched handle", { ...topicPost, author: "Other (@other)" }],
+  ["empty author", { ...topicPost, author: "" }],
   ["off-site URL", { ...topicPost, url: `https://evil.example/OpenAI/status/${topicPostId}` }]
 ])("drops a lone post with %s", async (_name, candidate) => {
   const page = await search(topicStream([candidate]));

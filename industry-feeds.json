@@ -127,5 +127,79 @@
     "name": "arXiv Computer Science - Computation and Language",
     "url": "https://rss.arxiv.org/rss/cs.CL",
     "tags": ["Papers", "Academic"]
+  },
+  {
+    "type": "page",
+    "name": "OpenAI Misalignment Reports",
+    "url": "https://openai.com/safety-alignment/misalignment-reports/",
+    "pathPrefixes": ["/safety-alignment/misalignment-reports/"],
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "name": "Antigravity Blog",
+    "url": "https://antigravity.google/blog/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Antigravity Changelog",
+    "url": "https://antigravity.google/docs/changelog/",
+    "pathPrefixes": ["/releases"],
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "Google Gemini",
+    "url": "https://blog.google/products-and-platforms/products/gemini/rss/",
+    "tags": ["Articles", "News"]
+  },
+  {
+    "name": "Claude Changelog",
+    "url": "https://claude.com/changelog/rss.xml",
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "Claude Platform Release Notes",
+    "url": "https://platform.claude.com/docs/en/release-notes/feed.xml",
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "Cloudflare Blog",
+    "url": "https://blog.cloudflare.com/rss/",
+    "tags": ["Articles", "Infrastructure", "Security"]
+  },
+  {
+    "name": "MoonBit Blog",
+    "url": "https://www.moonbitlang.cn/blog/rss.xml",
+    "tags": ["Articles", "Developer Tools"]
+  },
+  {
+    "name": "MoonBit Updates",
+    "url": "https://www.moonbitlang.cn/updates/rss.xml",
+    "tags": ["Developer Tools", "Releases"]
+  },
+  {
+    "name": "Qwen Research (中文)",
+    "url": "https://qwen.ai/research/rss?language=zh-CN",
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Mistral News",
+    "url": "https://mistral.ai/news/rss",
+    "tags": ["Articles", "News"]
+  },
+  {
+    "name": "METR",
+    "url": "https://metr.org/feed.xml",
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "name": "Microsoft Research",
+    "url": "https://www.microsoft.com/en-us/research/feed/",
+    "tags": ["Articles", "Research"]
+  },
+  {
+    "name": "vLLM Blog",
+    "url": "https://vllm.ai/blog/rss.xml",
+    "tags": ["Articles", "Infrastructure", "Developer Tools"]
   }
 ]

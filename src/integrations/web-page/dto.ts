@@ -43,7 +43,7 @@ export function decodeEntry(entry: WebPageEntry): WebPageEntry | undefined {
   return decoded._tag === "Ok" ? decoded.value : undefined;
 }
 
-function matchesPath(url: string, prefixes: string[]): boolean {
+export function matchesPath(url: string, prefixes: string[]): boolean {
   const path = new URL(url).pathname;
   return prefixes.some((prefix) => path.startsWith(prefix));
 }
@@ -52,13 +52,20 @@ function isSameHost(value: string, sourceUrl: string): boolean {
   return new URL(value).hostname === new URL(sourceUrl).hostname;
 }
 
-export function canonicalUrl(value: string | undefined, base: string): string | undefined {
+export function canonicalUrl(
+  value: string | undefined,
+  base: string,
+  options?: { readonly preserveSearch?: boolean }
+): string | undefined {
   if (!value) {
     return undefined;
   }
   try {
     const url = new URL(value, base);
     url.hash = "";
+    if (options?.preserveSearch) {
+      return url.toString();
+    }
     url.search = "";
     return url.toString().replace(/\/$/u, "");
   } catch {
@@ -71,6 +78,11 @@ export function cleanText(value: string | undefined): string | undefined {
   return cleaned || undefined;
 }
 
+const ENGLISH_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const ENGLISH_MONTH_PATTERN =
+  "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+const ENGLISH_DAY = new RegExp(`^(${ENGLISH_MONTH_PATTERN})\\s+(\\d{1,2}),\\s+(\\d{4})$`, "iu");
+
 export function normalizedDate(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
@@ -79,11 +91,9 @@ export function normalizedDate(value: string | undefined): string | undefined {
   if (isoDay) {
     return `${isoDay[1]}-${isoDay[2]}-${isoDay[3]}T12:00:00.000Z`;
   }
-  const englishDay = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})$/iu.exec(value.trim());
+  const englishDay = ENGLISH_DAY.exec(value.trim());
   if (englishDay) {
-    const month = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(
-      englishDay[1]!.toLowerCase()
-    );
+    const month = ENGLISH_MONTHS.indexOf(englishDay[1]!.slice(0, 3).toLowerCase());
     return new Date(Date.UTC(Number(englishDay[3]), month, Number(englishDay[2]), 12)).toISOString();
   }
   const time = Date.parse(value);
@@ -91,8 +101,8 @@ export function normalizedDate(value: string | undefined): string | undefined {
 }
 
 const SENTENCE_END = /[.!?。！？…]["'”’)\]]*$/u;
-/** A date a card prints as plain text, e.g. `Nov 10, 2026` or `2026-11-10`. */
-const BARE_DATE = /^(?:\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} \d{1,2}, \d{4})$/u;
+/** A date a card prints as plain text, e.g. `Nov 10, 2026`, `December 17, 2026`, or `2026-11-10`. */
+const BARE_DATE = new RegExp(`^(?:\\d{4}-\\d{2}-\\d{2}|(?:${ENGLISH_MONTH_PATTERN}) \\d{1,2}, \\d{4})$`, "u");
 /** Longer than a category or author label, so a short card stays description-less. */
 const MIN_DESCRIPTION_WORDS = 4;
 
@@ -103,7 +113,7 @@ export function isBareDate(value: string): boolean {
 /** A card repeats its category and author as unpunctuated one- or two-word paragraphs next to
  * the real description. Requiring prose keeps the body and drops the labels, so a card without a
  * description reports no summary instead of "Engineering Ivan , Jurre". */
-function isDescription(text: string): boolean {
+export function isDescription(text: string): boolean {
   if (SENTENCE_END.test(text)) {
     return true;
   }

@@ -57,14 +57,19 @@ export function resolveNewsSearchConfig(
   if (rawSupplement && rawSupplement !== "deepseek") {
     throw new Error("NEWS_SEARCH_SUPPLEMENT must be deepseek.");
   }
-  const supplementName: "deepseek" | undefined = rawSupplement === "deepseek" ? "deepseek" : undefined;
+  const configuredSupplement: "deepseek" | undefined = rawSupplement === "deepseek" ? "deepseek" : undefined;
   // The supplement merge already tolerates a primary failure; a separate
   // fallback would spend a second DeepSeek request on the same query.
-  if (supplementName && fallbackName) {
+  if (configuredSupplement && fallbackName) {
     throw new Error(
       "NEWS_SEARCH_SUPPLEMENT and NEWS_SEARCH_FALLBACK cannot be set together; unset NEWS_SEARCH_FALLBACK."
     );
   }
+  const supplementName: "deepseek" | undefined =
+    configuredSupplement ??
+    (mode === "grok" && env.NEWS_SEARCH_SUPPLEMENT === undefined && !fallbackName && env.DEEPSEEK_API_KEY?.trim()
+      ? "deepseek"
+      : undefined);
   const count = boundedInteger(env.NEWS_SEARCH_COUNT_PER_QUERY, 10, 1, 50);
   const requestedMaxQueries = boundedInteger(
     maxQueriesOverride === undefined ? env.NEWS_SEARCH_MAX_QUERIES : String(maxQueriesOverride),

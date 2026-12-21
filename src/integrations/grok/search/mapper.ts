@@ -31,6 +31,21 @@ function nonNegativeNumber(value: unknown): number | undefined {
 
 const ALLOWED_X_HOSTS = ["x.com", "twitter.com", "www.x.com", "www.twitter.com"];
 
+function authorMatchesHandle(author: string, handle: string): boolean {
+  const trimmed = author.trim();
+  if (!trimmed) {
+    return false;
+  }
+  const mentions = [...trimmed.matchAll(/(?:^|[\s([（【])@([a-zA-Z0-9_]{1,15})(?=$|[\s)\]）】,:;，。])/gu)].map(
+    (match) => match[1]!.toLowerCase()
+  );
+  if (mentions.length === 0) {
+    return true;
+  }
+  const expected = handle.toLowerCase();
+  return mentions.every((mention) => mention === expected);
+}
+
 function collectGrokStreamState(stream: string): {
   calls: Set<string>;
   nativeTools: Set<string>;
@@ -94,7 +109,7 @@ function parseGrokPost(
   const post = Schema.decodeUnknownSync(postSchema)(candidate);
   const { handle, id } = parsePostLink(post.url);
   if (
-    post.author.replace(/^@/u, "").toLowerCase() !== handle.toLowerCase() ||
+    !authorMatchesHandle(post.author, handle) ||
     (allowedHandle && handle.toLowerCase() !== allowedHandle.toLowerCase()) ||
     ids.has(id)
   ) {

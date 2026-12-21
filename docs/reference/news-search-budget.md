@@ -10,9 +10,9 @@ existing schedules.
 
 ## Request plan and account allowance
 
-With one subscribed account and default Grok news query caps, the nominal plan is one account
-request plus one noon and one evening request: three CLI attempts per day before cache hits or
-manual runs. Grok/account callers default to four attempts per day and 120 per month. Each extra
+With the default six subscribed accounts and default Grok news query caps, the nominal plan is six account
+requests plus one noon and one evening request: eight CLI attempts per day before cache hits or
+manual runs. Grok/account callers default to 12 attempts per day and 360 per month. Each extra
 account needs another attempt. These are CLI attempts, not native X tool calls or dollar limits.
 
 In explicit Doubao/hybrid/combined mode, standalone news selects at most four noon and four evening
@@ -41,13 +41,13 @@ ledger conservatively counts every reserved attempt, including failed attempts a
 | Variable | Default | Accepted values | Purpose |
 | --- | --- | --- | --- |
 | `NEWS_SEARCH_MAX_QUERIES` | `4` | integer `1..32` | Maximum configured query IDs selected for each standalone noon/evening run |
-| `NEWS_SEARCH_DAILY_LIMIT` | Grok `4`; other modes `14` | integer `0..100000` | Shared new-request attempt cap for the current local calendar day |
-| `NEWS_SEARCH_MONTHLY_LIMIT` | Grok `120`; other modes `420` | integer `0..1000000` | Shared new-request attempt cap for the current local calendar month |
+| `NEWS_SEARCH_DAILY_LIMIT` | Grok `12`; other modes `14` | integer `0..100000` | Shared new-request attempt cap for the current local calendar day |
+| `NEWS_SEARCH_MONTHLY_LIMIT` | Grok `360`; other modes `420` | integer `0..1000000` | Shared new-request attempt cap for the current local calendar month |
 | `NEWS_SEARCH_CACHE_TTL_MINUTES` | `360` | integer `0..43200` | Search page cache lifetime; `0` disables reuse |
 | `NEWS_SEARCH_STATE_FILE` | `.state/news-search.json` | nonempty path | Budget ledger and raw response cache; deployment must set a persistent absolute path |
 | `FEED_TIMEZONE_OFFSET` | `+08:00` for news | supported fixed offset | Calendar boundary for request accounting |
 | `NEWS_SEARCH_FALLBACK` | unset | `deepseek` | Enable the DeepSeek news fallback described below; any other value fails the run |
-| `NEWS_SEARCH_SUPPLEMENT` | unset | `deepseek` | Enable the DeepSeek parallel supplement described below; any other value fails the run; cannot be combined with `NEWS_SEARCH_FALLBACK` |
+| `NEWS_SEARCH_SUPPLEMENT` | Grok mode with `DEEPSEEK_API_KEY` and no fallback: `deepseek`; otherwise unset | `deepseek` or empty | Enable the DeepSeek parallel supplement described below; empty disables auto-enable; any other value fails the run; explicitly combining with `NEWS_SEARCH_FALLBACK` fails |
 | `DEEPSEEK_API_KEY` | unset | nonempty string | Required when `NEWS_SEARCH_FALLBACK=deepseek` or `NEWS_SEARCH_SUPPLEMENT=deepseek` |
 | `DEEPSEEK_SEARCH_BASE_URL` | `https://api.deepseek.com/v1/tools/search` | HTTP(S) URL | Endpoint override; the normalized URL is the fallback's provider identity |
 | `DEEPSEEK_SEARCH_TIMEOUT_MS` | `15000` | integer `1000..60000` | DeepSeek request timeout |
@@ -100,9 +100,10 @@ hybrid compositions and editorial outputs are not stored in this cache. Cache id
 actual outgoing query text, requested result count, provider endpoint, source policy and calendar
 date range. A fresh entry can satisfy a narrower date range it already covers only when the other
 request fields match. The application still filters publication timestamps against the exact
-requested window and applies the current relevance, authority and deduplication rules. Account cache
-keys additionally encode the exact start/end instants and normalized handle, so an advancing window
-cannot reuse a prior snapshot. Account failures and saturation are retained in `sourceAudit.xAccounts`.
+requested window and applies the current relevance, authority and deduplication rules. Account cache keys encode the normalized handle and hour-bucketed window bounds (`floor(since)` /
+`ceil(until)` to UTC hours), avoiding misses from millisecond or minute jitter while still filtering
+returned posts to the caller's exact `[since, until)` window. Account failures and saturation are
+retained in `sourceAudit.xAccounts`.
 
 The six-hour default trades freshness for fewer requests. It is not a lossless optimization:
 newly published or newly indexed stories can be absent until the next network fetch. Audit entries
@@ -153,8 +154,8 @@ state, timezone and persistent path have been checked.
 
 ## Grok mode
 
-`NEWS_SEARCH_MODE=grok` uses the same ledger and locking rules. Its defaults are 4 attempts/day
-and 120/month, with a separate `NEWS_GROK_MAX_QUERIES=1` per-run cap that also bounds Daily AI's
+`NEWS_SEARCH_MODE=grok` uses the same ledger and locking rules. Its defaults are 12 attempts/day
+and 360/month, with a separate `NEWS_GROK_MAX_QUERIES=1` per-run cap that also bounds Daily AI's
 query override. Explicit common budget variables take precedence. Modes sharing one state file
 share counters; cache identities remain separate (`grok://cli/v1/<model>` versus HTTP endpoint).
 The DeepSeek fallback and supplement book into their own state file instead (see
@@ -223,12 +224,14 @@ callers are stopped.
 
 ## DeepSeek news supplement
 
-`NEWS_SEARCH_SUPPLEMENT=deepseek` (any other value fails the run; unset keeps
-the previous behavior exactly) searches DeepSeek **in parallel with the
-primary** instead of only after its failure. It cannot be combined with
-`NEWS_SEARCH_FALLBACK`: the merge already tolerates a primary failure, so a
-fallback would spend a second DeepSeek request on the same query. Setting both
-fails the run.
+`NEWS_SEARCH_SUPPLEMENT=deepseek` (any other non-empty value fails the run) searches DeepSeek **in
+parallel with the primary** instead of only after its failure. In `grok` mode, when
+`NEWS_SEARCH_SUPPLEMENT` is unset (`undefined`), `NEWS_SEARCH_FALLBACK` is unset, and
+`DEEPSEEK_API_KEY` is non-empty, `NEWS_SEARCH_SUPPLEMENT` defaults to `deepseek` so deferred
+noon/evening queries are supplemented automatically; set `NEWS_SEARCH_SUPPLEMENT=` (empty) to
+disable it. Explicitly setting both `NEWS_SEARCH_SUPPLEMENT` and `NEWS_SEARCH_FALLBACK` still fails
+the run: the merge already tolerates a primary failure, so a fallback would spend a second DeepSeek
+request on the same query.
 
 A query participates only when its `news-topics.json` entry configures
 `deepseek.queries` (short keywords; the Grok-style long sentence is a poor

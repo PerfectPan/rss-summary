@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { isBareDate, normalizedDate } from "./dto.js";
 import { extractWebPageEntries } from "./sites.js";
 import { acquireWebPage } from "./mapper.js";
 import type { WebPageSubscription } from "../../acquisition/index.js";
@@ -182,5 +183,45 @@ describe("web page sources", () => {
       signals: [{ type: "published-article", label: "website source: Example News" }],
       subject: { key: "publication:https://example.com/news/agent-release" }
     });
+  });
+
+  it("normalizes both abbreviated and full English month names to UTC noon", () => {
+    expect(normalizedDate("Jan 1, 2026")).toBe("2026-01-01T12:00:00.000Z");
+    expect(normalizedDate("January 1, 2026")).toBe("2026-01-01T12:00:00.000Z");
+    expect(normalizedDate("February 14, 2026")).toBe("2026-02-14T12:00:00.000Z");
+    expect(normalizedDate("March 3, 2026")).toBe("2026-03-03T12:00:00.000Z");
+    expect(normalizedDate("April 9, 2026")).toBe("2026-04-09T12:00:00.000Z");
+    expect(normalizedDate("May 20, 2026")).toBe("2026-05-20T12:00:00.000Z");
+    expect(normalizedDate("June 5, 2026")).toBe("2026-06-05T12:00:00.000Z");
+    expect(normalizedDate("July 4, 2026")).toBe("2026-07-04T12:00:00.000Z");
+    expect(normalizedDate("August 12, 2026")).toBe("2026-08-12T12:00:00.000Z");
+    expect(normalizedDate("September 30, 2026")).toBe("2026-09-30T12:00:00.000Z");
+    expect(normalizedDate("October 31, 2026")).toBe("2026-10-31T12:00:00.000Z");
+    expect(normalizedDate("November 10, 2026")).toBe("2026-11-10T12:00:00.000Z");
+    expect(normalizedDate("December 17, 2026")).toBe("2026-12-17T12:00:00.000Z");
+    expect(normalizedDate("december 17, 2026")).toBe("2026-12-17T12:00:00.000Z");
+    expect(isBareDate("December 17, 2026")).toBe(true);
+    expect(isBareDate("Dec 17, 2026")).toBe(true);
+    expect(isBareDate("2026-12-17")).toBe(true);
+    expect(isBareDate("Released December 17, 2026")).toBe(false);
+  });
+
+  it("reads a card that prints a full English month name as plain text", () => {
+    const entries = extractWebPageEntries(
+      `<a href="/news/full-month">
+        <div><span>Article</span><span>December 17, 2026</span></div>
+        <h3>Full month date parsing</h3>
+        <p>Plain text dates with full month names resolve to UTC noon.</p>
+      </a>`,
+      source
+    );
+    expect(entries).toEqual([
+      {
+        url: "https://example.com/news/full-month",
+        title: "Full month date parsing",
+        publishedAt: "2026-12-17T12:00:00.000Z",
+        summary: "Plain text dates with full month names resolve to UTC noon."
+      }
+    ]);
   });
 });

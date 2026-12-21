@@ -3,9 +3,11 @@ import { load } from "cheerio";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
 import { anthropicAdapter } from "./anthropic.js";
+import { antigravityAdapter } from "./antigravity.js";
 import { extractGenericWebPageEntries, type WebPageEntry, type WebPageSiteAdapter } from "./dto.js";
+import { openaiAdapter } from "./openai.js";
 
-const siteAdapters: readonly WebPageSiteAdapter[] = [anthropicAdapter];
+const siteAdapters: readonly WebPageSiteAdapter[] = [anthropicAdapter, openaiAdapter, antigravityAdapter];
 
 export function extractWebPageEntries(
   html: string,

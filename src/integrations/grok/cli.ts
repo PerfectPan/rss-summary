@@ -14,6 +14,37 @@ import { parseGrokStream } from "./search/mapper.js";
 
 const maxNativeCalls = 2;
 
+// Grok CLI 1.0.112 warns that `--tools x_search` names no client tool and leaves
+// all 26 built-in client tools enabled, so disallow each non-X-search tool explicitly.
+const disallowedGrokTools = [
+  "run_terminal_command",
+  "read_file",
+  "search_replace",
+  "list_dir",
+  "grep",
+  "kill_command_or_subagent",
+  "todo_write",
+  "get_command_or_subagent_output",
+  "scheduler_create",
+  "scheduler_delete",
+  "scheduler_list",
+  "monitor",
+  "search_tool",
+  "use_tool",
+  "workflow",
+  "enter_plan_mode",
+  "exit_plan_mode",
+  "ask_user_question",
+  "send_feedback",
+  "web_search",
+  "web_fetch",
+  "image_gen",
+  "image_edit",
+  "image_to_video",
+  "reference_to_video",
+  "write"
+].join(",");
+
 type GrokOptions = {
   executable?: string;
   model?: string;
@@ -61,8 +92,8 @@ export class GrokXClient {
         prompt,
         "--cwd",
         cwd,
-        "--tools",
-        "x_search",
+        "--disallowed-tools",
+        disallowedGrokTools,
         "--no-subagents",
         "--no-plan",
         "--reasoning-effort",

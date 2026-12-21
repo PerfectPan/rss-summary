@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
 import { anthropicAdapter } from "./anthropic.js";
+import { antigravityAdapter } from "./antigravity.js";
 import { extractGenericWebPageEntries, type WebPageSiteAdapter } from "./dto.js";
+import { openaiAdapter } from "./openai.js";
 import { extractWebPageEntries } from "./sites.js";
 
 const exampleSource: WebPageSubscription = {
@@ -113,5 +115,59 @@ describe("web page site adapter dispatch", () => {
     }
 
     expect(spyExtract).not.toHaveBeenCalled();
+  });
+
+  it("dispatches OpenAI and Antigravity listing pages to their adapters without affecting generic pages", () => {
+    const spyOpenai = vi.fn<WebPageSiteAdapter["extract"]>(openaiAdapter.extract);
+    const spyAntigravity = vi.fn<WebPageSiteAdapter["extract"]>(antigravityAdapter.extract);
+    const adapters: readonly WebPageSiteAdapter[] = [
+      anthropicAdapter,
+      { hostname: openaiAdapter.hostname, extract: spyOpenai },
+      { hostname: antigravityAdapter.hostname, extract: spyAntigravity }
+    ];
+
+    const openaiEntries = extractWebPageEntries(
+      `<a href="/safety-alignment/misalignment-reports/sample/">
+        <span class="text-h5"><span>Sample report</span></span>
+        <div class="text-caption"><span><span>First posted: <time datetime="2026-12-20">Dec 20, 2026</time></span></span></div>
+      </a>`,
+      {
+        type: "page",
+        name: "OpenAI Misalignment Reports",
+        url: "https://openai.com/safety-alignment/misalignment-reports/",
+        pathPrefixes: ["/safety-alignment/misalignment-reports/"],
+        tags: ["Articles", "Research", "Security"]
+      },
+      adapters
+    );
+    expect(spyOpenai).toHaveBeenCalledTimes(1);
+    expect(openaiEntries).toHaveLength(1);
+
+    const antigravityEntries = extractWebPageEntries(
+      `<div id="panel-hub" class="rn-panel">
+        <article class="rn-row release-entry">
+          <a class="rn-version-tag" href="/releases?tab=hub&amp;version=2.42.0">v2.42.0</a>
+          <time datetime="2026-12-18">Dec 18, 2026</time>
+          <h3 class="rn-headline">Release headline</h3>
+        </article>
+      </div>`,
+      {
+        type: "page",
+        name: "Antigravity Changelog",
+        url: "https://antigravity.google/docs/changelog/",
+        pathPrefixes: ["/releases"],
+        tags: ["Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyAntigravity).toHaveBeenCalledTimes(1);
+    expect(antigravityEntries).toHaveLength(1);
+
+    const genericHtml = `<a href="/news/generic"><time datetime="2026-12-10">Dec 10, 2026</time><h3>Generic post</h3></a>`;
+    expect(extractWebPageEntries(genericHtml, exampleSource, adapters)).toEqual(
+      extractGenericWebPageEntries(load(genericHtml), exampleSource)
+    );
+    expect(spyOpenai).toHaveBeenCalledTimes(1);
+    expect(spyAntigravity).toHaveBeenCalledTimes(1);
   });
 });

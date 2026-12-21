@@ -14,8 +14,8 @@
           "searchUsage": {
             "dailyUsed": 1,
             "monthlyUsed": 1,
-            "dailyLimit": 4,
-            "monthlyLimit": 120,
+            "dailyLimit": 12,
+            "monthlyLimit": 360,
             "source": "network",
             "fetchedAt": "2026-08-16T04:00:00.000Z"
           },
