@@ -8,6 +8,8 @@ import { searchBudgetDefaults } from "../services/budget-defaults.js";
 import { instantSchema } from "../services/cache-request.js";
 import type { BudgetedSearch } from "../services/with-budget.js";
 
+const X_KEYWORD_SEARCH_TOOL_LIMIT = 10;
+
 const inputSchema = Schema.Struct({
   handles: Schema.Array(Schema.String.check(Schema.isPattern(/^@?[a-zA-Z0-9_]{1,15}$/u))),
   since: instantSchema,
@@ -108,7 +110,7 @@ export function collectXAccountPosts(
       return yield* Effect.fail(new Error("Invalid NEWS_GROK_MODEL."));
     }
     const count = yield* Effect.try({
-      try: () => boundedInteger(env.X_ACCOUNT_POSTS_PER_FETCH, 30, 1, 50),
+      try: () => boundedInteger(env.X_ACCOUNT_POSTS_PER_FETCH, X_KEYWORD_SEARCH_TOOL_LIMIT, 1, 50),
       catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
     });
     const client = options.client ?? options.openClient?.();
@@ -144,7 +146,7 @@ export function collectXAccountPosts(
             count,
             instruction: [
               `Collect posts authored by @${handle}. Use from:${handle} with Latest ordering.`,
-              "Include original posts and quotes with the author's own commentary, including experiences, opinions, research and tutorials. Exclude pure reposts and replies; do not restrict to news or announcements.",
+              "Include original posts, quotes with the author's own commentary, self-threads, and substantive replies, including experiences, opinions, research and tutorials. Exclude only pure reposts; do not add -filter:replies to the search query and do not restrict to news or announcements.",
               "Summarize only the author's own claims, preserve attribution, and distinguish a new post from the date of any older event it discusses."
             ].join("\n")
           })
@@ -191,7 +193,7 @@ export function collectXAccountPosts(
         handle,
         status: "ok",
         acceptedCount: inWindow.length,
-        limitReached: page.resultCount >= count,
+        limitReached: page.resultCount >= Math.min(count, X_KEYWORD_SEARCH_TOOL_LIMIT),
         grok: pageReceipt(page),
         searchUsage: page.searchUsage
       });

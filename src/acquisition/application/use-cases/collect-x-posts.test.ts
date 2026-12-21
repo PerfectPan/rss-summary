@@ -299,6 +299,63 @@ describe("cache key bucketing and window filtering", () => {
 });
 
 describe("X_ACCOUNT_POSTS_PER_FETCH", () => {
+  it("defaults to 10, flags limitReached at the native tool cap of 10, and keeps replies searchable", async () => {
+    const requestedCounts: number[] = [];
+    let instruction = "";
+    const openBudget: OpenSearchBudget = (options) => budgetOf(async () => options.search());
+    const defaultResult = await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since, until },
+        {
+          env: {},
+          openBudget,
+          client: {
+            search: async (req) => {
+              requestedCounts.push(req.count);
+              instruction = req.instruction;
+              return { resultCount: 10, results: [] };
+            }
+          }
+        }
+      )
+    );
+    expect(requestedCounts).toEqual([10]);
+    expect(instruction).toContain("Exclude only pure reposts; do not add -filter:replies");
+    expect(defaultResult.audit[0]?.limitReached).toBe(true);
+
+    const belowCapResult = await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since, until },
+        {
+          env: {},
+          openBudget,
+          client: { search: async () => ({ resultCount: 9, results: [] }) }
+        }
+      )
+    );
+    expect(belowCapResult.audit[0]?.limitReached).toBe(false);
+
+    // Even when X_ACCOUNT_POSTS_PER_FETCH exceeds the native tool's 10-result cap,
+    // hitting 10 results still reports limitReached.
+    const cappedResult = await Effect.runPromise(
+      collectXAccountPosts(
+        { handles: ["ClaudeDevs"], since, until },
+        {
+          env: { X_ACCOUNT_POSTS_PER_FETCH: "30" },
+          openBudget,
+          client: {
+            search: async (req) => {
+              requestedCounts.push(req.count);
+              return { resultCount: 10, results: [] };
+            }
+          }
+        }
+      )
+    );
+    expect(requestedCounts).toEqual([10, 30]);
+    expect(cappedResult.audit[0]?.limitReached).toBe(true);
+  });
+
   it("bounds X_ACCOUNT_POSTS_PER_FETCH", async () => {
     const occurrence = "2026-08-11T01:00:00.000Z";
     await expect(
