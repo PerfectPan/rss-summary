@@ -102,6 +102,39 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).not.toContain("条可信动态");
   });
 
+  it("keeps optional category reason out of rendered Markdown", () => {
+    const markdown = renderViewMarkdown(
+      dailyAiView({
+        day: "2026-12-22",
+        windowLabel: "2026-12-21 09:10–2026-12-22 09:10 +08:00",
+        items: [
+          {
+            category: "开发生态",
+            headline: "Claude Code v2.1.354 切换默认模型并新增连接器本地文件支持",
+            refs: ["s1"],
+            reason: "属于客户端版本与默认模型变更，不计入模型发布"
+          }
+        ],
+        evidence: [
+          {
+            id: "s1",
+            title: "v2.1.354",
+            url: "https://example.com/releases/v2.1.354",
+            publishedAt: "2026-12-21T20:00:00Z",
+            excerpt: "release notes",
+            tier: "official",
+            sourceName: "Claude Code"
+          }
+        ],
+        warnings: []
+      })
+    );
+
+    expect(markdown).toContain("Claude Code v2.1.354 切换默认模型并新增连接器本地文件支持");
+    expect(markdown).not.toContain("不计入模型发布");
+    expect(markdown).not.toContain("reason");
+  });
+
   it("keeps source degradation warnings out of deliverable Markdown", () => {
     const markdown = renderViewMarkdown(
       dailyAiView({

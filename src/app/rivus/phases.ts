@@ -295,7 +295,7 @@ export function createRivusDailyAiDigestExecutor(
         editorialContract: {
           categories: dailyAiCategories,
           itemTarget: "No fixed item count; select meaningful changes, never fill a quota",
-          outputShape: "Array<{category, headline, refs}>",
+          outputShape: "Array<{category, headline, refs, reason?}>",
           selectionPolicy: dailyAiEditorialPolicy
         }
       };

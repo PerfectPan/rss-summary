@@ -1,6 +1,20 @@
 export const dailyAiCategories = ["概览/要闻", "模型发布", "开发生态", "产品应用", "行业动态", "技术与洞察"] as const;
 
 export type DailyAiCategory = (typeof dailyAiCategories)[number];
+
+export const dailyAiReasonMaxLength = 240;
+
+/** Authoritative inclusion and exclusion boundaries for the six Daily AI categories. */
+export const dailyAiCategoryDefinitions: Readonly<Record<DailyAiCategory, string>> = {
+  "概览/要闻":
+    "仅用于跨领域或多来源共同指向的当日头条级大事（如旗舰模型首发或全行业级政策、安全、基础设施事件）；无此类重点时留空，不作普通动态兜底。",
+  模型发布: "仅限模型提供方首次发布新模型、新版本/新 checkpoint、开放权重，或首次面向官方 API 开放/全面可用（GA）的重大模型能力版本；不含客户端默认模型变更、第三方平台接入已有模型、开发工具版本更新，以及未对应新模型发布的预览资格。",
+  开发生态: "面向开发者的工具链、接入平台与基础设施更新，包括 CLI/IDE/Coding Agent、SDK 与 API 行为变更、第三方开发平台接入或预览模型、云/CI 基础设施及推理训练框架。",
+  产品应用: "面向终端用户或企业业务场景的 AI 应用产品与服务更新，包括交互产品功能、订阅/配额方案与隐私选项；不含面向开发者的工具链、API 或基础设施变更。",
+  行业动态: "公司、商业与治理层面的行业事件，包括融资并购、战略合作、机构级计划或安全治理试点、监管合规与组织人事变动；不含单品订阅促销、纯技术研究或开发工具更新。",
+  技术与洞察:
+    "研究论文、评测基准、安全与对齐披露、算法/系统架构复盘，以及研究者与核心开发者的实质性技术观点；不含一般云基础设施或开发平台功能发布。"
+};
 type DailyAiSourceTier = "official" | "authoritative" | "aggregator" | "unverified";
 
 export type DailyAiEvidence = {
@@ -18,6 +32,7 @@ export type DailyAiEditorialItem = {
   category: DailyAiCategory;
   headline: string;
   refs: string[];
+  reason?: string;
 };
 
 export type DailyAiDecision = {

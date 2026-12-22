@@ -1,14 +1,18 @@
 import type { RivusToolDescriptor } from "@rivus/agent";
 
-import { dailyAiCategories } from "../../../editorial/index.js";
+import { dailyAiCategories, dailyAiCategoryDefinitions, dailyAiReasonMaxLength } from "../../../editorial/index.js";
 import { createRivusDailyAiDigestExecutor } from "../../rivus/phases.js";
 
 export const RSS_SUMMARY_DAILY_AI_TOOL_ID = "rss-summary/generate-daily-ai-digest";
 export const dailyAiEditorialPolicy = [
   "按用户影响筛选和排序，不设固定条数目标；优先模型能力、产品功能、研究结论、价格与安全变化，不凑数。",
+  "六大栏目准入与边界（按事件主体和变化性质归类，优先归入最具体栏目；不确定时不放进「模型发布」）：",
+  ...dailyAiCategories.map((category) => `- ${category}：${dailyAiCategoryDefinitions[category]}`),
+  "典型错栏反例：客户端版本更新或切换默认模型（如 Coding CLI 新版本将已有模型设为默认）→ 开发生态，非模型发布；第三方开发平台接入已有模型或开放私有预览（如 IDE/Copilot 接入或预览）→ 开发生态，非模型发布；开发者 API 行为或 CLI 功能变更 → 开发生态，非产品应用；云容器配额或 CI 鉴权等平台功能 → 开发生态，非技术与洞察；单品订阅或假期配额活动 → 产品应用，非行业动态。",
   "CLI 和开发工具的 alpha、beta、preview、rc、nightly 若只有版本号、构建号或发布日期，直接跳过；正式版若同样没有具体变化也跳过。预发布仅在证据明确支持重要功能、安全修复或破坏性变化时保留，并标明预发布。",
-  "同一工具的多个版本和同一份 release notes 合并成一条，只写最重要的具体变化，不拆成多条占满日报。",
+  "同一工具的多个版本、同一份 release notes 或同一条 evidence 必须合并为一条，只提炼最重要的具体变化，不得拆成多条占满日报。",
   "headline 直接说明主体、具体变化及其适用范围或影响，90 字以内；不能只写发布了某版本，也不能从版本号推测功能。",
+  `每条可附可选短字段 reason（${dailyAiReasonMaxLength} 字以内，简述归入该栏的依据，仅写入本地诊断日志，不会渲染输出）。`,
   "refs 必须逐字使用 evidence.id，不要使用 URL 或自行编造引用。",
   "X 内容经 Grok 整理，未独立核验；保留作者归属，不将个人说法改写成已确认事实。发布时间不等于事件发生时间；旧事件的新转发不能写成今日新发布。",
   "若全部候选都没有值得推送的变化，返回空数组 []；不要为避免空结果而选入低信息量条目。"
@@ -19,7 +23,7 @@ export const dailyAiToolDescriptor: Pick<
   "description" | "digest" | "idempotency" | "inputSchema" | "risk" | "version"
 > = {
   description: "Generate a source-grounded Daily AI Digest for the rolling 24 hours before the occurrence",
-  digest: "sha256:rss-summary-generate-daily-ai-digest-v8",
+  digest: "sha256:rss-summary-generate-daily-ai-digest-v9",
 
   idempotency: "none",
   inputSchema: {
@@ -27,12 +31,16 @@ export const dailyAiToolDescriptor: Pick<
     properties: {
       draft: {
         description:
-          "Editorial Array<{category, headline, refs}> produced only from collect evidence; required for render; [] when no meaningful updates",
+          "Editorial Array<{category, headline, refs, reason?}> produced only from collect evidence; required for render; [] when no meaningful updates",
         items: {
           additionalProperties: false,
           properties: {
             category: { enum: [...dailyAiCategories], type: "string" },
             headline: { description: "At most 90 characters", maxLength: 90, type: "string" },
+            reason: {
+              description: `Optional brief rationale for the chosen category (at most ${dailyAiReasonMaxLength} characters; longer values are truncated in diagnostics and omitted from rendered output)`,
+              type: "string"
+            },
             refs: {
               description: "Exact evidence.id values from collect, never URLs",
               items: { type: "string" },
@@ -52,7 +60,7 @@ export const dailyAiToolDescriptor: Pick<
     type: "object"
   },
   risk: "observe",
-  version: "1.4.0"
+  version: "1.5.0"
 };
 
 /** Default executor: the two-phase protocol with diagnostics snapshots. */

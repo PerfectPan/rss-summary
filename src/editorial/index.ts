@@ -1,5 +1,12 @@
 export type { CandidateDecision } from "./domain/decision/index.js";
-export { buildDailyAiDigest, cleanDailyAiTitle, dailyAiCategories, industryEvidence } from "./domain/daily-ai/index.js";
+export {
+  buildDailyAiDigest,
+  cleanDailyAiTitle,
+  dailyAiCategories,
+  dailyAiCategoryDefinitions,
+  dailyAiReasonMaxLength,
+  industryEvidence
+} from "./domain/daily-ai/index.js";
 /** @internal */
 export { validateEditorialDraft } from "./domain/daily-ai/index.js";
 export type { DailyAiDigest, DailyAiEditorialItem, DailyAiEvidence } from "./domain/daily-ai/index.js";

@@ -23,8 +23,9 @@ Code validates only the structured contract, declared categories, known referenc
 length and duplicates.
 
 The Rivus Tool uses a two-phase contract. `collect` returns normalized evidence but no
-deliverable Markdown. The agent edits only structured `{category, headline, refs}` data
-from that evidence, then calls `render`. The second phase resolves the original cached
+deliverable Markdown. The agent edits only structured `{category, headline, refs, reason?}` data
+from that evidence, then calls `render`. The optional `reason` field (at most 240 characters) records
+why the agent chose that category in local diagnostics snapshots and is omitted from rendered Markdown. The second phase resolves the original cached
 evidence, validates each draft item independently and is the only phase allowed to produce final
 Markdown. One malformed item cannot discard valid siblings. An explicit empty array is a valid editorial decision when no evidence merits delivery. When a
 nonempty or malformed draft contains no valid item, the Tool returns `DAILY_AI_DRAFT_VALIDATION_FAILED` and keeps the evidence snapshot for a
@@ -38,6 +39,10 @@ quota or discarding source content.
 ## Safety and quality invariants
 
 - Categories are: 概览/要闻, 模型发布, 开发生态, 产品应用, 行业动态, 技术与洞察.
+  Each category carries explicit, criteria-based inclusion and exclusion boundaries (`dailyAiCategoryDefinitions`), embedded in `dailyAiEditorialPolicy` and `collect`'s `editorialContract.selectionPolicy` alongside concrete negative examples:
+  - `模型发布` is restricted to first-party new model launches, new checkpoints, open-weight releases, or first official API availability/GA of major model versions; it excludes client default-model changes, third-party platform integrations, developer tool version releases, and preview access without a new model launch (which belong in `开发生态` or `产品应用`).
+  - `开发生态` covers developer-facing toolchains, platforms, APIs, and cloud/CI infrastructure; `产品应用` covers end-user or enterprise application updates and subscription plans; `行业动态` covers commercial, strategic, and governance events; `技术与洞察` covers research, benchmarks, safety/alignment disclosures, and technical insights.
+  - Category choice and release-note merging remain model-owned rather than enforced by brittle keyword guardrails in code; code validates only the structured contract (`category` enum, `headline` length, known `refs`, optional `reason` capped to 240 characters, and exact-headline deduplication).
 - The Agent decides which evidence represents a meaningful event and writes a concise Chinese
   headline without introducing unsupported facts.
 - Evidence with the same canonical URL or exact normalized title is merged and cites every
