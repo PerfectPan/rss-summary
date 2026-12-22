@@ -55,7 +55,10 @@ Example:
 
 ## Sources
 
-- Anthropic News: `https://www.anthropic.com/news`, articles under `/news/`.
+- Anthropic News: `https://www.anthropic.com/news`, articles under `/news/` plus single-segment
+  root-level flagship announcements (e.g. `/claude-opus-5-6-and-sonnet-5-6`) explicitly listed in
+  `data-listing-row` rows. Multi-segment paths belonging to other sections (`/research/`,
+  `/engineering/`) and links outside listing rows stay excluded.
 - Anthropic Research: `https://www.anthropic.com/research`, articles under `/research/`.
 - Anthropic Engineering: `https://www.anthropic.com/engineering`, articles under `/research/`
   or `/engineering/`. The listing URL stays distinct from Anthropic Research.

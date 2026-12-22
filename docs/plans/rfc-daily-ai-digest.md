@@ -48,6 +48,9 @@ quota or discarding source content.
 - Evidence with the same canonical URL or exact normalized title is merged and cites every
   supporting source; semantic deduplication remains Agent-owned.
 - RSS boilerplate, navigation and subscription promotion are removed before editorial use.
+  Date-only RSS/Atom timestamps stamped at exact UTC midnight (`00:00:00 GMT/UTC/Z/+0000`) are
+  normalized to `12:00:00Z` (matching web-page date-only normalization) so same-day official
+  announcements are not dropped by the `+08:00` 09:10 rolling window boundary.
 - Select and order events by user impact without a fixed item count;
   combine versions and changes from the same tool into one event. Version/build-only releases,
   including alpha, beta, preview, rc and nightly builds, are omitted. A prerelease is worth

@@ -163,6 +163,11 @@
     "tags": ["Developer Tools", "News"]
   },
   {
+    "name": "claude.dev Blog",
+    "url": "https://claude.dev/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
     "name": "Cloudflare Blog",
     "url": "https://blog.cloudflare.com/rss/",
     "tags": ["Articles", "Infrastructure", "Security"]

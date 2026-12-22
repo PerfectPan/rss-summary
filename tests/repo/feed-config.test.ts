@@ -52,5 +52,10 @@ describe("repository feed configuration", () => {
       name: "Antigravity Changelog",
       pathPrefixes: ["/releases"]
     });
+    expect(sources.find((source) => source.url === "https://claude.dev/rss.xml")).toMatchObject({
+      name: "claude.dev Blog"
+    });
+    const personalFeeds = parseFeedSubscriptions(readFileSync(new URL("../../feeds.json", import.meta.url), "utf8"));
+    expect(personalFeeds.some((feed) => feed.url === "https://claude.dev/rss.xml")).toBe(true);
   });
 });

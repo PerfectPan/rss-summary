@@ -125,6 +125,11 @@ function cleanTitle(value: string | undefined): string | undefined {
   return cleaned && !normalizedDate(cleaned) ? cleaned : undefined;
 }
 
+/**
+ * Extracts dated entries from a listing page. URLs present in `headlines` bypass
+ * `source.pathPrefixes`, so callers supplying `headlines` must pre-filter its keys
+ * to their intended URL scope.
+ */
 export function extractGenericWebPageEntries(
   $: CheerioAPI,
   source: WebPageSubscription,
@@ -135,7 +140,7 @@ export function extractGenericWebPageEntries(
   $("a[href]").each((_, anchor) => {
     const element = $(anchor);
     const url = canonicalUrl(element.attr("href"), source.url);
-    if (!url || !isSameHost(url, source.url) || !matchesPath(url, source.pathPrefixes)) {
+    if (!url || !isSameHost(url, source.url) || !(matchesPath(url, source.pathPrefixes) || headlines?.has(url))) {
       return;
     }
 
@@ -183,7 +188,10 @@ export function extractGenericWebPageEntries(
         .find("a[href]")
         .toArray()
         .map((link) => canonicalUrl($(link).attr("href"), source.url))
-        .filter((link) => link && isSameHost(link, source.url) && matchesPath(link, source.pathPrefixes))
+        .filter(
+          (link) =>
+            link && isSameHost(link, source.url) && (matchesPath(link, source.pathPrefixes) || headlines?.has(link))
+        )
     );
     const paragraphs = articleUrls.size === 1 ? article.find("p") : element.find("p");
     const summary = cleanText(

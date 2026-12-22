@@ -193,6 +193,63 @@ describe("RSS source", () => {
     expect(events[0]?.createdAt).toBe("2026-03-26T12:30:02.000Z");
   });
 
+  it("normalizes exact UTC-midnight date-only feed timestamps to 12:00:00Z while preserving explicit non-midnight or non-UTC times", () => {
+    const rssEvents = parseFeedXml(
+      `<rss><channel>
+        <item>
+          <title>Claude Opus 5.6</title>
+          <link>https://platform.claude.com/docs/en/release-notes/overview#claude-opus-5-6</link>
+          <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+          <title>GPT-6.2 Cyber</title>
+          <link>https://openai.com/index/introducing-gpt-6-2-cyber</link>
+          <pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate>
+        </item>
+        <item>
+          <title>Timed release</title>
+          <link>https://openai.com/index/voyager</link>
+          <pubDate>Mon, 21 Dec 2026 14:00:00 GMT</pubDate>
+        </item>
+      </channel></rss>`,
+      { name: "Official RSS", url: "https://example.com/feed.xml", tags: ["News"] }
+    );
+    const atomEvents = parseFeedXml(
+      `<feed xmlns="http://www.w3.org/2005/Atom">
+        <entry>
+          <id>iso-midnight</id>
+          <title>ISO UTC midnight</title>
+          <link href="https://example.com/iso-midnight" />
+          <published>2026-12-21T00:00:00Z</published>
+        </entry>
+        <entry>
+          <id>iso-date-only</id>
+          <title>ISO bare date</title>
+          <link href="https://example.com/iso-date-only" />
+          <published>2026-12-21</published>
+        </entry>
+        <entry>
+          <id>offset-morning</id>
+          <title>Explicit +08:00 morning</title>
+          <link href="https://example.com/offset-morning" />
+          <published>2026-12-21T08:00:00+08:00</published>
+        </entry>
+      </feed>`,
+      { name: "Official Atom", url: "https://example.com/atom.xml", tags: ["News"] }
+    );
+
+    expect(rssEvents.map((event) => event.createdAt)).toEqual([
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T14:00:00.000Z"
+    ]);
+    expect(atomEvents.map((event) => event.createdAt)).toEqual([
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T00:00:00.000Z"
+    ]);
+  });
+
   it("builds a publication item beside the activity card", () => {
     const [acquired] = parseFeed(
       `<rss><channel><item><title>Deno 2.4</title><link>https://deno.com/blog/v2.4</link><guid>deno-2.4</guid><pubDate>Mon, 22 Jun 2026 08:00:00 GMT</pubDate><description>Runtime updates.</description></item></channel></rss>`,
