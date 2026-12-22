@@ -50,8 +50,9 @@ Example:
 - Page sources do not run a browser, execute site JavaScript, crawl article bodies, follow external
   links, guess `/news`, or use Sitemap `lastmod` as a publication timestamp.
 - A blocked page is not bypassed with a browser-like identity or a proxy feed. xAI returned HTTP 403
-  to the production Node client and Meta's robots policy restricts automated collection, so neither
-  is included in the initial set.
+  to the production Node client and `ai.meta.com` restricts automated collection in its robots
+  notice, so neither is included; Meta model and research announcements are covered via
+  `https://research.meta.ai/`, whose `robots.txt` explicitly permits `User-Agent: *`.
 
 ## Sources
 
@@ -93,6 +94,10 @@ Example:
   that duplicate blog announcements, preserves query parameters (`tab` and `version`) while stripping
   hashes so each release keeps a unique URL, and prefixes titles with the product label and version.
   Other `antigravity.google` paths fall back to generic extraction.
+- Meta AI Research: `https://research.meta.ai/`, articles under `/blog/`. Its `robots.txt` allows
+  automated access (`User-Agent: *` / `Allow: /`) and the page server-renders `/blog/<slug>` links
+  with ISO `<time dateTime>` elements, so generic extraction handles it directly without a custom
+  adapter (`ai.meta.com` remains excluded).
 
 These listing routes allow automated access in their robots policies. Production-client and CLI
 dry-run checks cover dated links, canonical URLs and source health. Blog card titles omit author and

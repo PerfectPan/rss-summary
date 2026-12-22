@@ -135,6 +135,104 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).not.toContain("reason");
   });
 
+  it("deduplicates rendered item refs by final anchor-stripped URL in order and reuses global numbers across items", () => {
+    const markdown = renderViewMarkdown(
+      dailyAiView({
+        day: "2026-12-22",
+        windowLabel: "2026-12-21 09:10–2026-12-22 09:10 +08:00",
+        items: [
+          {
+            category: "模型发布",
+            headline: "Claude Opus 5.6 与 Sonnet 5.6 发布，均支持 1M 上下文",
+            refs: [
+              "official:anthropic",
+              "official:platform-opus",
+              "official:platform-sonnet",
+              "official:copilot",
+              "official:platform-fast"
+            ]
+          },
+          {
+            category: "开发生态",
+            headline: "Claude 平台新增结构化输出说明",
+            refs: ["official:platform-structured"]
+          }
+        ],
+        evidence: [
+          {
+            id: "official:anthropic",
+            title: "Introducing Claude Opus 5.6 and Claude Sonnet 5.6",
+            url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "launch",
+            tier: "official",
+            sourceName: "Anthropic News"
+          },
+          {
+            id: "official:platform-opus",
+            title: "Claude Opus 5.6",
+            url: "https://platform.claude.com/docs/en/release-notes/overview#claude-opus-5-6",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "opus",
+            tier: "official",
+            sourceName: "Claude Platform Release Notes"
+          },
+          {
+            id: "official:platform-sonnet",
+            title: "Claude Sonnet 5.6",
+            url: "https://platform.claude.com/docs/en/release-notes/overview#claude-sonnet-5-6",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "sonnet",
+            tier: "official",
+            sourceName: "Claude Platform Release Notes"
+          },
+          {
+            id: "official:copilot",
+            title: "Claude 5.6 in GitHub Copilot",
+            url: "https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot",
+            publishedAt: "2026-12-21T22:00:36.000Z",
+            excerpt: "copilot",
+            tier: "official",
+            sourceName: "GitHub Changelog"
+          },
+          {
+            id: "official:platform-fast",
+            title: "Fast mode Opus 5.6",
+            url: "https://platform.claude.com/docs/en/release-notes/overview",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "fast",
+            tier: "official",
+            sourceName: "Claude Platform Release Notes"
+          },
+          {
+            id: "official:platform-structured",
+            title: "Structured outputs",
+            url: "https://platform.claude.com/docs/en/release-notes/overview#structured-outputs",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "structured",
+            tier: "official",
+            sourceName: "Claude Platform Release Notes"
+          }
+        ],
+        warnings: []
+      })
+    );
+
+    expect(markdown).toMatchInlineSnapshot(`
+      "# Daily AI Digest · 2026-12-22
+
+      2 条 AI 动态 · 2026-12-21 09:10–2026-12-22 09:10 +08:00
+
+      ## 模型发布
+
+      1. Claude Opus 5.6 与 Sonnet 5.6 发布，均支持 1M 上下文 [↗ #1](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) [↗ #2](https://platform.claude.com/docs/en/release-notes/overview) [↗ #3](https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot)
+
+      ## 开发生态
+
+      1. Claude 平台新增结构化输出说明 [↗ #2](https://platform.claude.com/docs/en/release-notes/overview)"
+    `);
+  });
+
   it("keeps source degradation warnings out of deliverable Markdown", () => {
     const markdown = renderViewMarkdown(
       dailyAiView({

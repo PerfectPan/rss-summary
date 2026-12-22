@@ -55,6 +55,11 @@ describe("repository feed configuration", () => {
     expect(sources.find((source) => source.url === "https://claude.dev/rss.xml")).toMatchObject({
       name: "claude.dev Blog"
     });
+    expect(sources.find((source) => source.url === "https://research.meta.ai/")).toMatchObject({
+      type: "page",
+      name: "Meta AI Research",
+      pathPrefixes: ["/blog/"]
+    });
     const personalFeeds = parseFeedSubscriptions(readFileSync(new URL("../../feeds.json", import.meta.url), "utf8"));
     expect(personalFeeds.some((feed) => feed.url === "https://claude.dev/rss.xml")).toBe(true);
   });

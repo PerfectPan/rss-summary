@@ -14,6 +14,9 @@ describe("Daily AI editorial policy and tool contract", () => {
     expect(dailyAiEditorialPolicy).toContain(
       "同一份 release notes 既有新模型又有客户端变更时，仍合并为一条归入「模型发布」"
     );
+    expect(dailyAiEditorialPolicy).toContain(
+      "「模型发布」以模型首次公开为准；第三方推理框架或平台的「已支持/适配某模型」文章，如果模型本体不是当天新发布的，归入「开发生态」"
+    );
     expect(dailyAiEditorialPolicy).toContain("典型错栏与写法反例");
     expect(dailyAiEditorialPolicy).toContain(
       "仅涉及已有模型的客户端默认切换、第三方平台接入或配额调整 → 开发生态，非模型发布"

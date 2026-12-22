@@ -206,5 +206,12 @@
     "name": "vLLM Blog",
     "url": "https://vllm.ai/blog/rss.xml",
     "tags": ["Articles", "Infrastructure", "Developer Tools"]
+  },
+  {
+    "type": "page",
+    "name": "Meta AI Research",
+    "url": "https://research.meta.ai/",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
   }
 ]

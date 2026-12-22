@@ -1,4 +1,5 @@
 import { dailyAiCategories, type DailyAiEditorialItem, type DailyAiEvidence } from "../../../editorial/index.js";
+import { canonicalizeUrl } from "../../../kernel/index.js";
 import type { ViewDocument, ViewItem } from "../view.js";
 
 export type DailyAiDigestDocument = {
@@ -9,23 +10,37 @@ export type DailyAiDigestDocument = {
   warnings: string[];
 };
 
+function resolvedLinkUrl(url: string): string {
+  return canonicalizeUrl(url) ?? url;
+}
+
 function numberedItem(
   evidence: DailyAiEvidence[],
-  usedRefs: string[],
+  usedUrls: string[],
   item: DailyAiEditorialItem,
   number: number
 ): ViewItem {
-  const links = item.refs.map((ref) => {
-    if (!usedRefs.includes(ref)) {
-      usedRefs.push(ref);
+  const seenItemUrls = new Set<string>();
+  const links: ViewItem["links"] = [];
+  for (const ref of item.refs) {
+    const source = evidence.find((candidate) => candidate.id === ref);
+    if (!source) {
+      continue;
     }
-    const refNumber = usedRefs.indexOf(ref) + 1;
-    const source = evidence.find((candidate) => candidate.id === ref)!;
-    return {
+    const url = resolvedLinkUrl(source.url);
+    if (seenItemUrls.has(url)) {
+      continue;
+    }
+    seenItemUrls.add(url);
+    if (!usedUrls.includes(url)) {
+      usedUrls.push(url);
+    }
+    const refNumber = usedUrls.indexOf(url) + 1;
+    links.push({
       text: `↗ #${refNumber}${source.id.startsWith("x:") ? " · X（Grok 整理）" : ""}`,
-      url: source.url
-    };
-  });
+      url
+    });
+  }
   return {
     shape: "numbered",
     number,
@@ -37,14 +52,14 @@ function numberedItem(
 
 /** Lay the Daily AI digest out as a View IR document with global ref numbers. */
 export function dailyAiView(document: DailyAiDigestDocument): ViewDocument {
-  const usedRefs: string[] = [];
+  const usedUrls: string[] = [];
   const sections = dailyAiCategories
     .map((category) => ({
       heading: category,
       style: "atx" as const,
       items: document.items
         .filter((item) => item.category === category)
-        .map((item, index) => numberedItem(document.evidence, usedRefs, item, index + 1))
+        .map((item, index) => numberedItem(document.evidence, usedUrls, item, index + 1))
     }))
     .filter((section) => section.items.length > 0);
   const trailing =
