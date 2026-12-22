@@ -102,11 +102,13 @@ describe("Daily AI editorial domain", () => {
 
   it("defines all six Daily AI categories with mutually exclusive criteria", () => {
     expect(Object.keys(dailyAiCategoryDefinitions)).toEqual([...dailyAiCategories]);
+    expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("旗舰新模型发布");
     expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("留空");
-    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("首次发布新模型");
-    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("不含客户端默认模型变更");
-    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("第三方平台接入已有模型");
-    expect(dailyAiCategoryDefinitions["开发生态"]).toContain("面向开发者的工具链");
+    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("新模型出现或开放即归本栏");
+    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("预览须标明预览");
+    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("headline 必须以模型为主语");
+    expect(dailyAiCategoryDefinitions["模型发布"]).toContain("不含已有模型的客户端默认变更或平台接入");
+    expect(dailyAiCategoryDefinitions["开发生态"]).toContain("仅涉及已有模型的客户端默认切换");
     expect(dailyAiCategoryDefinitions["产品应用"]).toContain("终端用户或企业业务场景");
     expect(dailyAiCategoryDefinitions["行业动态"]).toContain("不含单品订阅促销");
     expect(dailyAiCategoryDefinitions["技术与洞察"]).toContain("不含一般云基础设施");
