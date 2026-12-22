@@ -83,7 +83,7 @@ describe("app/render/automation presentation", () => {
               headline: "Codex CLI 发布新版本",
               sources: [
                 { label: "GitHub", url: "https://github.com/openai/codex/releases/tag/v1" },
-                { label: "↗ #4 · X（Grok 整理）", url: "https://x.com/openai/codex/1" }
+                { label: "#4 · X（Grok 整理）", url: "https://x.com/openai/codex/1" }
               ]
             }
           ],

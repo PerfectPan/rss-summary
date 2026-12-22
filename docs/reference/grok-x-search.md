@@ -92,7 +92,7 @@ occurrence 为止；补采使用请求指定的窗口。窗口参与缓存匹配
   从 Snowflake ID 推导发布时间，与模型提供的时间核对后，按本地时区及摘要窗口过滤。
   UTC 日期查询会适当放宽边界，再本地精确过滤。ID 时间一致性不证明帖子存在或正文正确。
 - 标题、摘要仍经过 Grok 模型整理；回执证明调用了搜索工具，**不证明每条模型返回的帖子和
-  正文均已独立核验**。来源显式标注“X（Grok 整理）”，Daily AI 证据分级为 `unverified`。
+  正文均已独立核验**。证据与新闻简报来源显式标注“X（Grok 整理）”，Daily AI 证据分级为 `unverified`（内联引用徽标展示为 `[↗ X @handle]` 以便微信与卡片直接识别来源）。
   新闻主题仅支持 `sourcePolicy: "news"`，不满足 `official` / `authoritative` 来源策略。
 - `grok.rejectedResults` 统计被链接、日期、重复等校验剔除的条目；正常空结果也会缓存。
   `nativeCallCount` 记录去重后的原生调用次数，`elapsedMs` 记录本次 CLI 总耗时；进程异常结束也保留

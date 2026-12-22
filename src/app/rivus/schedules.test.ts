@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { automationPresentationForText } from "../render/automation.js";
+import { dailyAiView } from "../render/layouts/daily-ai.js";
+import { renderViewMarkdown } from "../render/markdown.js";
 import { createRssSummarySchedules, jobs, renderRssPresentationToFeishuCard } from "./schedules.js";
 
 describe("rss-summary/rivus-schedules", () => {
@@ -156,6 +159,80 @@ describe("rss-summary/rivus-schedules", () => {
       content: "本期未发现符合条件的新资讯。"
     });
     expect(card.body.elements.some((el) => el.text?.content === "采集说明：3 组查询由 DeepSeek 补充采集")).toBe(true);
+  });
+
+  it("round-trips Daily AI source-named badges cleanly into Feishu Card 2.0 without double arrows or double escaping", () => {
+    const markdown = renderViewMarkdown(
+      dailyAiView({
+        day: "2026-12-22",
+        windowLabel: "2026-12-21 09:10–2026-12-22 09:10 +08:00",
+        items: [
+          {
+            category: "模型发布",
+            headline: "Claude Opus 5.6 与 Sonnet 5.6 发布",
+            refs: ["official:anthropic", "official:bracketed", "x:1", "x:2"]
+          }
+        ],
+        evidence: [
+          {
+            id: "official:anthropic",
+            title: "Introducing Claude Opus 5.6",
+            url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "launch",
+            tier: "official",
+            sourceName: "Anthropic News"
+          },
+          {
+            id: "official:bracketed",
+            title: "Official Note",
+            url: "https://example.com/note",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "note",
+            tier: "official",
+            sourceName: "Vendor [Official]"
+          },
+          {
+            id: "x:1",
+            title: "Post 1",
+            url: "https://x.com/claudedevs/status/1",
+            publishedAt: "2026-12-21T20:00:00.000Z",
+            excerpt: "p1",
+            tier: "unverified",
+            sourceName: "@claudedevs · X（Grok 整理）"
+          },
+          {
+            id: "x:2",
+            title: "Post 2",
+            url: "https://x.com/claudedevs/status/2",
+            publishedAt: "2026-12-21T21:00:00.000Z",
+            excerpt: "p2",
+            tier: "unverified",
+            sourceName: "@claudedevs · X（Grok 整理）"
+          }
+        ],
+        warnings: []
+      })
+    );
+
+    const presentation = automationPresentationForText(markdown, "daily-ai");
+    expect(presentation.sections[0]?.items[0]?.sources).toEqual([
+      { label: "Anthropic News", url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" },
+      { label: "Vendor [Official]", url: "https://example.com/note" },
+      { label: "X @claudedevs #1", url: "https://x.com/claudedevs/status/1" },
+      { label: "X @claudedevs #2", url: "https://x.com/claudedevs/status/2" }
+    ]);
+
+    const card = renderRssPresentationToFeishuCard(presentation).card as {
+      body: { elements: Array<{ tag: string; content?: string }> };
+    };
+    const itemLine = card.body.elements.find((element) => element.content?.includes("Claude Opus 5.6"))?.content ?? "";
+    expect(itemLine).toContain("[Anthropic News ↗](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)");
+    expect(itemLine).toContain("[Vendor \\[Official\\] ↗](https://example.com/note)");
+    expect(itemLine).toContain("[X @claudedevs #1 ↗](https://x.com/claudedevs/status/1)");
+    expect(itemLine).toContain("[X @claudedevs #2 ↗](https://x.com/claudedevs/status/2)");
+    expect(itemLine).not.toContain("↗ Anthropic");
+    expect(itemLine).not.toContain("\\\\");
   });
 
   it("rejects empty presentations when rendering a Feishu Card 2.0", () => {
