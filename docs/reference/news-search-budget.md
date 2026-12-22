@@ -10,8 +10,8 @@ existing schedules.
 
 ## Request plan and account allowance
 
-With the default six subscribed accounts and default Grok news query caps, the nominal plan is six account
-requests plus one noon and one evening request: eight CLI attempts per day before cache hits or
+With the default seven subscribed accounts and default Grok news query caps, the nominal plan is seven account
+requests plus one noon and one evening request: nine CLI attempts per day before cache hits or
 manual runs. Grok/account callers default to 12 attempts per day and 360 per month. Each extra
 account needs another attempt. These are CLI attempts, not native X tool calls or dollar limits.
 
