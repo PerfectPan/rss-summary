@@ -47,6 +47,16 @@ describe("Daily AI editorial policy and tool contract", () => {
     expect(draftSchema.items.properties.reason?.maxLength).toBeUndefined();
   });
 
+  it("guides concise headlines, DevOps changelog filtering, and clean X attribution", () => {
+    expect(dailyAiEditorialPolicy).toContain("「主语 + 做了什么 + 一个关键数字或影响」");
+    expect(dailyAiEditorialPolicy).toContain("20–35 字");
+    expect(dailyAiEditorialPolicy).toContain("避免用「并」「同时」堆砌次要从句");
+    expect(dailyAiEditorialPolicy).toContain("纯云基础设施、WAF/网络规则或单个密钥扫描检测器等 DevOps 变更日志");
+    expect(dailyAiEditorialPolicy).toContain("「@handle 称」");
+    expect(dailyAiEditorialPolicy).toContain("不要在标题末尾重复标注「未独立核验」或「未经独立核验」");
+    expect(dailyAiEditorialPolicy).not.toContain("X 内容经 Grok 整理，未独立核验");
+  });
+
   it("propagates the updated editorial policy and optional reason shape into the Rivus automation prompt", () => {
     const prompt = dailyAiAutomation("rss-digest").createInput({ occurrence: "2026-12-22T01:10:00.000Z" }).text;
     expect(prompt).toContain("Array<{category, headline, refs, reason?}>");

@@ -3,15 +3,15 @@ import type { CheerioAPI } from "cheerio";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
 import {
+  addWebPageEntry,
   canonicalUrl,
   cleanText,
-  extractGenericWebPageEntries,
+  createListingSiteAdapter,
   isBareDate,
   isDescription,
-  matchesPath,
   normalizedDate,
-  type WebPageEntry,
-  type WebPageSiteAdapter
+  resolveListingEntryUrl,
+  type WebPageEntry
 } from "./dto.js";
 
 const OPENAI_HOSTNAME = "openai.com";
@@ -81,14 +81,17 @@ function extractSummary($: CheerioAPI, anchor: ReturnType<CheerioAPI>, title: st
   return fallback?.slice(0, MAX_SUMMARY_LENGTH);
 }
 
-function extractMisalignmentReports($: CheerioAPI, source: WebPageSubscription): WebPageEntry[] {
+function extractMisalignmentReports(
+  $: CheerioAPI,
+  source: WebPageSubscription,
+  entries: Map<string, WebPageEntry>
+): void {
   const listingUrl = canonicalUrl(source.url, source.url);
-  const entries = new Map<string, WebPageEntry>();
 
   $("a[href]").each((_, node) => {
     const anchor = $(node);
-    const url = canonicalUrl(anchor.attr("href"), source.url);
-    if (!url || url === listingUrl || new URL(url).origin !== OPENAI_ORIGIN || !matchesPath(url, source.pathPrefixes)) {
+    const url = resolveListingEntryUrl(anchor.attr("href"), source, OPENAI_ORIGIN, { listingUrl });
+    if (!url) {
       return;
     }
 
@@ -99,32 +102,12 @@ function extractMisalignmentReports($: CheerioAPI, source: WebPageSubscription):
     }
 
     const summary = extractSummary($, anchor, title);
-    const existing = entries.get(url);
-    if (existing) {
-      if (!existing.summary && summary) {
-        existing.summary = summary;
-      }
-      return;
-    }
-
-    entries.set(url, {
-      url,
-      title,
-      publishedAt,
-      ...(summary ? { summary } : {})
-    });
+    addWebPageEntry(entries, { url, title, publishedAt, summary }, { fillMissingSummary: true });
   });
-
-  return [...entries.values()];
 }
 
-export const openaiAdapter: WebPageSiteAdapter = {
-  hostname: OPENAI_HOSTNAME,
-  extract: ($, source) => {
-    const page = new URL(source.url);
-    if (page.origin === OPENAI_ORIGIN && MISALIGNMENT_LISTING_PATH.test(page.pathname)) {
-      return extractMisalignmentReports($, source);
-    }
-    return extractGenericWebPageEntries($, source);
-  }
-};
+export const openaiAdapter = createListingSiteAdapter(
+  OPENAI_HOSTNAME,
+  MISALIGNMENT_LISTING_PATH,
+  extractMisalignmentReports
+);

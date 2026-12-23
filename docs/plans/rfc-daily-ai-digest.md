@@ -13,7 +13,7 @@ The daily product excludes arXiv and sources tagged `Papers` or `Academic` befor
 because paper candidates are not publishable in this product. Official research announcements
 remain eligible; standalone industry collection and the shared source list are unchanged.
 It combines the remaining curated first-party sources from `industry-feeds.json` with subscribed
-X accounts (ClaudeDevs by default) for its complete rolling window. Broad news search remains a
+X accounts (`DAILY_AI_X_HANDLES`; default `ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh`) for its complete rolling window. Broad news search remains a
 separate product. The reusable account collector accepts caller-owned windows and shares native
 Grok transport, request budgets and caching with news; see [X collection](../reference/grok-x-search.md).
 Every publishable item is backed by public
@@ -41,7 +41,7 @@ quota or discarding source content.
 - Categories are: 概览/要闻, 模型发布, 开发生态, 产品应用, 行业动态, 技术与洞察.
   Each category carries explicit, criteria-based inclusion and exclusion boundaries (`dailyAiCategoryDefinitions`), embedded in `dailyAiEditorialPolicy` and `collect`'s `editorialContract.selectionPolicy` alongside concrete negative examples:
   - `模型发布` covers new models, new versions/checkpoints, open-weight releases, and first-time new-model previews regardless of announcement channel (official blog, client release notes, or third-party platform announcement), with previews labeled explicitly. Headlines must center on the model itself (capabilities, specs, context, pricing, positioning) rather than framing client defaults or platform rollouts as the subject; mixed release notes containing a new model and client updates merge into one `模型发布` item focused on the model.
-  - `开发生态` covers developer-facing toolchains, platforms, APIs, cloud/CI infrastructure, and client default or platform rollout updates involving already-existing models; `产品应用` covers end-user or enterprise application updates and subscription plans; `行业动态` covers commercial, strategic, and governance events; `技术与洞察` covers research, benchmarks, safety/alignment disclosures, and technical insights; `概览/要闻` is reserved for cross-domain headline events (optionally including flagship new-model launches at the model's discretion) and left empty otherwise.
+  - `开发生态` covers developer-facing toolchains, platforms, APIs, cloud/CI infrastructure, and client default or platform rollout updates involving already-existing models; `产品应用` covers end-user or enterprise application updates and subscription plans; `行业动态` covers commercial, strategic, and governance events; `技术与洞察` covers research, benchmarks, safety/alignment disclosures, and technical insights; `概览/要闻` features the day's 1–3 highest-impact headline developments (important new model releases, core product capabilities from major labs, major safety/alignment assessments, or industry-wide events) and is left empty only when no standout headline events exist (never as a fallback for ordinary updates).
   - Category choice and release-note merging remain model-owned rather than enforced by brittle keyword guardrails in code; code validates only the structured contract (`category` enum, `headline` length, known `refs`, optional `reason` capped to 240 characters, and exact-headline deduplication).
 - The Agent decides which evidence represents a meaningful event and writes a concise Chinese
   headline without introducing unsupported facts.
@@ -55,15 +55,23 @@ quota or discarding source content.
   combine versions and changes from the same tool into one event. Version/build-only releases,
   including alpha, beta, preview, rc and nightly builds, are omitted. A prerelease is worth
   including only when evidence supports an important feature, security fix or breaking change;
-  explicitly label it as a prerelease. Headlines explain the concrete change and impact, never
-  infer features from version numbers. The Tool returns these instructions with collect evidence.
+  explicitly label it as a prerelease. When AI model, product, research, and safety candidates
+  are sufficient, skip unrelated pure cloud infrastructure, WAF/network rules, or single
+  secret-scanner detector DevOps changelogs to protect signal-to-noise ratio. Headlines follow a
+  concise single-line `主语 + 做了什么 + 一个关键数字或影响` style targeting 20–35 characters (within
+  the 90-character hard limit), avoiding secondary clauses joined by `并`/`同时` and omitting
+  implementation details, internal API names/fields, or minor parameters. They explain the
+  concrete change and impact, never infer features from version numbers. The Tool returns these
+  instructions with collect evidence.
 - Model/editor output is data, never directly deliverable prose. Code does not infer categories or
   semantic validity from title keyword lists, and it never substitutes a source title as fallback.
 - Local audit snapshots record public evidence and decisions but never cookies, tokens or private HTML.
 - X account failures remain in per-account source audit while official collection continues;
   official-source failures retain their source-status warning. The aggregate fails only when no
-  collector yields usable evidence. X posts remain model-relayed, unverified evidence with visible
-  source labels; a current post about an old event is not a new announcement.
+  collector yields usable evidence. X posts remain model-relayed evidence with visible author
+  attribution (such as `@handle 称`) and source labels; headlines do not append repetitive
+  `未独立核验` / `未经独立核验` suffixes, and a current post about an old event is not a new
+  announcement.
 - Each event links its evidence through compact inline source badges. Repeated labels from the same
   provider collapse to one visible badge, and there is no repeated trailing source list.
 

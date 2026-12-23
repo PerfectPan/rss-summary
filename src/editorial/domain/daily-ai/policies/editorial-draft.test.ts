@@ -102,7 +102,8 @@ describe("Daily AI editorial domain", () => {
 
   it("defines all six Daily AI categories with mutually exclusive criteria", () => {
     expect(Object.keys(dailyAiCategoryDefinitions)).toEqual([...dailyAiCategories]);
-    expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("旗舰新模型发布");
+    expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("1–3 条最具影响力的头条级动态");
+    expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("重要新模型发布");
     expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("留空");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("新模型出现或开放即归本栏");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("预览须标明预览");

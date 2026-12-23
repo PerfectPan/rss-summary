@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
+import { anthropicAlignmentAdapter } from "./anthropic-alignment.js";
 import { anthropicAdapter } from "./anthropic.js";
 import { antigravityAdapter } from "./antigravity.js";
+import { deepseekAdapter } from "./deepseek.js";
 import { extractGenericWebPageEntries, type WebPageSiteAdapter } from "./dto.js";
+import { kimiAdapter } from "./kimi.js";
 import { openaiAdapter } from "./openai.js";
 import { extractWebPageEntries } from "./sites.js";
+import { zaiAdapter } from "./zai.js";
 
 const exampleSource: WebPageSubscription = {
   type: "page",
@@ -169,5 +173,83 @@ describe("web page site adapter dispatch", () => {
     );
     expect(spyOpenai).toHaveBeenCalledTimes(1);
     expect(spyAntigravity).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatches Anthropic Alignment, Kimi, DeepSeek API, and Z.AI listing pages to their adapters", () => {
+    const spyAlignment = vi.fn<WebPageSiteAdapter["extract"]>(anthropicAlignmentAdapter.extract);
+    const spyKimi = vi.fn<WebPageSiteAdapter["extract"]>(kimiAdapter.extract);
+    const spyDeepseek = vi.fn<WebPageSiteAdapter["extract"]>(deepseekAdapter.extract);
+    const spyZai = vi.fn<WebPageSiteAdapter["extract"]>(zaiAdapter.extract);
+    const adapters: readonly WebPageSiteAdapter[] = [
+      { hostname: anthropicAlignmentAdapter.hostname, extract: spyAlignment },
+      { hostname: kimiAdapter.hostname, extract: spyKimi },
+      { hostname: deepseekAdapter.hostname, extract: spyDeepseek },
+      { hostname: zaiAdapter.hostname, extract: spyZai }
+    ];
+
+    const alignmentEntries = extractWebPageEntries(
+      `<a href="sample/" class="note"><h3>Sample note</h3><div class="meta">Published December 22nd, 2026</div></a>`,
+      {
+        type: "page",
+        name: "Anthropic Alignment",
+        url: "https://alignment.anthropic.com/reports/",
+        pathPrefixes: ["/reports/"],
+        tags: ["Articles", "Research", "Security"]
+      },
+      adapters
+    );
+    expect(spyAlignment).toHaveBeenCalledTimes(1);
+    expect(alignmentEntries).toHaveLength(1);
+
+    const kimiEntries = extractWebPageEntries(
+      `<div><a href="/blog/kimi-k3" aria-label="Kimi K3"></a><p>2026-12-22</p></div>`,
+      {
+        type: "page",
+        name: "Kimi Blog",
+        url: "https://www.kimi.ai/blog",
+        pathPrefixes: ["/blog/"],
+        tags: ["Articles", "Research", "News"]
+      },
+      adapters
+    );
+    expect(spyKimi).toHaveBeenCalledTimes(1);
+    expect(kimiEntries).toHaveLength(1);
+
+    const deepseekEntries = extractWebPageEntries(
+      `<article><h2 id="date-2026-12-14">Date: 2026-12-14</h2><h3 id="update-1">Update 1</h3><p>Summary text.</p></article>`,
+      {
+        type: "page",
+        name: "DeepSeek API Updates",
+        url: "https://api-docs.deepseek.com/updates/",
+        pathPrefixes: ["/updates", "/news/"],
+        tags: ["Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyDeepseek).toHaveBeenCalledTimes(1);
+    expect(deepseekEntries).toHaveLength(1);
+
+    const zaiEntries = extractWebPageEntries(
+      `<div class="update-container" id="2026-08-26"><div data-component-part="update-label">2026-08-26</div><div data-component-part="update-description">GLM-5.3-Flash</div><div data-component-part="update-content"><p><a href="/guides/vlm/glm-5.3-flash">Guide</a></p></div></div>`,
+      {
+        type: "page",
+        name: "Z.AI Release Notes",
+        url: "https://docs.z.ai/release-notes/new-released",
+        pathPrefixes: ["/guides/"],
+        tags: ["Articles", "Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyZai).toHaveBeenCalledTimes(1);
+    expect(zaiEntries).toHaveLength(1);
+
+    const genericHtml = `<a href="/news/generic"><time datetime="2026-12-10">Dec 10, 2026</time><h3>Generic post</h3></a>`;
+    expect(extractWebPageEntries(genericHtml, exampleSource, adapters)).toEqual(
+      extractGenericWebPageEntries(load(genericHtml), exampleSource)
+    );
+    expect(spyAlignment).toHaveBeenCalledTimes(1);
+    expect(spyKimi).toHaveBeenCalledTimes(1);
+    expect(spyDeepseek).toHaveBeenCalledTimes(1);
+    expect(spyZai).toHaveBeenCalledTimes(1);
   });
 });

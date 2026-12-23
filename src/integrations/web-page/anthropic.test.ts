@@ -168,4 +168,83 @@ describe("anthropic web page adapter", () => {
       })
     ).toEqual([]);
   });
+
+  it("extracts featured.articles from Next.js escaped script payloads when missing from the DOM, prefers DOM entries, and rejects cross-section URLs", () => {
+    const rscPayload = JSON.stringify({
+      featured: {
+        kind: "articles",
+        articles: [
+          {
+            id: "1",
+            href: "/research/oss-scanner-dec-2026",
+            title: "OSS Scanner: Early results and updates",
+            date: "Dec 22, 2026"
+          },
+          {
+            id: "2",
+            href: "/research/existing-dom-post",
+            title: "Script title should not override DOM",
+            date: "Dec 20, 2026"
+          },
+          {
+            id: "3",
+            href: "/news/updating-claudes-constitution",
+            title: "Updating Claude’s constitution",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "4",
+            href: "/science",
+            title: "Science hub",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "5",
+            href: "/claude-opus-5-6-and-sonnet-5-6",
+            title: "Root slug news launch",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "6",
+            href: "/research/title-with-brackets",
+            title: 'Evaluating [agentic] "safety" &amp; robustness',
+            date: "Dec 19, 2026"
+          }
+        ]
+      }
+    });
+    const scriptHtml = `<script>self.__next_f.push([1,${JSON.stringify(`4:${rscPayload}\n`)}])</script>`;
+    const domHtml = `<article data-listing-row="existing">
+      <header><time datetime="2026-12-21">Dec 21, 2026</time></header>
+      <a href="/research/existing-dom-post">
+        <h3>DOM title wins</h3>
+        <p>Preserved summary from the listing DOM entry.</p>
+      </a>
+    </article>`;
+
+    const entries = extractWebPageEntries(`${domHtml}${scriptHtml}`, {
+      ...newsSource,
+      url: "https://www.anthropic.com/research",
+      pathPrefixes: ["/research/"]
+    });
+
+    expect(entries).toEqual([
+      {
+        url: "https://www.anthropic.com/research/existing-dom-post",
+        title: "DOM title wins",
+        publishedAt: "2026-12-21T12:00:00.000Z",
+        summary: "Preserved summary from the listing DOM entry."
+      },
+      {
+        url: "https://www.anthropic.com/research/oss-scanner-dec-2026",
+        title: "OSS Scanner: Early results and updates",
+        publishedAt: "2026-12-22T12:00:00.000Z"
+      },
+      {
+        url: "https://www.anthropic.com/research/title-with-brackets",
+        title: 'Evaluating [agentic] "safety" &amp; robustness',
+        publishedAt: "2026-12-19T12:00:00.000Z"
+      }
+    ]);
+  });
 });

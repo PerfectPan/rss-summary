@@ -82,6 +82,8 @@ const ENGLISH_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", 
 const ENGLISH_MONTH_PATTERN =
   "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
 const ENGLISH_DAY = new RegExp(`^(${ENGLISH_MONTH_PATTERN})\\s+(\\d{1,2}),\\s+(\\d{4})$`, "iu");
+const CHINESE_DAY_PATTERN = "\\d{4}\\s*年\\s*\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日";
+const CHINESE_DAY = /^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日$/u;
 
 export function normalizedDate(value: string | undefined): string | undefined {
   if (!value) {
@@ -90,6 +92,17 @@ export function normalizedDate(value: string | undefined): string | undefined {
   const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value.trim());
   if (isoDay) {
     return `${isoDay[1]}-${isoDay[2]}-${isoDay[3]}T12:00:00.000Z`;
+  }
+  const chineseDay = CHINESE_DAY.exec(value.trim());
+  if (chineseDay) {
+    const year = Number(chineseDay[1]);
+    const month = Number(chineseDay[2]);
+    const day = Number(chineseDay[3]);
+    const date = new Date(Date.UTC(year, month - 1, day, 12));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      return undefined;
+    }
+    return date.toISOString();
   }
   const englishDay = ENGLISH_DAY.exec(value.trim());
   if (englishDay) {
@@ -101,8 +114,11 @@ export function normalizedDate(value: string | undefined): string | undefined {
 }
 
 const SENTENCE_END = /[.!?。！？…]["'”’)\]]*$/u;
-/** A date a card prints as plain text, e.g. `Nov 10, 2026`, `December 17, 2026`, or `2026-11-10`. */
-const BARE_DATE = new RegExp(`^(?:\\d{4}-\\d{2}-\\d{2}|(?:${ENGLISH_MONTH_PATTERN}) \\d{1,2}, \\d{4})$`, "u");
+/** A date a card prints as plain text, e.g. `Nov 10, 2026`, `December 17, 2026`, `2026-11-10`, or `2026 年 9 月 10 日`. */
+const BARE_DATE = new RegExp(
+  `^(?:\\d{4}-\\d{2}-\\d{2}|(?:${ENGLISH_MONTH_PATTERN}) \\d{1,2}, \\d{4}|${CHINESE_DAY_PATTERN})$`,
+  "u"
+);
 /** Longer than a category or author label, so a short card stays description-less. */
 const MIN_DESCRIPTION_WORDS = 4;
 
@@ -125,6 +141,26 @@ function cleanTitle(value: string | undefined): string | undefined {
   return cleaned && !normalizedDate(cleaned) ? cleaned : undefined;
 }
 
+export function findBareDate($: CheerioAPI, container: ReturnType<CheerioAPI>): string | undefined {
+  // Some cards print a bare date in a plain element instead of a `<time>`. Only a descendant
+  // whose whole text is one calendar date counts, so a headline or sentence that mentions a
+  // date cannot become the publication date.
+  let publishedAt: string | undefined;
+  container.find("*").each((_, node) => {
+    if (publishedAt) {
+      return;
+    }
+    const candidate = $(node);
+    if (candidate.children().length > 0) {
+      return;
+    }
+    const text = cleanText(candidate.text());
+    if (text && BARE_DATE.test(text)) {
+      publishedAt = normalizedDate(text);
+    }
+  });
+  return publishedAt;
+}
 /**
  * Extracts dated entries from a listing page. URLs present in `headlines` bypass
  * `source.pathPrefixes`, so callers supplying `headlines` must pre-filter its keys
@@ -147,25 +183,10 @@ export function extractGenericWebPageEntries(
     const current = entries.get(url) ?? { titleScore: 0 };
     const headline = headlines?.get(url);
     const time = element.find("time").first();
-    let publishedAt = normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ?? headline?.publishedAt;
-    if (!publishedAt) {
-      // Some cards print a bare date in a plain element instead of a `<time>`. Only a descendant
-      // whose whole text is one calendar date counts, so a headline or sentence that mentions a
-      // date cannot become the publication date.
-      element.find("*").each((_, node) => {
-        if (publishedAt) {
-          return;
-        }
-        const candidate = $(node);
-        if (candidate.children().length > 0) {
-          return;
-        }
-        const text = cleanText(candidate.text());
-        if (text && BARE_DATE.test(text)) {
-          publishedAt = normalizedDate(text);
-        }
-      });
-    }
+    const publishedAt =
+      normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ??
+      headline?.publishedAt ??
+      findBareDate($, element);
     const titleElement = element
       .find("h1, h2, h3, h4, h5, h6, [role='heading'], [class*='title'], [class*='headline']")
       .first();
@@ -224,4 +245,62 @@ export function extractGenericWebPageEntries(
         ]
       : []
   );
+}
+
+export function resolveListingEntryUrl(
+  href: string | undefined,
+  source: WebPageSubscription,
+  origin: string,
+  options?: { readonly listingUrl?: string; readonly preserveSearch?: boolean }
+): string | undefined {
+  const url = canonicalUrl(href, source.url, options?.preserveSearch ? { preserveSearch: true } : undefined);
+  if (!url || url === options?.listingUrl || new URL(url).origin !== origin || !matchesPath(url, source.pathPrefixes)) {
+    return undefined;
+  }
+  return url;
+}
+
+export function addWebPageEntry(
+  entries: Map<string, WebPageEntry>,
+  entry: {
+    readonly url: string;
+    readonly title: string;
+    readonly publishedAt: string;
+    readonly summary?: string | undefined;
+  },
+  options?: { readonly fillMissingSummary?: boolean }
+): void {
+  const existing = entries.get(entry.url);
+  if (!existing) {
+    entries.set(entry.url, {
+      url: entry.url,
+      title: entry.title,
+      publishedAt: entry.publishedAt,
+      ...(entry.summary ? { summary: entry.summary } : {})
+    });
+    return;
+  }
+  if (options?.fillMissingSummary && !existing.summary && entry.summary) {
+    existing.summary = entry.summary;
+  }
+}
+
+export function createListingSiteAdapter(
+  hostname: string,
+  listingPath: RegExp,
+  collectListing: ($: CheerioAPI, source: WebPageSubscription, entries: Map<string, WebPageEntry>) => void
+): WebPageSiteAdapter {
+  const origin = `https://${hostname}`;
+  return {
+    hostname,
+    extract: ($, source) => {
+      const page = new URL(source.url);
+      if (page.origin === origin && listingPath.test(page.pathname)) {
+        const entries = new Map<string, WebPageEntry>();
+        collectListing($, source, entries);
+        return [...entries.values()];
+      }
+      return extractGenericWebPageEntries($, source);
+    }
+  };
 }

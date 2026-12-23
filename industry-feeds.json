@@ -213,5 +213,64 @@
     "url": "https://research.meta.ai/",
     "pathPrefixes": ["/blog/"],
     "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Zyphra Research",
+    "url": "https://www.zyphra.com/research/rss.xml",
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Devin Blog",
+    "url": "https://devin.ai/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Anthropic Alignment",
+    "url": "https://alignment.anthropic.com/reports/",
+    "pathPrefixes": ["/reports/"],
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "type": "page",
+    "name": "Kimi Blog",
+    "url": "https://www.kimi.ai/blog",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "MiniMax Blog",
+    "url": "https://www.minimax.io/blog",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "DeepSeek News",
+    "url": "https://www.deepseek.com/news/",
+    "pathPrefixes": ["/news/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "DeepSeek API Updates",
+    "url": "https://api-docs.deepseek.com/updates/",
+    "pathPrefixes": ["/updates", "/news/"],
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Z.AI Release Notes",
+    "url": "https://docs.z.ai/release-notes/new-released",
+    "pathPrefixes": ["/guides/"],
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Baidu ERNIE Research",
+    "url": "https://ernie.baidu.com/research/",
+    "pathPrefixes": ["/research/posts/", "/release/"],
+    "tags": ["Articles", "Research", "News"]
   }
 ]

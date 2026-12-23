@@ -3,13 +3,12 @@ import type { CheerioAPI } from "cheerio";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
 import {
-  canonicalUrl,
+  addWebPageEntry,
   cleanText,
-  extractGenericWebPageEntries,
-  matchesPath,
+  createListingSiteAdapter,
   normalizedDate,
-  type WebPageEntry,
-  type WebPageSiteAdapter
+  resolveListingEntryUrl,
+  type WebPageEntry
 } from "./dto.js";
 
 const ANTIGRAVITY_HOSTNAME = "antigravity.google";
@@ -39,9 +38,7 @@ function panelProductLabel($: CheerioAPI, entry: ReturnType<CheerioAPI>): string
   return cleanText(heading.text());
 }
 
-function extractChangelogEntries($: CheerioAPI, source: WebPageSubscription): WebPageEntry[] {
-  const entries = new Map<string, WebPageEntry>();
-
+function extractChangelogEntries($: CheerioAPI, source: WebPageSubscription, entries: Map<string, WebPageEntry>): void {
   $("article.rn-row.release-entry").each((_, node) => {
     const entry = $(node);
     if (entry.find(".rn-model-card").length > 0) {
@@ -49,8 +46,8 @@ function extractChangelogEntries($: CheerioAPI, source: WebPageSubscription): We
     }
 
     const versionLink = entry.find("a.rn-version-tag[href]").first();
-    const url = canonicalUrl(versionLink.attr("href"), source.url, { preserveSearch: true });
-    if (!url || new URL(url).origin !== ANTIGRAVITY_ORIGIN || !matchesPath(url, source.pathPrefixes)) {
+    const url = resolveListingEntryUrl(versionLink.attr("href"), source, ANTIGRAVITY_ORIGIN, { preserveSearch: true });
+    if (!url) {
       return;
     }
 
@@ -85,26 +82,12 @@ function extractChangelogEntries($: CheerioAPI, source: WebPageSubscription): We
         .join(" ")
     )?.slice(0, MAX_SUMMARY_LENGTH);
 
-    if (!entries.has(url)) {
-      entries.set(url, {
-        url,
-        title,
-        publishedAt,
-        ...(summary ? { summary } : {})
-      });
-    }
+    addWebPageEntry(entries, { url, title, publishedAt, summary });
   });
-
-  return [...entries.values()];
 }
 
-export const antigravityAdapter: WebPageSiteAdapter = {
-  hostname: ANTIGRAVITY_HOSTNAME,
-  extract: ($, source) => {
-    const page = new URL(source.url);
-    if (page.origin === ANTIGRAVITY_ORIGIN && CHANGELOG_PATH.test(page.pathname)) {
-      return extractChangelogEntries($, source);
-    }
-    return extractGenericWebPageEntries($, source);
-  }
-};
+export const antigravityAdapter = createListingSiteAdapter(
+  ANTIGRAVITY_HOSTNAME,
+  CHANGELOG_PATH,
+  extractChangelogEntries
+);
