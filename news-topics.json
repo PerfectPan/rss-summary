@@ -27,7 +27,7 @@
         },
         "subjectAny": ["OpenAI", "Anthropic", "Google DeepMind", "DeepMind", "Google", "Meta", "xAI", "Claude", "GPT", "Gemini", "Grok", "Llama", "DeepSeek", "Qwen", "Mistral"],
         "eventAny": ["发布", "上线", "推出", "开源", "开放 API", "全面可用", "进入 GA", "新模型", "general availability", "launches", "released", "introducing", "announces", "available", "open-source"],
-        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "tutorial", "review", "rumor", "prediction", "roundup"]
+        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "tutorial", "review", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       },
       {
         "id": "coding-agent-release",
@@ -49,7 +49,7 @@
         },
         "subjectAny": ["Codex", "Claude Code", "Gemini CLI", "GitHub Copilot", "Copilot", "Cursor", "Windsurf", "Devin", "Cline", "OpenCode", "Aider", "Agent"],
         "eventAny": ["发布", "推出", "上线", "更新", "新增", "支持", "进入 GA", "重大版本", "破坏性变更", "开源", "版本", "general availability", "major release", "breaking change", "release", "launch", "update", "introducing"],
-        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "tutorial", "review", "rumor", "prediction", "roundup"]
+        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "tutorial", "review", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       }
     ]
   },
@@ -81,7 +81,7 @@
         },
         "subjectAny": ["TypeScript", "Rust", "Node.js", "Node", "Deno", "Bun", "IDE", "VS Code", "JetBrains", "Vite", "Go", "Python", "LLVM", "Docker", "Kubernetes"],
         "eventAny": ["发布", "推出", "版本", "重大版本", "弃用", "移除", "破坏性变更", "安全更新", "修复", "漏洞", "CVE-", "major release", "breaking change", "deprecation", "security update", "release", "vulnerability", "patch"],
-        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "tutorial", "review", "rumor", "prediction", "roundup"]
+        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "tutorial", "review", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       }
     ]
   },
@@ -113,7 +113,7 @@
         },
         "subjectAny": ["AWS", "Azure", "Google Cloud", "GCP", "Cloudflare", "GitHub", "OpenAI", "Anthropic", "Vercel", "Fastly", "亚马逊云", "微软云", "谷歌云"],
         "eventAny": ["中断", "宕机", "故障", "不可用", "报错", "异常", "降级", "恢复", "数据泄露", "泄露", "安全事件", "攻击", "outage", "disruption", "downtime", "degraded", "incident", "data breach", "breach"],
-        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "tutorial", "review", "rumor", "prediction", "roundup"]
+        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "tutorial", "review", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       },
       {
         "id": "open-source-security",
@@ -132,7 +132,7 @@
         },
         "subjectAny": ["开源", "GitHub", "npm", "PyPI", "软件包", "供应链", "仓库", "CI/CD", "Docker", "Linux", "Kubernetes", "HashiCorp", "依赖", "组件", "库", "SDK", "dependency", "package", "open source", "open-source"],
         "eventAny": ["CVE-", "漏洞", "攻击", "入侵", "被盗", "投毒", "恶意", "后门", "提权", "远程代码执行", "RCE", "安全通告", "安全告警", "安全更新", "紧急弃用", "vulnerability", "supply-chain", "supply chain", "advisory", "exploit"],
-        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "tutorial", "review", "rumor", "prediction", "roundup"]
+        "excludedAny": ["教程", "评测", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "tutorial", "review", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       }
     ]
   },
@@ -163,7 +163,7 @@
         },
         "subjectAny": ["AI", "人工智能", "大模型", "模型", "芯片", "半导体", "算力", "GPU", "数据", "出口", "监管", "法案", "欧盟", "美国", "中国"],
         "eventAny": ["发布", "出台", "生效", "施行", "实施", "通过", "签署", "裁定", "禁令", "管制", "限制", "罚款", "起诉", "监管", "法案", "policy", "regulation", "effective", "ruling", "ban"],
-        "excludedAny": ["解读", "观点", "传闻", "预测", "盘点", "opinion", "rumor", "prediction", "roundup"]
+        "excludedAny": ["解读", "观点", "传闻", "预测", "盘点", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "opinion", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       }
     ]
   },
@@ -195,7 +195,7 @@
         },
         "subjectAny": ["AI", "人工智能", "大模型", "模型公司", "OpenAI", "Anthropic", "xAI", "Mistral", "Cohere", "Scale AI", "Hugging Face", "Cursor", "Windsurf", "Perplexity", "DeepSeek", "Databricks", "Thinking Machines", "SSI"],
         "eventAny": ["融资", "领投", "估值", "收购", "并购", "合并", "IPO", "上市", "财报", "营收", "投资", "funding", "raises", "valuation", "acquisition", "acquire", "merger", "earnings"],
-        "excludedAny": ["传闻", "预测", "盘点", "教程", "opinion", "rumor", "prediction", "roundup"]
+        "excludedAny": ["传闻", "预测", "盘点", "教程", "文档", "文章列表", "热榜", "早报", "股价", "行情", "新手", "怎么用", "opinion", "rumor", "prediction", "roundup", "documentation", "stock price", "is it down"]
       }
     ]
   }

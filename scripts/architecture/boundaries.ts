@@ -126,6 +126,9 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/reading/application/use-cases/read-original.ts": ["glm"],
   // Diagnostics records carry the provider receipt field verbatim.
   "src/delivery/application/ports.ts": ["grok"],
+  // Host/display-name normalization rules for news source quality filtering,
+  // not coupling to repository GitHub/X collection services.
+  "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"],
 };
 
 export const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;

@@ -51,8 +51,8 @@ function parseTerms(value: unknown, context: string, required: boolean): string[
   if (!Array.isArray(value) || (required && value.length === 0)) {
     throw new Error(`${context} must be ${required ? "a non-empty" : "an"} array.`);
   }
-  if (value.length > 20) {
-    throw new Error(`${context} supports at most 20 terms.`);
+  if (value.length > 32) {
+    throw new Error(`${context} supports at most 32 terms.`);
   }
   return value.map((term, index) => requiredString(term, `${context} term ${index + 1}`));
 }

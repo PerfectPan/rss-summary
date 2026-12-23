@@ -1,10 +1,21 @@
+import { Option, Schema } from "effect";
+
 import type { RunAudit } from "../../delivery/index.js";
 import {
   applyEditorialSelectionToAudit,
+  buildDailyAiDigest,
+  dailyAiCategories,
   excludeSubscriptionResearchFailures,
+  NewsDraftValidationError,
+  normalizeNewsSourceName,
   subscriptionSummaryMaxLength,
+  validateNewsEditorialDraft,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft,
+  type NewsEditorialIssue,
+  type NewsEvidence,
+  type NewsStory,
+  type SelectedNewsStory,
   type SubscriptionEvidence
 } from "../../editorial/index.js";
 import {
@@ -14,11 +25,19 @@ import {
 } from "../products/subscriptions/output.js";
 import { digestView } from "../render/layouts/digest.js";
 import { dailyAiView } from "../render/layouts/daily-ai.js";
+import { newsView } from "../render/layouts/news.js";
 import { renderViewMarkdown } from "../render/markdown.js";
-import { buildDailyAiDigest, dailyAiCategories } from "../../editorial/index.js";
 import { dailyAiEditorialPolicy } from "../products/daily-ai/tool.js";
 import { createDailyAiDeliveryReceipt, saveDailyAiDiagnostics } from "../../delivery/index.js";
 import { generateDailyAiDigest, type DailyAiDigestResult } from "../products/daily-ai/flow.js";
+import {
+  collectRivusNewsBrief,
+  type CollectedRivusNewsBrief,
+  type RivusNewsBriefOutput,
+  type RivusNewsBriefResult
+} from "../products/news/flow.js";
+import { executeNewsBrief, newsEditorialPolicy } from "../products/news/tool.js";
+import { runPluginEffect } from "../runtime.js";
 import {
   collectRivusDigest,
   generateRivusDigest,
@@ -66,44 +85,63 @@ type SubscriptionToolDependencies = {
   generate?: (value: unknown) => Promise<RivusDigestResult>;
 };
 
-function parseInput(value: unknown): {
-  draft?: unknown;
-  phase?: "collect" | "select" | "render";
-  research?: unknown;
-  request: Record<string, unknown>;
-  selection?: unknown;
-} {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Subscription Tool input must be an object.");
-  }
-  const record = value as Record<string, unknown>;
-  const phase = record.phase;
-  if (phase !== undefined && phase !== "collect" && phase !== "select" && phase !== "render") {
-    throw new Error("phase must be collect, select, or render.");
-  }
-  if (phase && typeof record.occurrence !== "string") {
-    throw new Error("multi-phase subscription execution requires occurrence.");
-  }
-  const { draft, phase: _phase, research, selection, ...request } = record;
-  return {
-    draft,
-    phase,
-    research,
-    request,
-    selection
-  };
-}
-
 function cacheKey(request: Record<string, unknown>): string {
   return JSON.stringify(
     Object.fromEntries(Object.entries(request).sort(([left], [right]) => left.localeCompare(right)))
   );
 }
 
-function trimCache(cache: Map<string, CollectedRivusDigest>): void {
+function trimCache<T>(cache: Map<string, T>): void {
   while (cache.size > 8) {
     cache.delete(cache.keys().next().value!);
   }
+}
+
+async function resolveCachedCollection<T>(
+  cache: Map<string, T>,
+  key: string,
+  refresh: boolean,
+  collect: () => Promise<T>,
+  onCollected?: (collected: T) => Promise<void>
+): Promise<T> {
+  let collected = cache.get(key);
+  if (refresh || !collected) {
+    collected = await collect();
+    cache.set(key, collected);
+    trimCache(cache);
+    if (onCollected) {
+      await onCollected(collected);
+    }
+  }
+  return collected;
+}
+
+const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
+function parsePhaseInput(
+  value: unknown,
+  label: string,
+  allowedPhases: readonly string[],
+  requireOccurrence: boolean
+): {
+  phase: string | undefined;
+  request: Record<string, unknown>;
+  record: Record<string, unknown>;
+} {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
+    throw new Error(`${label} input must be an object.`);
+  }
+  const record = decoded.value;
+  const phase = record.phase;
+  if (phase !== undefined && (typeof phase !== "string" || !allowedPhases.includes(phase))) {
+    throw new Error(`phase must be ${allowedPhases.join(", ")}.`);
+  }
+  if (requireOccurrence && phase && typeof record.occurrence !== "string") {
+    throw new Error("multi-phase subscription execution requires occurrence.");
+  }
+  const { draft: _draft, phase: _phase, research: _research, selection: _selection, ...request } = record;
+  return { phase: typeof phase === "string" ? phase : undefined, request, record };
 }
 
 /** Three-phase Tool executor: collect evidence, select worthwhile items, then render model copy. */
@@ -116,18 +154,27 @@ export function createRivusSubscriptionExecutor(
   const cache = new Map<string, CollectedRivusDigest>();
 
   return async (value) => {
-    const input = parseInput(value);
-    if (!input.phase) {
-      return generate(input.request);
+    const { phase, request, record } = parsePhaseInput(
+      value,
+      "Subscription Tool",
+      ["collect", "select", "render"],
+      true
+    );
+    if (!phase) {
+      return generate(request);
     }
+    const input = {
+      draft: record.draft,
+      phase: phase as "collect" | "select" | "render",
+      ...(record.research === undefined ? {} : { research: record.research }),
+      request,
+      ...(record.selection === undefined ? {} : { selection: record.selection })
+    };
 
     const key = cacheKey(input.request);
-    let collected = cache.get(key);
-    if (input.phase === "collect" || !collected) {
-      collected = await collect(input.request);
-      cache.set(key, collected);
-      trimCache(cache);
-    }
+    const collected = await resolveCachedCollection(cache, key, input.phase === "collect", () =>
+      collect(input.request)
+    );
     if (input.phase === "collect") {
       return {
         ...(collected.day ? { day: collected.day } : {}),
@@ -251,12 +298,6 @@ function parseToolInput(value: unknown): {
   return { occurrence, phase: record.phase, draft: record.draft };
 }
 
-function trimDailyAiCache(cache: Map<string, DailyAiDigestResult>): void {
-  while (cache.size > 8) {
-    cache.delete(cache.keys().next().value!);
-  }
-}
-
 export function createRivusDailyAiDigestExecutor(
   dependencies: DailyAiExecutorDependencies = {}
 ): (value: unknown) => Promise<RivusDailyAiToolResult> {
@@ -266,13 +307,13 @@ export function createRivusDailyAiDigestExecutor(
 
   return async (value) => {
     const input = parseToolInput(value);
-    let collected = cache.get(input.occurrence);
-    if (input.phase === "collect" || !collected) {
-      collected = await collect({ occurrence: input.occurrence });
-      cache.set(input.occurrence, collected);
-      trimDailyAiCache(cache);
-      await saveDiagnostics({ occurrence: input.occurrence, phase: "collect", result: collected });
-    }
+    const collected = await resolveCachedCollection(
+      cache,
+      input.occurrence,
+      input.phase === "collect",
+      () => collect({ occurrence: input.occurrence }),
+      (result) => saveDiagnostics({ occurrence: input.occurrence, phase: "collect", result })
+    );
     if (input.phase === "collect") {
       return {
         phase: "collect",
@@ -328,6 +369,172 @@ export function createRivusDailyAiDigestExecutor(
           items: result.items,
           evidence: result.evidence,
           warnings: result.warnings
+        })
+      )
+    };
+  };
+}
+
+export type RivusNewsToolResult =
+  | (Pick<
+      RivusNewsBriefResult,
+      "day" | "edition" | "windowLabel" | "generatedAt" | "warnings" | "sourceStatus" | "topics"
+    > & {
+      phase: "collect";
+      evidence: NewsEvidence[];
+      editorialContract: {
+        outputShape: "Array<{topicId, headline, summary, sourceName, refs}>";
+        maxItems: 8;
+        selectionPolicy: string;
+      };
+    })
+  | (Pick<
+      RivusNewsBriefResult,
+      | "day"
+      | "edition"
+      | "generatedAt"
+      | "windowLabel"
+      | "itemCount"
+      | "warnings"
+      | "sourceStatus"
+      | "stories"
+      | "topics"
+    > & {
+      phase: "render";
+      editorialIssues: NewsEditorialIssue[];
+      markdown: string;
+    });
+
+type NewsExecutorDependencies = {
+  collect?: (value: unknown) => Promise<CollectedRivusNewsBrief>;
+  generate?: (value: unknown) => Promise<RivusNewsBriefOutput>;
+};
+
+const maxNewsEvidenceItems = 24;
+
+function authorityTierForRank(rank: number): NewsEvidence["authorityTier"] {
+  if (rank <= 1) {
+    return "official";
+  }
+  if (rank <= 2) {
+    return "authoritative";
+  }
+  return "unrated";
+}
+
+function projectNewsEvidencePool(candidates: readonly NewsStory[]): {
+  evidence: NewsEvidence[];
+  candidateById: Map<string, NewsStory>;
+} {
+  const counts = new Map<string, number>();
+  const evidence: NewsEvidence[] = [];
+  const candidateById = new Map<string, NewsStory>();
+  for (const story of candidates.slice(0, maxNewsEvidenceItems)) {
+    let suffix = counts.get(story.id) ?? 1;
+    let id = story.id;
+    while (candidateById.has(id)) {
+      suffix += 1;
+      id = `${story.id}#${suffix}`;
+    }
+    counts.set(story.id, suffix);
+    candidateById.set(id, story);
+    evidence.push({
+      id,
+      title: story.title,
+      url: story.canonicalUrl,
+      publishTime: story.publishTime,
+      summary: story.summary,
+      siteName: story.siteName,
+      suggestedSourceName: normalizeNewsSourceName(story.siteName, story.canonicalUrl),
+      topicIds: story.topicIds,
+      score: story.score,
+      authorityTier: authorityTierForRank(story.authInfoLevel)
+    });
+  }
+  return { evidence, candidateById };
+}
+
+/** Two-phase news Tool executor with legacy single-phase fallback when `phase` is omitted. */
+export function createRivusNewsExecutor(
+  dependencies: NewsExecutorDependencies = {}
+): (value: unknown) => Promise<RivusNewsToolResult | RivusNewsBriefOutput> {
+  const collect = dependencies.collect ?? ((request) => runPluginEffect(collectRivusNewsBrief(request)));
+  const generate = dependencies.generate ?? executeNewsBrief;
+  const cache = new Map<string, CollectedRivusNewsBrief>();
+
+  return async (value) => {
+    const { phase, request, record } = parsePhaseInput(value, "News Tool", ["collect", "render"], false);
+    if (!phase) {
+      return generate(request);
+    }
+    const key = cacheKey(request);
+    const collected = await resolveCachedCollection(cache, key, phase === "collect", () => collect(request));
+    const { evidence, candidateById } = projectNewsEvidencePool(collected.candidates);
+    if (phase === "collect") {
+      return {
+        phase: "collect",
+        day: collected.result.day,
+        edition: collected.result.edition,
+        windowLabel: collected.result.windowLabel,
+        generatedAt: collected.result.generatedAt,
+        warnings: collected.result.warnings,
+        ...(collected.result.sourceStatus ? { sourceStatus: collected.result.sourceStatus } : {}),
+        topics: collected.result.topics,
+        evidence,
+        editorialContract: {
+          outputShape: "Array<{topicId, headline, summary, sourceName, refs}>",
+          maxItems: 8,
+          selectionPolicy: newsEditorialPolicy
+        }
+      };
+    }
+
+    const validated = validateNewsEditorialDraft(record.draft, evidence, collected.result.topics);
+    if (validated.items.length === 0 && validated.issues.length > 0) {
+      throw new NewsDraftValidationError(validated.issues);
+    }
+
+    const evidenceById = new Map(evidence.map((item) => [item.id, item]));
+    const stories: SelectedNewsStory[] = validated.items.map((item) => {
+      const primary = evidenceById.get(item.refs[0]!)!;
+      const source = candidateById.get(item.refs[0]!)!;
+      return {
+        ...source,
+        title: item.headline,
+        summary: item.summary,
+        siteName: item.sourceName,
+        canonicalUrl: primary.url,
+        publishTime: primary.publishTime,
+        selectedTopicId: item.topicId
+      };
+    });
+
+    if (validated.issues.length === 0) {
+      cache.delete(key);
+    }
+    return {
+      phase: "render",
+      day: collected.result.day,
+      edition: collected.result.edition,
+      generatedAt: collected.result.generatedAt,
+      windowLabel: collected.result.windowLabel,
+      itemCount: stories.length,
+      warnings: collected.result.warnings,
+      ...(collected.result.sourceStatus ? { sourceStatus: collected.result.sourceStatus } : {}),
+      stories,
+      topics: collected.result.topics,
+      editorialIssues: validated.issues,
+      markdown: renderViewMarkdown(
+        newsView({
+          day: collected.result.day,
+          edition: collected.result.edition,
+          generatedAt: collected.result.generatedAt,
+          stories,
+          topics: collected.result.topics,
+          warnings: collected.result.warnings,
+          sourceStatus: collected.result.sourceStatus,
+          windowLabel: collected.result.windowLabel,
+          timezoneOffset: process.env.FEED_TIMEZONE_OFFSET ?? "+08:00"
         })
       )
     };

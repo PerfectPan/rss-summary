@@ -108,6 +108,8 @@ export type NewsHitRejectionReason =
   | "invalid-publish-time"
   | "outside-window"
   | "insufficient-authority"
+  | "low-quality-source"
+  | "stale-content"
   | "already-reported"
   | "excluded-content"
   | "subject-mismatch"
@@ -124,4 +126,51 @@ export type NewsHitDecision = {
 export type NewsStoryBuildResult = {
   stories: NewsStory[];
   decisions: NewsHitDecision[];
+};
+
+export type NewsEvidence = {
+  id: string;
+  title: string;
+  url: string;
+  publishTime: string;
+  summary: string;
+  siteName: string;
+  suggestedSourceName: string;
+  topicIds: string[];
+  score: number;
+  authorityTier: "official" | "authoritative" | "unrated";
+};
+
+export type NewsEditorialItem = {
+  topicId: string;
+  headline: string;
+  summary: string;
+  sourceName: string;
+  refs: string[];
+};
+
+type NewsEditorialIssueReason =
+  | "invalid-draft"
+  | "invalid-item"
+  | "invalid-topic"
+  | "invalid-headline"
+  | "invalid-summary"
+  | "invalid-source-name"
+  | "non-chinese-text"
+  | "traditional-chinese"
+  | "clickbait-or-boilerplate"
+  | "unknown-reference"
+  | "duplicate-reference"
+  | "topic-quota-exceeded";
+
+export type NewsEditorialIssue = {
+  index: number;
+  refs: string[];
+  reason: NewsEditorialIssueReason;
+  message: string;
+};
+
+export type NewsEditorialValidation = {
+  items: NewsEditorialItem[];
+  issues: NewsEditorialIssue[];
 };

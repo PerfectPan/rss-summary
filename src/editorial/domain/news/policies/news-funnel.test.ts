@@ -428,3 +428,32 @@ it("allows relevant media without official certification in general news, retain
     "insufficient-authority"
   );
 });
+
+it("rejects low-quality sources and self-declared stale releases during hit filtering", () => {
+  const result = buildNewsStoriesWithAudit(
+    [
+      hit({
+        id: "seo-site",
+        url: "https://www.w3cschool.cn/typescript/ts-1-1.html",
+        title: "TypeScript 正式发布",
+        summary: "TypeScript 1.1.0 并不是 2026 年发布的新版本，而是 2014 年的历史版本。",
+        subjectAny: ["TypeScript"],
+        eventAny: ["正式发布"]
+      }),
+      hit({
+        id: "stale-on-valid-host",
+        url: "https://news.example.com/ts-1-1",
+        title: "TypeScript 正式发布",
+        summary: "TypeScript 1.1.0 并不是 2026 年发布的新版本，而是 2014 年的历史版本。",
+        subjectAny: ["TypeScript"],
+        eventAny: ["正式发布"]
+      })
+    ],
+    window
+  );
+  expect(result.stories).toEqual([]);
+  expect(result.decisions.map(({ hit: entry, reason }) => [entry.id, reason])).toEqual([
+    ["seo-site", "low-quality-source"],
+    ["stale-on-valid-host", "stale-content"]
+  ]);
+});

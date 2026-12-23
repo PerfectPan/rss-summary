@@ -75,7 +75,7 @@
     },
     {
       "createInput": {
-        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"noon\"}。若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明。"
+        "text": "请严格按顺序完成新闻简报：\n\n1. 调用 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"noon\",\"phase\":\"collect\"}，获取当前时间窗口内的候选新闻 evidence。\n2. 仅依据 collect 返回的 evidence 进行筛选、合并去重并用简体中文重写为结构化草稿 Array<{topicId, headline, summary, sourceName, refs}>：\n全部标题、摘要、来源名必须使用简体中文；外文可靠来源须翻译并重写为简体中文，低质量/无关/旧闻直接舍弃；\n标题采用陈述句、「主语 + 做了什么 + 一个关键数字或影响」，目标 20–35 字（最多 60 字），禁用问号/感叹号式标题党，不照搬原文或站内栏目名；\n摘要用一句干练简体中文交代核心影响或事实（不超过 90 字），不照搬 `# 标题`、`来源:`、`举报`、`浏览数` 等抓取原文噪声；\n来源名使用中文常见叫法（如 数字今日、IT之家、网易、至顶网、同花顺、Cloudflare 状态页、GitHub 官方、OpenAI 官方、律动），禁止韩文/日文/纯英文原名与域名后缀；\n同一事件的多篇报道必须合并为一条，优先引用一手官方或权威媒体，按主题 maxItems 与总计不超过 8 条筛选；文档页更新、教程文、旧版本回顾、股指行情一律不选；若无值得推送的新闻，返回空数组 []。\n3. 调用 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"noon\",\"phase\":\"render\"} 并增加 draft 字段，生成最终 Markdown。若校验失败或返回 editorialIssues，根据错误信息修正对应条目并重试，最多两次。\n4. render 成功后，若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明或代码围栏。"
       },
       "createPresentation": {
         "kind": "news",
@@ -111,7 +111,7 @@
     },
     {
       "createInput": {
-        "text": "请只调用一次 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"evening\"}。若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明。"
+        "text": "请严格按顺序完成新闻简报：\n\n1. 调用 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"evening\",\"phase\":\"collect\"}，获取当前时间窗口内的候选新闻 evidence。\n2. 仅依据 collect 返回的 evidence 进行筛选、合并去重并用简体中文重写为结构化草稿 Array<{topicId, headline, summary, sourceName, refs}>：\n全部标题、摘要、来源名必须使用简体中文；外文可靠来源须翻译并重写为简体中文，低质量/无关/旧闻直接舍弃；\n标题采用陈述句、「主语 + 做了什么 + 一个关键数字或影响」，目标 20–35 字（最多 60 字），禁用问号/感叹号式标题党，不照搬原文或站内栏目名；\n摘要用一句干练简体中文交代核心影响或事实（不超过 90 字），不照搬 `# 标题`、`来源:`、`举报`、`浏览数` 等抓取原文噪声；\n来源名使用中文常见叫法（如 数字今日、IT之家、网易、至顶网、同花顺、Cloudflare 状态页、GitHub 官方、OpenAI 官方、律动），禁止韩文/日文/纯英文原名与域名后缀；\n同一事件的多篇报道必须合并为一条，优先引用一手官方或权威媒体，按主题 maxItems 与总计不超过 8 条筛选；文档页更新、教程文、旧版本回顾、股指行情一律不选；若无值得推送的新闻，返回空数组 []。\n3. 调用 rss-summary/generate-news-brief，输入 {\"occurrence\":\"2026-08-16T04:00:00.000Z\",\"edition\":\"evening\",\"phase\":\"render\"} 并增加 draft 字段，生成最终 Markdown。若校验失败或返回 editorialIssues，根据错误信息修正对应条目并重试，最多两次。\n4. render 成功后，若结果中的 itemCount 为 0，最终只返回精确文本 RIVUS_AUTOMATION_SUPPRESSED: no news updates（不要加引号或任何说明）；否则仅将结果中的 markdown 字段原样返回，不添加任何说明或代码围栏。"
       },
       "createPresentation": {
         "kind": "news",
@@ -192,7 +192,7 @@
     "skills": {
       "allow": []
     },
-    "systemPrompt": "严格遵循任务指定的 rss-summary Tool 协议。编辑阶段只能依据 Tool 返回的 evidence 生成结构化草稿，禁止补写事实；如果 render 返回 SUBSCRIPTION_SUMMARY_VALIDATION_FAILED 或 DAILY_AI_DRAFT_VALIDATION_FAILED，依据错误原因修正无效条目并重新调用 render，最多重试两次；禁止回退到来源标题；若任务要求在无更新时返回抑制标记，则原样返回该标记，否则最终只原样返回 render 阶段或工具返回的 markdown。",
+    "systemPrompt": "严格遵循任务指定的 rss-summary Tool 协议。编辑阶段只能依据 Tool 返回的 evidence 生成结构化草稿，禁止补写事实；如果 render 返回 SUBSCRIPTION_SUMMARY_VALIDATION_FAILED、DAILY_AI_DRAFT_VALIDATION_FAILED 或 NEWS_DRAFT_VALIDATION_FAILED，依据错误原因修正无效条目并重新调用 render，最多重试两次；禁止回退到来源标题；若任务要求在无更新时返回抑制标记，则原样返回该标记，否则最终只原样返回 render 阶段或工具返回的 markdown。",
     "tools": {
       "allow": [
         "rss-summary/generate-digest",
@@ -547,12 +547,56 @@
     },
     {
       "description": "Generate a read-only noon or evening Markdown news brief from bounded, configured news searches",
-      "digest": "sha256:rss-summary-generate-news-brief-v3",
+      "digest": "sha256:rss-summary-generate-news-brief-v4",
       "id": "rss-summary/generate-news-brief",
       "idempotency": "none",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "draft": {
+            "description": "Simplified-Chinese editorial Array<{topicId, headline, summary, sourceName, refs}> produced only from collect evidence; required for render; [] when no worthwhile news",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "headline": {
+                  "description": "Simplified Chinese declarative sentence, at most 60 characters",
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                "refs": {
+                  "description": "Exact evidence.id values from collect, never URLs",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "sourceName": {
+                  "description": "Concise Simplified Chinese source name, at most 24 characters",
+                  "maxLength": 24,
+                  "type": "string"
+                },
+                "summary": {
+                  "description": "Concise Simplified Chinese summary, at most 120 characters",
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                "topicId": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "topicId",
+                "headline",
+                "summary",
+                "sourceName",
+                "refs"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "edition": {
             "enum": [
               "noon",
@@ -560,10 +604,17 @@
             ],
             "type": "string"
           },
-          "since": {
-            "type": "string",
+          "occurrence": {
+            "description": "Scheduled occurrence as an ISO date-time",
             "format": "date-time",
-            "description": "Optional catch-up start, at most 72 hours before occurrence"
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "collect",
+              "render"
+            ],
+            "type": "string"
           },
           "reportedUrls": {
             "type": "array",
@@ -573,10 +624,10 @@
             },
             "description": "URLs confirmed delivered; suppress duplicates during catch-up"
           },
-          "occurrence": {
-            "description": "Scheduled occurrence as an ISO date-time",
+          "since": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "description": "Optional catch-up start, at most 72 hours before occurrence"
           }
         },
         "required": [
@@ -586,7 +637,7 @@
         "type": "object"
       },
       "risk": "observe",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "description": "Generate a read-only frontier brief from curated official feeds, listing pages, releases, and research sources",

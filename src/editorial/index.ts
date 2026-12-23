@@ -37,19 +37,25 @@ export {
 export { decideCandidate } from "./domain/decision/index.js";
 export type {
   NewsBriefEdition,
+  NewsEditorialIssue,
+  NewsEvidence,
   NewsHitDecision,
   NewsQueryIntent,
   NewsSearchHit,
   NewsSourcePolicy,
+  NewsStory,
   NewsStoryDecision,
   NewsTimeWindow,
   SelectedNewsStory
 } from "./domain/news/index.js";
 export {
   buildNewsStoriesWithAudit,
+  NewsDraftValidationError,
+  normalizeNewsSourceName,
   projectNewsHit,
   publicationFitsWindow,
-  selectNewsStoriesWithAudit
+  selectNewsStoriesWithAudit,
+  validateNewsEditorialDraft
 } from "./domain/news/index.js";
 export type { DomainNewsTopic, DomainNewsTopicQuery } from "./domain/news/index.js";
 export type { NewsAuditRequest, NewsSourceStatus } from "./domain/news/index.js";
