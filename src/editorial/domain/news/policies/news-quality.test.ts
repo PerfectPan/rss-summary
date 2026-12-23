@@ -144,6 +144,27 @@ describe("qualityRejectionReason", () => {
       )
     ).toBe("stale-content");
   });
+
+  it("allows GitHub /releases/tag/ URLs while blocking instatus outage pages", () => {
+    expect(
+      qualityRejectionReason(
+        candidate({
+          url: "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+          title: "Release 0.180.0 · openai/codex",
+          siteName: "GitHub"
+        })
+      )
+    ).toBeUndefined();
+    expect(
+      qualityRejectionReason(
+        candidate({
+          url: "https://instatus.com/now/zh/aptible.com",
+          title: "Aptible 崩了？用户正在报告故障｜实时状态",
+          siteName: "Instatus"
+        })
+      )
+    ).toBe("low-quality-source");
+  });
 });
 
 describe("normalizeNewsSourceName", () => {

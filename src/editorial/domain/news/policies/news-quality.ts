@@ -22,6 +22,7 @@ const blockedDomains = [
   "toolnavs.com",
   "ai2022.vip",
   "uptimerobot.com",
+  "instatus.com",
   "downdetector.com",
   "isitdownrightnow.com",
   "stockanalysis.com",
@@ -41,6 +42,7 @@ const blockedPathPattern = /(?:^|\/)(?:list|tags?|categor(?:y|ies)|archive|is-it
 const rootSearchPathPattern = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?search(?:\/|$)/iu;
 const docPathPattern = /(?:^|\/)(?:docs|documentation|reference|tutorials?|guides?|manual|api-reference)(?:\/|$)/iu;
 const releaseNotesAllowPattern = /(?:^|\/)(?:release-notes|changelog)(?:\/|$)/iu;
+const githubReleaseTagPattern = /^\/[^/]+\/[^/]+\/releases\/tag\/[^/]+\/?$/iu;
 const foreignPathPattern = /(?:^|\/)(?:fr|de|jp|vi|pl)(?:\/|$)/iu;
 const listingSearchParams = ["q", "s", "query", "keyword"] as const;
 
@@ -118,7 +120,10 @@ function isBlockedUrl(parsed: URL): boolean {
     return true;
   }
   const path = parsed.pathname;
-  if (blockedPathPattern.test(path)) {
+  if (
+    blockedPathPattern.test(path) &&
+    !(hostMatchesDomain(parsed.hostname, "github.com") && githubReleaseTagPattern.test(path))
+  ) {
     return true;
   }
   const hasListingQuery = listingSearchParams.some((param) => parsed.searchParams.has(param));
