@@ -30,6 +30,23 @@ describe("RSS source", () => {
     expect(event?.summary).toContain("机器人仿真引擎首发");
     expect(event?.summary).not.toContain("AI资讯日报多渠道");
   });
+
+  it("caps oversized full-article RSS summaries at 4000 characters", () => {
+    const body = `${"a".repeat(4500)} TAIL_MARKER`;
+    const [event] = parseFeedXml(
+      `<rss><channel><item>
+        <title>Long technical report</title>
+        <link>https://metr.org/blog/2026-12-22-anthropic-control-assessment/</link>
+        <pubDate>Tue, 22 Dec 2026 00:00:00 -0800</pubDate>
+        <content:encoded><![CDATA[<p>${body}</p>]]></content:encoded>
+      </item></channel></rss>`,
+      { name: "METR", url: "https://metr.org/feed.xml", tags: ["Research"] }
+    );
+
+    expect(event?.summary?.length).toBe(4000);
+    expect(event?.summary).toBe("a".repeat(4000));
+    expect(event?.summary).not.toContain("TAIL_MARKER");
+  });
   it("parses RSS 2.0 items into activity cards", () => {
     const events = parseFeedXml(
       `<?xml version="1.0"?>

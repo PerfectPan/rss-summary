@@ -57,6 +57,8 @@ function cleanBoilerplate(value: string): string | undefined {
   return withoutFooter || undefined;
 }
 
+const MAX_SUMMARY_LENGTH = 4000;
+
 function cleanSummary(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
@@ -72,7 +74,10 @@ function cleanSummary(value: string | undefined): string | undefined {
     .replace(/[\\*_`]/gu, "")
     .replace(/\s+/gu, " ")
     .trim();
-  return cleanBoilerplate(he.decode(stripped));
+  // Match web-page/dto.ts summary cap so full-article <content:encoded> feeds
+  // (e.g. METR's 700KB reports) cannot overflow downstream editorial inputs.
+  const cleaned = cleanBoilerplate(he.decode(stripped));
+  return cleaned ? Array.from(cleaned).slice(0, MAX_SUMMARY_LENGTH).join("").trim() || undefined : undefined;
 }
 
 // First-party feeds sometimes emit date-only timestamps at exact UTC midnight (e.g.
