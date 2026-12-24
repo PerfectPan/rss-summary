@@ -33,7 +33,10 @@ export function collectXAccountPosts(
       new GrokXClient({
         executable: env.NEWS_GROK_EXECUTABLE?.trim() || undefined,
         model: env.NEWS_GROK_MODEL?.trim() || undefined,
-        timeoutMs: boundedInteger(env.NEWS_GROK_TIMEOUT_MS, 120_000, 1_000, 180_000)
+        timeoutMs:
+          env.NEWS_GROK_TIMEOUT_MS === undefined
+            ? undefined
+            : boundedInteger(env.NEWS_GROK_TIMEOUT_MS, 120_000, 1_000, 180_000)
       }),
     openBudget: (options) => createBudgetedNewsSearch({ ...options, normalize: normalizeProvider })
   });

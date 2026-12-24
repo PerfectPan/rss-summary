@@ -99,6 +99,7 @@ export type DailyAiDiagnosticSnapshot = {
         grok?: unknown;
         searchUsage?: unknown;
       }>;
+      xSession?: unknown;
       industry?: RunAudit;
     };
     deliveryReceipt: DailyAiDeliveryReceipt;

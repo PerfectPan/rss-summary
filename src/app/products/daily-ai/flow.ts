@@ -9,7 +9,7 @@ import {
   type DailyAiDigest,
   type DailyAiEvidence
 } from "../../../editorial/index.js";
-import { calendarDayAtOffset, parseOffsetMilliseconds } from "../../../kernel/index.js";
+import { calendarDayAtOffset, omitUndefined, parseOffsetMilliseconds } from "../../../kernel/index.js";
 import { loadEnvConfig } from "../../config/env.js";
 import { isDailyAiPaperSource } from "../../../integrations/rss/index.js";
 
@@ -20,6 +20,7 @@ export type DailyAiDigestResult = DailyAiDigest & {
   warnings: string[];
   sourceAudit: {
     xAccounts: XAccountPosts["audit"];
+    xSession?: XAccountPosts["session"];
     industry?: NonNullable<IndustryBriefDocument["audit"]>;
   };
   deliveryReceipt: DailyAiDeliveryReceipt;
@@ -135,10 +136,11 @@ export async function generateDailyAiDigest(
     generatedAt: (dependencies.now ?? (() => new Date()))().toISOString(),
     warnings:
       failedOfficial.length > 0 ? [`部分官方来源暂不可用：${failedOfficial.map(({ name }) => name).join("、")}`] : [],
-    sourceAudit: {
+    sourceAudit: omitUndefined({
       xAccounts: xAccounts.audit,
-      ...(official.audit ? { industry: official.audit } : {})
-    },
+      xSession: xAccounts.session,
+      industry: official.audit
+    }),
     deliveryReceipt: createDailyAiDeliveryReceipt(
       input.occurrence,
       digest.items.flatMap(({ refs }) => refs)

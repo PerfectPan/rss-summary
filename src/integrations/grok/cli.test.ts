@@ -174,6 +174,87 @@ describe("shared X transport", () => {
       new GrokXClient({ executable: "/nonexistent" }).search({ ...input, ...change })
     ).rejects.not.toMatchObject({ code: "grok_cli_failed" });
   });
+
+  it("collects multiple accounts sequentially in one CLI session with scaled call and turn caps", async () => {
+    const secondId = (BigInt(postId) + 1n).toString();
+    const events: Record<string, unknown>[] = [
+      { type: "tool_call", toolCallId: "s1", rawInput: { variant: "XSearch", backend: true } },
+      { type: "tool_call_update", toolCallId: "s1", status: "completed", rawOutput: { name: "x_keyword_search" } },
+      { type: "tool_call", toolCallId: "s2", rawInput: { variant: "XSearch", backend: true } },
+      { type: "tool_call_update", toolCallId: "s2", status: "completed", rawOutput: { name: "x_keyword_search" } },
+      { type: "tool_call", toolCallId: "s3", rawInput: { variant: "XSearch", backend: true } },
+      { type: "tool_call_update", toolCallId: "s3", status: "completed", rawOutput: { name: "x_thread_fetch" } },
+      {
+        type: "text",
+        data: JSON.stringify({
+          accounts: [
+            { handle: "OpenAI", status: "ok", posts: [post] },
+            {
+              handle: "ClaudeDevs",
+              status: "ok",
+              posts: [
+                {
+                  url: `https://x.com/ClaudeDevs/status/${secondId}`,
+                  author: "@ClaudeDevs",
+                  title: "Claude 更新",
+                  summary: "Claude 新功能。",
+                  publishedAt
+                }
+              ]
+            }
+          ]
+        })
+      },
+      {
+        type: "end",
+        stopReason: "end_turn",
+        usage: { total_tokens: 400, input_tokens: 150, cache_read_input_tokens: 200, output_tokens: 50 },
+        total_cost_usd: 0.008
+      }
+    ];
+    const { executable, capture } = await fixture(events);
+    const batch = await new GrokXClient({ executable }).searchAccounts({
+      handles: ["OpenAI", "ClaudeDevs"],
+      instruction: "Collect each account.",
+      count: 10,
+      since: input.since,
+      until: input.until
+    });
+    const invocation = JSON.parse(await readFile(capture, "utf8"));
+    const turnsIndex = invocation.args.indexOf("--max-turns");
+    expect(invocation.args[turnsIndex + 1]).toBe("6");
+    expect(invocation.args[1]).toContain("@openai, @claudedevs");
+    expect(invocation.args[1]).toContain("NEVER combine multiple accounts with OR");
+    expect(batch.session).toMatchObject({ nativeCallCount: 3, costUsd: 0.008, elapsedMs: expect.any(Number) });
+    expect(batch.accounts.map(({ handle, status }) => [handle, status])).toEqual([
+      ["openai", "ok"],
+      ["claudedevs", "ok"]
+    ]);
+  });
+
+  it("aborts multi-account session when native calls exceed handles.length * 2", async () => {
+    const events = [1, 2, 3, 4, 5].map((id) => ({
+      type: "tool_call",
+      toolCallId: String(id),
+      rawInput: { variant: "XSearch", backend: true }
+    }));
+    const { executable } = await fixture(
+      "",
+      `process.stdout.write(${JSON.stringify(events.map((event) => JSON.stringify(event)).join("\n") + "\n")}); setInterval(() => {}, 1000);`
+    );
+    await expect(
+      new GrokXClient({ executable, timeoutMs: 30_000 }).searchAccounts({
+        handles: ["OpenAI", "ClaudeDevs"],
+        instruction: "Collect each account.",
+        count: 10,
+        since: input.since,
+        until: input.until
+      })
+    ).rejects.toMatchObject({
+      code: "grok_call_limit",
+      grok: { nativeCallCount: 5 }
+    });
+  });
 });
 
 const topicDirectories: string[] = [];

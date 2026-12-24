@@ -12,6 +12,7 @@ import {
   type CacheRequest,
   type HashText,
   type PresentCache,
+  type Reservation,
   type SearchBudget
 } from "../../domain/budget/index.js";
 import { NewsSearchError, type SearchInput, type SearchPage, type SearchUsage } from "../../domain/search/index.js";
@@ -21,6 +22,8 @@ type BudgetedSearchPage = SearchPage & { searchUsage: SearchUsage };
 export type BudgetedSearch = {
   (input: SearchInput): Effect.Effect<BudgetedSearchPage, unknown>;
   cachedSearch: (input: SearchInput) => Effect.Effect<BudgetedSearchPage | undefined, NewsSearchError>;
+  reserve: (input: SearchInput) => Effect.Effect<Reservation, NewsSearchError>;
+  remember: (input: SearchInput, page: SearchPage, fetchedAt: string) => Effect.Effect<void, NewsSearchError>;
 };
 
 /** File and hash details stay outside this service. The driver closes over them. */
@@ -76,6 +79,33 @@ export function withBudget(search: (input: SearchInput) => Promise<SearchPage>, 
     );
   }
 
+  function rememberPage(request: CacheRequest, page: SearchPage, fetchedAt: string) {
+    return Effect.gen(function* () {
+      if (!driver.isCacheable(page)) {
+        return;
+      }
+      const rawPage = yield* Effect.try({
+        try: () => driver.decodePage(page),
+        catch: (cause) =>
+          cause instanceof NewsSearchError
+            ? cause
+            : new NewsSearchError("local_budget_state", cause instanceof Error ? cause.message : String(cause))
+      });
+      yield* driver.withLock(
+        Effect.gen(function* () {
+          const budget = yield* driver.load();
+          const remembered = budget.remember(request, rawPage, fetchedAt, driver.hash, driver.isCacheable);
+          if (isErr(remembered)) {
+            return yield* Effect.fail(remembered.error);
+          }
+          if (remembered.value.events.some((event) => event._tag === "CacheStored")) {
+            yield* driver.save(remembered.value.state.persisted);
+          }
+        })
+      );
+    });
+  }
+
   function execute(input: SearchInput, request: CacheRequest) {
     return Effect.gen(function* () {
       const reservation = yield* inspect(request, true);
@@ -87,24 +117,7 @@ export function withBudget(search: (input: SearchInput) => Promise<SearchPage>, 
         catch: (cause) => cause
       });
       const fetchedAt = driver.now().toISOString();
-      if (driver.isCacheable(page)) {
-        const rawPage = yield* Effect.try({
-          try: () => driver.decodePage(page),
-          catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
-        });
-        yield* driver.withLock(
-          Effect.gen(function* () {
-            const budget = yield* driver.load();
-            const remembered = budget.remember(request, rawPage, fetchedAt, driver.hash, driver.isCacheable);
-            if (isErr(remembered)) {
-              return yield* Effect.fail(remembered.error);
-            }
-            if (remembered.value.events.some((event) => event._tag === "CacheStored")) {
-              yield* driver.save(remembered.value.state.persisted);
-            }
-          })
-        );
-      }
+      yield* rememberPage(request, page, fetchedAt);
       return {
         ...page,
         searchUsage: {
@@ -141,6 +154,10 @@ export function withBudget(search: (input: SearchInput) => Promise<SearchPage>, 
     cachedSearch: (input: SearchInput): Effect.Effect<BudgetedSearchPage | undefined, NewsSearchError> => {
       const request = parseCacheRequest(input, provider);
       return Effect.map(inspect(request, false), (value) => value.cached as BudgetedSearchPage | undefined);
-    }
+    },
+    reserve: (input: SearchInput): Effect.Effect<Reservation, NewsSearchError> =>
+      inspect(parseCacheRequest(input, provider), true),
+    remember: (input: SearchInput, page: SearchPage, fetchedAt: string): Effect.Effect<void, NewsSearchError> =>
+      rememberPage(parseCacheRequest(input, provider), page, fetchedAt)
   });
 }

@@ -2,7 +2,7 @@ import { Context, Effect } from "effect";
 
 import type { BudgetLimits, BudgetState, SearchBudget } from "../domain/budget/index.js";
 import type { Acquired, PullRequestDetails, RepositoryMetadata } from "../domain/item/index.js";
-import type { NewsSearchError, SearchInput, SearchPage } from "../domain/search/index.js";
+import type { NativeSearchReceipt, NewsSearchError, SearchInput, SearchPage } from "../domain/search/index.js";
 import type { FeedSubscription, WebPageSubscription } from "../domain/source/index.js";
 
 export type PaginationOptions = {
@@ -77,6 +77,27 @@ export type GrokProcessRequest = {
   executable?: string;
   model?: string;
   timeoutMs?: number;
+};
+
+/** Sequential multi-account native X collection in one CLI session. */
+export type GrokAccountsRequest = {
+  handles: readonly string[];
+  instruction: string;
+  count: number;
+  since: string;
+  until: string;
+  executable?: string;
+  model?: string;
+  timeoutMs?: number;
+};
+
+export type XAccountBatchOutcome =
+  | { readonly handle: string; readonly status: "ok"; readonly page: SearchPage }
+  | { readonly handle: string; readonly status: "failed"; readonly error: NewsSearchError };
+
+export type XAccountBatchResult = {
+  readonly accounts: readonly XAccountBatchOutcome[];
+  readonly session?: NativeSearchReceipt;
 };
 
 /** @internal */
