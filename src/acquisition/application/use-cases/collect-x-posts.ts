@@ -81,24 +81,23 @@ export type CollectXAccountOptions = {
   openBudget: OpenSearchBudget;
 };
 
-const accountSelectionGuidance = [
-  "Include original posts, quotes with the author's own commentary, self-threads, and substantive replies, including experiences, opinions, research and tutorials. Exclude only pure reposts; do not add -filter:replies to the search query and do not restrict to news or announcements.",
-  "Summarize only the author's own claims, preserve attribution, and distinguish a new post from the date of any older event it discusses."
-].join("\n");
+const accountSummaryGuidance =
+  "Summarize only the author's own claims, preserve attribution, and distinguish a new post from the date of any older event it discusses.";
 
 function singleAccountInstruction(handle: string): string {
   return [
     `Collect posts authored by @${handle}. Use from:${handle} with Latest ordering.`,
-    accountSelectionGuidance
+    "Include original posts, quotes with the author's own commentary, self-threads, and substantive replies, including experiences, opinions, research and tutorials. Exclude only pure reposts; do not add -filter:replies to the search query and do not restrict to news or announcements.",
+    accountSummaryGuidance
   ].join("\n");
 }
 
-function multiAccountInstruction(): string {
-  return [
-    "Collect posts authored by each listed account independently using one from:<handle> search per account with Latest ordering.",
-    accountSelectionGuidance
-  ].join("\n");
-}
+const multiAccountInstruction = [
+  "Collect posts authored by each listed account independently using one from:<handle> search per account with Latest ordering.",
+  "Include all in-window posts authored by each account: original posts, quotes, self-threads, and all replies (including short, casual, greeting, thank-you, or emoji-only replies, as well as experiences, opinions, research and tutorials). Exclude only pure reposts; do not add -filter:replies to the search query and do not restrict to news or announcements.",
+  "Keep the same per-account collection completeness as a single-account search: do not pre-filter, drop, or omit short, greeting, or emoji replies because multiple accounts are collected together; leave low-information filtering to the downstream editorial stage.",
+  accountSummaryGuidance
+].join("\n");
 
 function acceptAccountPage(
   handle: string,
@@ -344,7 +343,7 @@ function collectReservedHandles(
               since: ctx.since,
               until: ctx.until,
               count: ctx.count,
-              instruction: multiAccountInstruction()
+              instruction: multiAccountInstruction
             }),
           catch: (reason) => reason
         })

@@ -182,6 +182,13 @@ describe("X account subscriptions", () => {
       collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "OpenAIDevs", "mitchellh"] }, { env, now, client })
     );
     expect(searchAccounts).toHaveBeenCalledTimes(1);
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).toContain(
+      "do not pre-filter, drop, or omit short, greeting, or emoji replies"
+    );
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).toContain(
+      "leave low-information filtering to the downstream editorial stage"
+    );
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).not.toContain("substantive replies");
     expect(search).not.toHaveBeenCalled();
     expect(first.audit.map(({ handle, status }) => [handle, status])).toEqual([
       ["claudedevs", "ok"],

@@ -225,6 +225,7 @@ describe("shared X transport", () => {
     expect(invocation.args[turnsIndex + 1]).toBe("6");
     expect(invocation.args[1]).toContain("@openai, @claudedevs");
     expect(invocation.args[1]).toContain("NEVER combine multiple accounts with OR");
+    expect(invocation.args[1]).toContain("do not omit posts or drop short, greeting, or emoji replies");
     expect(batch.session).toMatchObject({ nativeCallCount: 3, costUsd: 0.008, elapsedMs: expect.any(Number) });
     expect(batch.accounts.map(({ handle, status }) => [handle, status])).toEqual([
       ["openai", "ok"],

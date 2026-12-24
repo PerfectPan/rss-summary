@@ -247,6 +247,7 @@ export class GrokXClient {
       'If searching one account fails, record that account with "status":"failed" and continue collecting all remaining accounts.',
       `Use since:${fromDate} until:${toDate} (until is exclusive) on every search.`,
       `For each account, return at most ${input.count} posts published between ${new Date(since).toISOString()} inclusive and ${new Date(until).toISOString()} exclusive.`,
+      "For each account, return every in-window non-repost post returned by its search (up to the per-account cap); do not omit posts or drop short, greeting, or emoji replies to shorten the combined multi-account JSON.",
       "Do not invent posts, links, dates or missing details.",
       'After finishing every account, output ONLY JSON: {"accounts":[{"handle":"handle","status":"ok","posts":[{"url":"https://x.com/handle/status/id","author":"handle","title":"中文标题","summary":"简短中文摘要；仅包含帖子支持的事实","publishedAt":"ISO 8601 with timezone"}]}]}. Include every listed account once in order; use "status":"ok","posts":[] when an account has no matching posts, or "status":"failed","error":"short reason","posts":[] when searching that account failed.'
     ].join("\n");
