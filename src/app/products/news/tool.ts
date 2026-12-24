@@ -3,7 +3,7 @@ import type { RivusToolDescriptor } from "@rivus/agent";
 import { generateRivusNewsBrief, type RivusNewsBriefOutput, type RivusNewsBriefResult } from "./flow.js";
 import { newsView } from "../../render/layouts/news.js";
 import { renderViewMarkdown } from "../../render/markdown.js";
-import { createRivusNewsExecutor } from "../../rivus/phases.js";
+import { createRivusNewsExecutor } from "../../rivus/news-phase.js";
 import { runPluginEffect } from "../../runtime.js";
 
 export const RSS_SUMMARY_NEWS_TOOL_ID = "rss-summary/generate-news-brief";

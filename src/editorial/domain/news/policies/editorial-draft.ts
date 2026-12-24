@@ -75,6 +75,45 @@ function codePointLength(value: string): number {
   return Array.from(value).length;
 }
 
+function validateTextField(
+  text: string,
+  options: {
+    field: "headline" | "summary";
+    maxLength: number;
+    lengthReason: "invalid-headline" | "invalid-summary";
+    boilerplatePattern: RegExp;
+    boilerplateMessage: string;
+    minHan: number;
+    minRatio: number;
+  }
+): Pick<NewsEditorialIssue, "reason" | "message"> | undefined {
+  const length = codePointLength(text);
+  if (length < 1 || length > options.maxLength) {
+    return {
+      reason: options.lengthReason,
+      message: length < 1 ? `${options.field} is required` : `${options.field} exceeds ${options.maxLength} characters`
+    };
+  }
+  if (options.boilerplatePattern.test(text)) {
+    return {
+      reason: "clickbait-or-boilerplate",
+      message: options.boilerplateMessage
+    };
+  }
+  return checkChineseScript(text, options.field, options.minHan, options.minRatio);
+}
+
+function validateSourceName(sourceName: string): Pick<NewsEditorialIssue, "reason" | "message"> | undefined {
+  const sourceLength = codePointLength(sourceName);
+  if (sourceLength < 1 || sourceLength > maxSourceNameLength || invalidSourceTokenPattern.test(sourceName)) {
+    return {
+      reason: "invalid-source-name",
+      message: "sourceName must be a concise Chinese name without URLs, domains, or breadcrumb tokens"
+    };
+  }
+  return checkChineseScript(sourceName, "sourceName", 1, 0);
+}
+
 function validateNewsItem(
   entry: unknown,
   index: number,
@@ -101,72 +140,28 @@ function validateNewsItem(
     return { issue: { index, refs, reason: "unknown-reference", message: "unknown or empty reference" } };
   }
 
-  const headlineLength = codePointLength(headline);
-  if (headlineLength < 1 || headlineLength > maxHeadlineLength) {
-    return {
-      issue: {
-        index,
-        refs,
-        reason: "invalid-headline",
-        message: headlineLength < 1 ? "headline is required" : `headline exceeds ${maxHeadlineLength} characters`
-      }
-    };
-  }
-  if (headlineBoilerplatePattern.test(headline)) {
-    return {
-      issue: {
-        index,
-        refs,
-        reason: "clickbait-or-boilerplate",
-        message: "headline contains clickbait punctuation or listing boilerplate"
-      }
-    };
-  }
-  const headlineScriptIssue = checkChineseScript(headline, "headline", 4, 0.45);
-  if (headlineScriptIssue) {
-    return { issue: { index, refs, ...headlineScriptIssue } };
-  }
-
-  const summaryLength = codePointLength(summary);
-  if (summaryLength < 1 || summaryLength > maxSummaryLength) {
-    return {
-      issue: {
-        index,
-        refs,
-        reason: "invalid-summary",
-        message: summaryLength < 1 ? "summary is required" : `summary exceeds ${maxSummaryLength} characters`
-      }
-    };
-  }
-  if (summaryBoilerplatePattern.test(summary)) {
-    return {
-      issue: {
-        index,
-        refs,
-        reason: "clickbait-or-boilerplate",
-        message: "summary contains scraped markdown or page boilerplate"
-      }
-    };
-  }
-  const summaryScriptIssue = checkChineseScript(summary, "summary", 8, 0.5);
-  if (summaryScriptIssue) {
-    return { issue: { index, refs, ...summaryScriptIssue } };
-  }
-
-  const sourceLength = codePointLength(sourceName);
-  if (sourceLength < 1 || sourceLength > maxSourceNameLength || invalidSourceTokenPattern.test(sourceName)) {
-    return {
-      issue: {
-        index,
-        refs,
-        reason: "invalid-source-name",
-        message: "sourceName must be a concise Chinese name without URLs, domains, or breadcrumb tokens"
-      }
-    };
-  }
-  const sourceScriptIssue = checkChineseScript(sourceName, "sourceName", 1, 0);
-  if (sourceScriptIssue) {
-    return { issue: { index, refs, ...sourceScriptIssue } };
+  const fieldIssue =
+    validateTextField(headline, {
+      field: "headline",
+      maxLength: maxHeadlineLength,
+      lengthReason: "invalid-headline",
+      boilerplatePattern: headlineBoilerplatePattern,
+      boilerplateMessage: "headline contains clickbait punctuation or listing boilerplate",
+      minHan: 4,
+      minRatio: 0.45
+    }) ??
+    validateTextField(summary, {
+      field: "summary",
+      maxLength: maxSummaryLength,
+      lengthReason: "invalid-summary",
+      boilerplatePattern: summaryBoilerplatePattern,
+      boilerplateMessage: "summary contains scraped markdown or page boilerplate",
+      minHan: 8,
+      minRatio: 0.5
+    }) ??
+    validateSourceName(sourceName);
+  if (fieldIssue) {
+    return { issue: { index, refs, ...fieldIssue } };
   }
 
   return { item: { topicId, headline, summary, sourceName, refs } };

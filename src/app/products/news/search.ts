@@ -39,6 +39,14 @@ type SearchRetryOptions = {
   sleep: (milliseconds: number) => Promise<void>;
 };
 
+function resolveDeepSeekName(raw: string | undefined, envName: string): "deepseek" | undefined {
+  const trimmed = raw?.trim() || undefined;
+  if (trimmed && trimmed !== "deepseek") {
+    throw new Error(`${envName} must be deepseek.`);
+  }
+  return trimmed === "deepseek" ? "deepseek" : undefined;
+}
+
 /** Validate search-mode and per-run budget environment settings for news briefs. */
 export function resolveNewsSearchConfig(
   env: NodeJS.ProcessEnv,
@@ -48,16 +56,8 @@ export function resolveNewsSearchConfig(
   if (mode !== "doubao" && mode !== "hybrid" && mode !== "combined" && mode !== "grok") {
     throw new Error("NEWS_SEARCH_MODE must be doubao, hybrid, combined or grok.");
   }
-  const rawFallback = env.NEWS_SEARCH_FALLBACK?.trim() || undefined;
-  if (rawFallback && rawFallback !== "deepseek") {
-    throw new Error("NEWS_SEARCH_FALLBACK must be deepseek.");
-  }
-  const fallbackName: "deepseek" | undefined = rawFallback === "deepseek" ? "deepseek" : undefined;
-  const rawSupplement = env.NEWS_SEARCH_SUPPLEMENT?.trim() || undefined;
-  if (rawSupplement && rawSupplement !== "deepseek") {
-    throw new Error("NEWS_SEARCH_SUPPLEMENT must be deepseek.");
-  }
-  const configuredSupplement: "deepseek" | undefined = rawSupplement === "deepseek" ? "deepseek" : undefined;
+  const fallbackName = resolveDeepSeekName(env.NEWS_SEARCH_FALLBACK, "NEWS_SEARCH_FALLBACK");
+  const configuredSupplement = resolveDeepSeekName(env.NEWS_SEARCH_SUPPLEMENT, "NEWS_SEARCH_SUPPLEMENT");
   // The supplement merge already tolerates a primary failure; a separate
   // fallback would spend a second DeepSeek request on the same query.
   if (configuredSupplement && fallbackName) {

@@ -161,6 +161,63 @@ export function findBareDate($: CheerioAPI, container: ReturnType<CheerioAPI>): 
   });
   return publishedAt;
 }
+function isMatchingListingUrl(
+  url: string | undefined,
+  source: WebPageSubscription,
+  headlines?: ReadonlyMap<string, WebPageHeadline>
+): url is string {
+  return Boolean(url && isSameHost(url, source.url) && (matchesPath(url, source.pathPrefixes) || headlines?.has(url)));
+}
+
+function extractAnchorTitle(
+  element: ReturnType<CheerioAPI>,
+  headline: WebPageHeadline | undefined
+): [string | undefined, number] {
+  const titleElement = element
+    .find("h1, h2, h3, h4, h5, h6, [role='heading'], [class*='title'], [class*='headline']")
+    .first();
+  const ariaTitle = cleanTitle(element.attr("aria-label"));
+  if (ariaTitle) {
+    return [ariaTitle, 3];
+  }
+  const structuredTitle =
+    headline?.title ?? cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
+  if (structuredTitle) {
+    return [structuredTitle, 2];
+  }
+  const textTitle = cleanTitle(element.clone().find("time").remove().end().text());
+  return textTitle ? [textTitle, 1] : [undefined, 0];
+}
+
+function extractAnchorSummary(
+  $: CheerioAPI,
+  element: ReturnType<CheerioAPI>,
+  source: WebPageSubscription,
+  title: string | undefined,
+  headlines?: ReadonlyMap<string, WebPageHeadline>
+): string | undefined {
+  const article = element.closest("article");
+  // A changelog's date/title links and body can be siblings. Only borrow a body
+  // when that article identifies one entry, so neighboring updates cannot leak in.
+  const articleUrls = new Set(
+    article
+      .find("a[href]")
+      .toArray()
+      .map((link) => canonicalUrl($(link).attr("href"), source.url))
+      .filter((link) => isMatchingListingUrl(link, source, headlines))
+  );
+  const paragraphs = articleUrls.size === 1 ? article.find("p") : element.find("p");
+  return cleanText(
+    paragraphs
+      .toArray()
+      .filter((paragraph) => $(paragraph).find("time").length === 0)
+      .map((paragraph) => cleanText($(paragraph).text()))
+      .filter((text): text is string => Boolean(text) && text !== title)
+      .filter(isDescription)
+      .join(" ")
+  )?.slice(0, 4000);
+}
+
 /**
  * Extracts dated entries from a listing page. URLs present in `headlines` bypass
  * `source.pathPrefixes`, so callers supplying `headlines` must pre-filter its keys
@@ -176,7 +233,7 @@ export function extractGenericWebPageEntries(
   $("a[href]").each((_, anchor) => {
     const element = $(anchor);
     const url = canonicalUrl(element.attr("href"), source.url);
-    if (!url || !isSameHost(url, source.url) || !(matchesPath(url, source.pathPrefixes) || headlines?.has(url))) {
+    if (!isMatchingListingUrl(url, source, headlines)) {
       return;
     }
 
@@ -187,43 +244,8 @@ export function extractGenericWebPageEntries(
       normalizedDate(time.attr("datetime") ?? cleanText(time.text())) ??
       headline?.publishedAt ??
       findBareDate($, element);
-    const titleElement = element
-      .find("h1, h2, h3, h4, h5, h6, [role='heading'], [class*='title'], [class*='headline']")
-      .first();
-    const ariaTitle = cleanTitle(element.attr("aria-label"));
-    const structuredTitle =
-      headline?.title ?? cleanTitle(titleElement.text()) ?? cleanTitle(element.find("article p").first().text());
-    const textTitle = cleanTitle(element.clone().find("time").remove().end().text());
-    const [title, titleScore] = ariaTitle
-      ? [ariaTitle, 3]
-      : structuredTitle
-        ? [structuredTitle, 2]
-        : textTitle
-          ? [textTitle, 1]
-          : [undefined, 0];
-    const article = element.closest("article");
-    // A changelog's date/title links and body can be siblings. Only borrow a body
-    // when that article identifies one entry, so neighboring updates cannot leak in.
-    const articleUrls = new Set(
-      article
-        .find("a[href]")
-        .toArray()
-        .map((link) => canonicalUrl($(link).attr("href"), source.url))
-        .filter(
-          (link) =>
-            link && isSameHost(link, source.url) && (matchesPath(link, source.pathPrefixes) || headlines?.has(link))
-        )
-    );
-    const paragraphs = articleUrls.size === 1 ? article.find("p") : element.find("p");
-    const summary = cleanText(
-      paragraphs
-        .toArray()
-        .filter((paragraph) => $(paragraph).find("time").length === 0)
-        .map((paragraph) => cleanText($(paragraph).text()))
-        .filter((text): text is string => Boolean(text) && text !== title)
-        .filter(isDescription)
-        .join(" ")
-    )?.slice(0, 4000);
+    const [title, titleScore] = extractAnchorTitle(element, headline);
+    const summary = extractAnchorSummary($, element, source, title, headlines);
 
     entries.set(url, {
       title: titleScore > current.titleScore ? title : current.title,
