@@ -29,6 +29,7 @@ import {
 } from "../integrations/video/index.js";
 import type { ReadRequest, ReadResult } from "../reading/index.js";
 import type { DeliveryOptions } from "../delivery/index.js";
+import { omitUndefined } from "../kernel/index.js";
 import { loadEnvConfig, type AppConfig } from "./config/env.js";
 
 export type ReadingLiveOptions = {
@@ -178,18 +179,18 @@ export function AppLive(options: AppLiveOptions = {}): Layer.Layer<AppServices> 
  */
 export function appLiveOptions(config: AppConfig): AppLiveOptions {
   return {
-    acquisition: {
-      ...(config.token === undefined ? {} : { token: config.token }),
-      githubHome: {
+    acquisition: omitUndefined({
+      token: config.token,
+      githubHome: omitUndefined({
         storageState: config.githubHomeStorageState,
         fetchMode: config.githubHomeFetch,
-        ...(config.githubHomeBrowserChannel === undefined ? {} : { browserChannel: config.githubHomeBrowserChannel })
-      }
-    },
-    delivery: {
-      ...(config.webhookUrl === undefined ? {} : { webhookUrl: config.webhookUrl }),
+        browserChannel: config.githubHomeBrowserChannel
+      })
+    }),
+    delivery: omitUndefined({
+      webhookUrl: config.webhookUrl,
       env: config.raw
-    },
+    }),
     reading: {
       apiKey: config.glmCodingApiKey,
       browserChannel: config.articleResearch.browserChannel,
@@ -203,11 +204,11 @@ function rawOptions(env: NodeJS.ProcessEnv): AppLiveOptions {
   return {
     acquisition: {
       token: env.GH_FEED_TOKEN ?? env.GITHUB_TOKEN,
-      githubHome: {
+      githubHome: omitUndefined({
         storageState: env.GITHUB_HOME_STORAGE_STATE ?? ".state/github-home-storage.json",
-        fetchMode: env.GITHUB_HOME_FETCH === "browser" ? "browser" : "conduit",
-        ...(env.GITHUB_HOME_BROWSER_CHANNEL === undefined ? {} : { browserChannel: env.GITHUB_HOME_BROWSER_CHANNEL })
-      }
+        fetchMode: env.GITHUB_HOME_FETCH === "browser" ? ("browser" as const) : ("conduit" as const),
+        browserChannel: env.GITHUB_HOME_BROWSER_CHANNEL
+      })
     },
     delivery: { env },
     reading: {

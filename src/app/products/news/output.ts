@@ -1,4 +1,5 @@
 import { isSearchFailure, type SearchSettlement } from "../../../acquisition/index.js";
+import { omitUndefined } from "../../../kernel/index.js";
 import {
   buildNewsAudit as buildNewsAuditDraft,
   summarizeNewsSources as summarizeNewsSourcesDraft,
@@ -54,7 +55,7 @@ const modelSearchCaution = "含 X 平台资讯（经 Grok 搜索整理，未独�
 function publishQueryAudit(query: NewsQueryAuditDraft): NewsQueryAudit {
   const { receipt, ...rest } = query;
   if (query.status !== "ok") {
-    return {
+    return omitUndefined({
       queryId: query.queryId,
       query: query.query,
       intent: query.intent,
@@ -64,10 +65,10 @@ function publishQueryAudit(query: NewsQueryAuditDraft): NewsQueryAudit {
       fetched: query.fetched,
       accepted: query.accepted,
       rejected: query.rejected,
-      ...(query.errorCode !== undefined ? { errorCode: query.errorCode } : {}),
-      ...(receipt ? { grok: receipt } : {}),
-      ...(query.error !== undefined ? { error: query.error } : {})
-    };
+      errorCode: query.errorCode,
+      grok: receipt,
+      error: query.error
+    });
   }
   return {
     queryId: rest.queryId,

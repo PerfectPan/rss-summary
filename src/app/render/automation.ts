@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../kernel/index.js";
 import { decodeViewFromMarkdown } from "./view-decode.js";
 import type { ViewDocument, ViewItem } from "./view.js";
 
@@ -210,14 +211,14 @@ export function renderAutomationPresentation(
   });
   const lastItem = items.flat().at(-1);
   const footnote = replayTrailing(view.trailing, meta, lastItem, kind);
-  return {
-    ...(footnote === undefined ? {} : { footnote }),
+  return omitUndefined({
+    footnote,
     kind,
     meta,
-    schemaVersion: 1,
+    schemaVersion: 1 as const,
     sections: sections.filter((section) => section.items.length > 0),
     title: bounded(view.title, 120)
-  };
+  });
 }
 
 /**

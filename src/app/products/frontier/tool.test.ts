@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { IndustryBriefDocument } from "../shared/industry.js";
 import type { AppConfig } from "../../config/env.js";
 import { generateRivusIndustryBrief } from "./tool.js";
+import { requestUrl } from "../../../../tests/support/request-url.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -157,7 +158,7 @@ describe("frontier Tool dry-run safety", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
-        const url = typeof input === "string" ? input : input.toString();
+        const url = requestUrl(input);
         fetchedUrls.push(url);
         return new Response(atom, {
           status: 200,

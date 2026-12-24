@@ -8,7 +8,7 @@ export function canonicalizeUrl(value: string): string | undefined {
     const url = new URL(value);
     url.hash = "";
     // Snapshot keys before deleting: mutating searchParams during iteration skips entries.
-    for (const key of [...url.searchParams.keys()]) {
+    for (const key of Array.from(url.searchParams.keys())) {
       if (/^utm_/iu.test(key) || ["from", "source", "ref", "spm"].includes(key.toLowerCase())) {
         url.searchParams.delete(key);
       }

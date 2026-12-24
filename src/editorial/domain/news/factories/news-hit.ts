@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../../../kernel/index.js";
 import type { NewsCredibility, NewsSearchHit, NewsSourcePolicy } from "../value-objects/news.js";
 
 export function projectNewsHit(
@@ -26,17 +27,17 @@ export function projectNewsHit(
   },
   credibility: NewsCredibility
 ): NewsSearchHit {
-  return {
+  return omitUndefined({
     id: result.id,
     title: result.title,
-    ...(result.siteName !== undefined ? { siteName: result.siteName } : {}),
+    siteName: result.siteName,
     url: result.url,
-    ...(result.snippet !== undefined ? { snippet: result.snippet } : {}),
-    ...(result.summary !== undefined ? { summary: result.summary } : {}),
-    ...(result.publishTime !== undefined ? { publishTime: result.publishTime } : {}),
-    ...(result.publishDay !== undefined ? { publishDay: result.publishDay } : {}),
-    ...(result.rankScore !== undefined ? { rankScore: result.rankScore } : {}),
-    ...(result.authInfoDescription !== undefined ? { authInfoDescription: result.authInfoDescription } : {}),
+    snippet: result.snippet,
+    summary: result.summary,
+    publishTime: result.publishTime,
+    publishDay: result.publishDay,
+    rankScore: result.rankScore,
+    authInfoDescription: result.authInfoDescription,
     credibility: {
       tier: credibility.tier,
       ...(credibility.method ? { method: credibility.method } : {})
@@ -51,5 +52,5 @@ export function projectNewsHit(
     eventAny: [...binding.eventAny],
     excludedAny: [...binding.excludedAny],
     rankPosition: result.rankPosition
-  };
+  });
 }

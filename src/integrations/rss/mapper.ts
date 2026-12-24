@@ -4,7 +4,7 @@ import type { Acquired, ActivityCardDto } from "../../acquisition/index.js";
 import type { FeedSubscription } from "../../acquisition/index.js";
 
 import { publicationAcquired } from "../shared/activity-card.js";
-import { asRecord } from "../shared/json-record.js";
+import { asRecord, chooseLongerText } from "../shared/json-record.js";
 import { text, xmlChildren, xmlFeed, type XmlRecord } from "./dto.js";
 
 function hostIsAcademic(value: string | undefined): boolean {
@@ -91,21 +91,11 @@ function atomLink(value: unknown): string | undefined {
   return text(alternate?.["@_href"]) ?? text(value);
 }
 
-function chooseRicherSummary(description: string | undefined, encoded: string | undefined): string | undefined {
-  if (!description) {
-    return encoded;
-  }
-  if (!encoded) {
-    return description;
-  }
-  return encoded.length > description.length ? encoded : description;
-}
-
 function normalizeRssItem(item: XmlRecord, feed: FeedSubscription, now: Date): ActivityCardDto {
   const title = text(item.title);
   const htmlUrl = text(item.link);
   const guid = text(item.guid) ?? htmlUrl ?? title ?? "untitled";
-  const summary = chooseRicherSummary(cleanSummary(text(item.description)), cleanSummary(text(item.encoded)));
+  const summary = chooseLongerText(cleanSummary(text(item.description)), cleanSummary(text(item.encoded)));
   const createdAt = normalizeDate(text(item.pubDate) ?? text(item.date), now);
 
   return {

@@ -11,24 +11,32 @@ export type RivusToolResult = {
   audit?: RunAudit;
 };
 
-function optionalString(value: unknown, name: string): string | undefined {
+function optionalField<T>(
+  value: unknown,
+  name: string,
+  predicate: (candidate: unknown) => candidate is T,
+  expected: string
+): T | undefined {
   if (value === undefined) {
     return undefined;
   }
-  if (typeof value !== "string" || value.length === 0) {
-    throw new Error(`${name} must be a non-empty string.`);
+  if (!predicate(value)) {
+    throw new Error(`${name} must be ${expected}.`);
   }
   return value;
 }
 
+function optionalString(value: unknown, name: string): string | undefined {
+  return optionalField(
+    value,
+    name,
+    (candidate): candidate is string => typeof candidate === "string" && candidate.length > 0,
+    "a non-empty string"
+  );
+}
+
 export function optionalBoolean(value: unknown, name: string): boolean | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== "boolean") {
-    throw new Error(`${name} must be a boolean.`);
-  }
-  return value;
+  return optionalField(value, name, (candidate): candidate is boolean => typeof candidate === "boolean", "a boolean");
 }
 
 /** The Tool input object guard: absent → `{}`, anything unobject-like is an error naming the tool. */

@@ -5,6 +5,7 @@ import { withBudget, type BudgetDriver } from "../../src/acquisition/application
 import { searchWithRetry } from "../../src/acquisition/application/services/with-retry.js";
 import { cacheablePage, presentCachedPage } from "../../src/acquisition/domain/budget/index.js";
 import { normalizeProvider } from "../../src/integrations/grok/identity.js";
+import { omitUndefined } from "../../src/kernel/index.js";
 import {
   SearchBudget,
   type BudgetLimits,
@@ -83,11 +84,11 @@ function memoryDriver(dailyLimit: number, cacheable: boolean): BudgetDriver {
     isCacheable: (page) => cacheable && cacheablePage(page),
     presentCache: presentCachedPage,
     decodePage: (page) =>
-      ({
+      omitUndefined({
         ...(page.provider === "doubao" || page.provider === "grok" ? { provider: page.provider } : {}),
-        ...(page.logId === undefined ? {} : { logId: page.logId }),
+        logId: page.logId,
         resultCount: page.resultCount,
-        ...(page.timeCostMs === undefined ? {} : { timeCostMs: page.timeCostMs }),
+        timeCostMs: page.timeCostMs,
         results: page.results.map((result) => ({ ...result }))
       }) as CachedPage,
     load: () => Effect.succeed(budget),

@@ -17,6 +17,11 @@ import { DoubaoSearchError } from "../../../integrations/doubao/index.js";
 import { GrokSearchClient } from "../../../integrations/grok/index.js";
 import { newsView } from "../../render/layouts/news.js";
 import { renderViewMarkdown } from "../../render/markdown.js";
+import { requestUrl } from "../../../../tests/support/request-url.js";
+
+function requestBodyText(init?: RequestInit): string {
+  return typeof init?.body === "string" ? init.body : "";
+}
 
 function withNewsMarkdown(result: RivusNewsBriefResult) {
   return {
@@ -1138,7 +1143,7 @@ describe("DeepSeek news fallback", () => {
     const counts = { doubao: 0, deepseek: 0 };
     const fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(
       async (input: RequestInfo | URL): Promise<Response> => {
-        const url = typeof input === "string" ? input : input.toString();
+        const url = requestUrl(input);
         if (url === doubaoUrl) {
           counts.doubao += 1;
           return respond(url);
@@ -1521,12 +1526,12 @@ describe("DeepSeek news supplement", () => {
     const bodies: string[] = [];
     const fetch = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === "string" ? input : input.toString();
+        const url = requestUrl(input);
         if (url === doubaoUrl) {
           return new Response(doubaoBody("https://example.com/shared", "Doubao"), { status: 200 });
         }
-        bodies.push(String(init?.body));
-        const query = JSON.parse(String(init?.body)).query as string;
+        bodies.push(requestBodyText(init));
+        const query = JSON.parse(requestBodyText(init)).query as string;
         if (query.startsWith("doubao-keyword")) {
           return new Response(deepSeekBody("https://example.com/shared?utm_source=feed", "DeepSeek A"), {
             status: 200
@@ -1588,7 +1593,7 @@ describe("DeepSeek news supplement", () => {
   it("keeps a failing supplement away from a successful primary", async () => {
     const directory = await mkdtemp(join(tmpdir(), "news-deepseek-supplement-budget-"));
     const fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input: RequestInfo | URL) => {
-      const url = typeof input === "string" ? input : input.toString();
+      const url = requestUrl(input);
       if (url === doubaoUrl) {
         return new Response(doubaoBody("https://example.com/primary", "Doubao"), { status: 200 });
       }
@@ -1640,11 +1645,11 @@ describe("DeepSeek news supplement", () => {
     const directory = await mkdtemp(join(tmpdir(), "news-deepseek-supplement-deferred-"));
     const fetch = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === "string" ? input : input.toString();
+        const url = requestUrl(input);
         if (url === doubaoUrl) {
           return new Response(doubaoBody("https://example.com/selected", "Doubao"), { status: 200 });
         }
-        const query = JSON.parse(String(init?.body)).query as string;
+        const query = JSON.parse(requestBodyText(init)).query as string;
         if (query.includes("selected-keyword")) {
           return new Response(deepSeekBody("https://example.com/selected-ds", "Selected"), {
             status: 200
@@ -1714,7 +1719,7 @@ describe("DeepSeek news supplement", () => {
   it("runs DeepSeek alone when the primary has a source outage", async () => {
     const directory = await mkdtemp(join(tmpdir(), "news-deepseek-supplement-outage-"));
     const fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input: RequestInfo | URL) => {
-      const url = typeof input === "string" ? input : input.toString();
+      const url = requestUrl(input);
       if (url === doubaoUrl) {
         return new Response("down", { status: 500 });
       }

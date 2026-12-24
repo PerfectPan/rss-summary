@@ -15,7 +15,7 @@ function stringValue(value: unknown): string | undefined {
     !Array.isArray(value) &&
     Object.prototype.toString.call(value) === "[object String]"
   ) {
-    return String(value);
+    return String.prototype.valueOf.call(value);
   }
   return undefined;
 }

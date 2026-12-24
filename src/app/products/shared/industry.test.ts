@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { parseCliArgs } from "../../config/argv.js";
 import { applyCliArgs, loadEnvConfig } from "../../config/env.js";
 import { AppLive, appLiveOptions } from "../../layers.js";
+import { requestUrl } from "../../../../tests/support/request-url.js";
 
 async function resolveConfig(env: NodeJS.ProcessEnv, argv: string[]) {
   const base = await Effect.runPromise(loadEnvConfig(env));
@@ -28,7 +29,7 @@ const industrySources = JSON.parse(
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL): Promise<Response> => {
-    const url = typeof input === "string" ? input : input.toString();
+    const url = requestUrl(input);
     const source = industrySources.find((entry) => entry.url === url);
     if (!source) {
       return new Response("not found", { status: 404 });

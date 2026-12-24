@@ -21,6 +21,36 @@ function parseRetryAfter(value: string | null): number | undefined {
   return Math.max(0, date - Date.now());
 }
 
+export type SearchClientOptions = {
+  apiKey: string;
+  baseUrl?: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+};
+
+export type ResolvedSearchClientConfig = {
+  apiKey: string;
+  baseUrl: string;
+  fetchImpl: typeof fetch;
+  timeoutMs: number;
+};
+
+/** Normalizes constructor options shared by HTTP search clients. */
+export function resolveSearchClientConfig(
+  options: SearchClientOptions,
+  defaults: { apiKeyEnv: string; baseUrl: string; timeoutMs?: number }
+): ResolvedSearchClientConfig {
+  if (options.apiKey.trim() === "") {
+    throw new Error(`${defaults.apiKeyEnv} is required.`);
+  }
+  return {
+    apiKey: options.apiKey,
+    baseUrl: options.baseUrl ?? defaults.baseUrl,
+    fetchImpl: options.fetch ?? fetch,
+    timeoutMs: options.timeoutMs ?? defaults.timeoutMs ?? 15_000
+  };
+}
+
 /** How a search client constructs its error: the provider's `NewsSearchError` subclass. */
 export type SearchErrorFactory = (
   code: string,

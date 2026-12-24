@@ -5,7 +5,7 @@ import { readGlmPage } from "./reader.js";
 function pageWith(payload: unknown, { sse = true, isError = false } = {}) {
   const fetchMock = vi.fn<(_url: unknown, init?: RequestInit) => Promise<Response>>(
     async (_url: unknown, init?: RequestInit) => {
-      const request = JSON.parse(String(init?.body));
+      const request = JSON.parse(typeof init?.body === "string" ? init.body : "");
       if (request.method === "notifications/initialized") {
         return new Response(null, { status: 202 });
       }

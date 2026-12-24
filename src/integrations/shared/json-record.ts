@@ -65,3 +65,14 @@ export function text(value: unknown): string | undefined {
   }
   return undefined;
 }
+
+/** Keeps the longer of two optional non-empty strings, preferring `first` on a tie. */
+export function chooseLongerText(first: string | undefined, second: string | undefined): string | undefined {
+  if (!first) {
+    return second;
+  }
+  if (!second) {
+    return first;
+  }
+  return second.length > first.length ? second : first;
+}

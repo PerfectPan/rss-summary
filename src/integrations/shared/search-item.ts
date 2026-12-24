@@ -1,4 +1,5 @@
 import type { CredibilityTier, Item, SearchResult } from "../../acquisition/index.js";
+import { omitUndefined } from "../../kernel/index.js";
 
 /** The excerpt a publication result carries: its summary, or its snippet when the summary is missing. */
 function searchResultExcerpt(result: SearchResult): string | undefined {
@@ -34,10 +35,10 @@ export function itemFromSearchResult(
     provenance: options.provenance,
     credibility: options.credibility,
     signals: [],
-    rank: {
+    rank: omitUndefined({
       position: result.rankPosition,
-      ...(options.rankScore !== undefined ? { score: options.rankScore } : {})
-    },
+      score: options.rankScore
+    }),
     display: {
       ...(result.siteName ? { label: result.siteName } : {}),
       reference: result.url,

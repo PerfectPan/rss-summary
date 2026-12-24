@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
+import { requestUrl } from "../../../tests/support/request-url.js";
 import { readFeedEvents } from "./client.js";
 
 const feed = {
@@ -14,7 +15,7 @@ describe("RSS feed adapter", () => {
     const events = await Effect.runPromise(
       readFeedEvents(feed, {
         fetch: async (url) => {
-          expect(String(url)).toBe("https://example.com/feed.xml");
+          expect(requestUrl(url)).toBe("https://example.com/feed.xml");
           return new Response(
             `<rss><channel><item><title>Useful MCP note</title><link>https://example.com/mcp</link></item></channel></rss>`,
             { status: 200 }

@@ -10,6 +10,11 @@ export type Writable = {
   write(chunk: string): unknown;
 };
 
+/** Write standard CLI usage text from indented command lines. */
+export function writeUsage(stdout: Writable, lines: readonly string[]): void {
+  stdout.write(`Usage:\n${lines.map((line) => `  ${line}`).join("\n")}\n`);
+}
+
 /** The product CLI skeleton: load the env config, apply the parsed argv, and run the product's flow with it. */
 export async function runProductCommand(
   argv: string[],

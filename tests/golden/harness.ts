@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, vi } from "vite-plus/test";
 
 import { runCliCommand } from "../../src/app/cli/main.js";
 import { createRssSummaryPlugin } from "../../src/app/rivus/plugin.js";
+import { omitUndefined } from "../../src/kernel/index.js";
 import { FROZEN_NOW, INDUSTRY_SOURCES, NEWS_TOPICS, PERSONAL_FEEDS } from "./fixtures.js";
 import { resetUuid } from "./uuid-sequence.js";
 
@@ -317,13 +318,13 @@ export function errorRecord(error: unknown): Record<string, unknown> {
     return { message: String(error) };
   }
   const extra = error as Error & { code?: unknown; issues?: unknown; result?: unknown };
-  return {
+  return omitUndefined({
     name: extra.name,
     message: extra.message,
-    ...(extra.code === undefined ? {} : { code: extra.code }),
-    ...(extra.issues === undefined ? {} : { issues: extra.issues }),
-    ...(extra.result === undefined ? {} : { result: extra.result })
-  };
+    code: extra.code,
+    issues: extra.issues,
+    result: extra.result
+  });
 }
 
 export type PluginRegistration = {

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { NewsSearchError, SearchProvider, type SearchPage } from "../../acquisition/index.js";
-import { errorText, postSearchJson, searchProviderLayer } from "./search-plumbing.js";
+import { errorText, postSearchJson, resolveSearchClientConfig, searchProviderLayer } from "./search-plumbing.js";
 
 const fail = (code: string, message: string, options?: { retryAfterMs?: number }): NewsSearchError =>
   new NewsSearchError(code, message, options);
@@ -13,6 +13,32 @@ describe("search plumbing", () => {
   it("reads the message of an Error and stringifies the rest", () => {
     expect(errorText(new Error("boom"))).toBe("boom");
     expect(errorText("plain")).toBe("plain");
+  });
+
+  it("validates apiKey and applies search client defaults", () => {
+    const customFetch = (async () => new Response("{}")) as typeof fetch;
+    expect(() =>
+      resolveSearchClientConfig({ apiKey: "  " }, { apiKeyEnv: "EXAMPLE_KEY", baseUrl: "https://api.example/search" })
+    ).toThrow("EXAMPLE_KEY is required.");
+    expect(
+      resolveSearchClientConfig({ apiKey: "k" }, { apiKeyEnv: "EXAMPLE_KEY", baseUrl: "https://api.example/search" })
+    ).toEqual({
+      apiKey: "k",
+      baseUrl: "https://api.example/search",
+      fetchImpl: fetch,
+      timeoutMs: 15_000
+    });
+    expect(
+      resolveSearchClientConfig(
+        { apiKey: "k", baseUrl: "https://override.example", fetch: customFetch, timeoutMs: 2_000 },
+        { apiKeyEnv: "EXAMPLE_KEY", baseUrl: "https://api.example/search" }
+      )
+    ).toEqual({
+      apiKey: "k",
+      baseUrl: "https://override.example",
+      fetchImpl: customFetch,
+      timeoutMs: 2_000
+    });
   });
 
   it("posts a Bearer JSON body under the timeout and reports HTTP failures as the provider's error", async () => {

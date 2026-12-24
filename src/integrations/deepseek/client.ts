@@ -1,14 +1,13 @@
 import type { SearchInput, SearchPage } from "../../acquisition/index.js";
 
-import { errorText, postSearchJson } from "../shared/search-plumbing.js";
+import {
+  errorText,
+  postSearchJson,
+  resolveSearchClientConfig,
+  type ResolvedSearchClientConfig,
+  type SearchClientOptions
+} from "../shared/search-plumbing.js";
 import { DeepSeekSearchError, parseDeepSeekResponse } from "./dto.js";
-
-type DeepSeekSearchClientOptions = {
-  apiKey: string;
-  baseUrl?: string;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-};
 
 type SearchInputContract = {
   query: string;
@@ -51,19 +50,13 @@ export function deepSeekOutgoingQuery(query: string, sinceDay?: string): string 
 }
 
 export class DeepSeekSearchClient {
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  private readonly config: ResolvedSearchClientConfig;
 
-  constructor(options: DeepSeekSearchClientOptions) {
-    if (options.apiKey.trim() === "") {
-      throw new Error("DEEPSEEK_API_KEY is required.");
-    }
-    this.apiKey = options.apiKey;
-    this.baseUrl = options.baseUrl ?? "https://api.deepseek.com/v1/tools/search";
-    this.fetchImpl = options.fetch ?? fetch;
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+  constructor(options: SearchClientOptions) {
+    this.config = resolveSearchClientConfig(options, {
+      apiKeyEnv: "DEEPSEEK_API_KEY",
+      baseUrl: "https://api.deepseek.com/v1/tools/search"
+    });
   }
 
   async search(input: SearchInput): Promise<SearchPage> {
@@ -72,11 +65,11 @@ export class DeepSeekSearchClient {
     // publication times against their exact window when consuming the page.
     const outgoingQuery = deepSeekOutgoingQuery(input.query, input.sinceDay);
     const { response, retryAfterMs } = await postSearchJson({
-      url: this.baseUrl,
-      apiKey: this.apiKey,
-      timeoutMs: this.timeoutMs,
+      url: this.config.baseUrl,
+      apiKey: this.config.apiKey,
+      timeoutMs: this.config.timeoutMs,
       body: { query: outgoingQuery, count: input.count },
-      fetchImpl: this.fetchImpl,
+      fetchImpl: this.config.fetchImpl,
       error: (code, message, options) => new DeepSeekSearchError(code, message, options)
     });
     let body: unknown;

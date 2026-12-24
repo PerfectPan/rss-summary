@@ -1,4 +1,5 @@
 import type { Acquired, ActivityCardDto, Item, ItemRouting, RepositoryMetadata } from "../../acquisition/index.js";
+import { omitUndefined } from "../../kernel/index.js";
 
 import { itemFromGitHubCard, publicationAcquired } from "./activity-card.js";
 
@@ -54,7 +55,7 @@ function routingFor(card: ActivityCardDto): ItemRouting {
     : change
       ? card.htmlUrl
       : undefined;
-  return {
+  return omitUndefined({
     groupKey: activityGroupKey(card),
     channel: channel.name,
     channelRank: channel.rank,
@@ -62,14 +63,14 @@ function routingFor(card: ActivityCardDto): ItemRouting {
     feedPrefix: "rss",
     sitePrefix: "web",
     catalogResearchKey: `github:${card.repo}`,
-    role: publication ? "publication" : change ? "change" : "other",
-    ...(publication && card.title !== undefined ? { titleLabel: card.title } : {}),
-    ...(change ? { prSuffix: pullSuffix(card) } : {}),
+    role: publication ? ("publication" as const) : change ? ("change" as const) : ("other" as const),
+    titleLabel: publication ? card.title : undefined,
+    prSuffix: change ? pullSuffix(card) : undefined,
     strippedRepo: card.repo.replace(/^(?:rss|web):/u, ""),
-    ...(directUrl !== undefined ? { directUrl } : {}),
-    ...((publication || change) && card.summary !== undefined ? { description: card.summary } : {}),
+    directUrl,
+    description: publication || change ? card.summary : undefined,
     fallbackUrl: `https://github.com/${card.repo}`
-  };
+  });
 }
 
 function withRouting(item: Item, card: ActivityCardDto): Item {

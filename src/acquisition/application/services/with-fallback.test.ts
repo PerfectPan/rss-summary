@@ -187,12 +187,14 @@ describe("shouldFallbackOnSourceOutage", () => {
     expect(fallbackTriggerCodes).not.toContain("local_budget_state");
     expect(fallbackTriggerCodes).not.toContain("query_deferred");
   });
-});
 
-// The decorator must accept the port-shaped providers used in app wiring.
-const typeCheck: ProviderSearch = withFallback(
-  () => Effect.succeed(page),
-  { search: () => Effect.succeed(page), sourcePolicies: ["news"] },
-  shouldFallbackOnSourceOutage
-);
-void typeCheck;
+  // The decorator must accept the port-shaped providers used in app wiring.
+  it("accepts port-shaped providers used in app wiring", () => {
+    const typeCheck: ProviderSearch = withFallback(
+      () => Effect.succeed(page),
+      { search: () => Effect.succeed(page), sourcePolicies: ["news"] },
+      shouldFallbackOnSourceOutage
+    );
+    expect(typeCheck).toBeTypeOf("function");
+  });
+});

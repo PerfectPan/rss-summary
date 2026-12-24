@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
+import { requestUrl } from "../../../tests/support/request-url.js";
 import { GitHubCatalog } from "../../acquisition/index.js";
 import { readReceivedEvents } from "./client.js";
 import { GitHubCatalogLive } from "./catalog.js";
@@ -18,7 +19,7 @@ describe("GitHub REST adapter", () => {
           token: "token-1",
           fetch: async (url, init) => {
             calls.push({
-              url: String(url),
+              url: requestUrl(url),
               auth: new Headers(init?.headers).get("authorization")
             });
             return new Response(JSON.stringify([{ id: "evt-1" }]), { status: 200 });
@@ -102,7 +103,7 @@ describe("GitHub REST adapter", () => {
         GitHubCatalog.use((github) => github.getFollowing({ perPage: 100, pages: 2 })),
         GitHubCatalogLive(
           options(async (url, _init) => {
-            const page = new URL(String(url)).searchParams.get("page");
+            const page = new URL(requestUrl(url)).searchParams.get("page");
             const logins = page === "1" ? [{ login: "a" }, { login: "b" }] : [{ login: "b" }, { login: "c" }];
             return new Response(JSON.stringify(logins), { status: 200 });
           })

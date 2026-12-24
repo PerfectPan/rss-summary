@@ -4,6 +4,7 @@ import type { NewsQueryIntent, NewsSourcePolicy } from "../../../editorial/index
 import type { NewsTopic, NewsTopicQuery } from "./output.js";
 import { defaultNewsTopicsFile } from "../../config/assets.js";
 import { optionalBoolean, requiredString, requirePositiveInteger, requireRecord } from "../../config/parse.js";
+import { omitUndefined } from "../../../kernel/index.js";
 const topicIdPattern = /^[a-z][a-z0-9-]*$/u;
 const queryIdPattern = /^[a-z][a-z0-9-]*$/u;
 const maxSearchQueryLength = 100;
@@ -116,16 +117,16 @@ function parseQuery(value: unknown, topicId: string, queryIndex: number, queryId
     throw new Error(`${context} text must not exceed ${maxSearchQueryLength} characters.`);
   }
   const intent = parseQueryIntent(record.intent, id);
-  return {
+  return omitUndefined({
     id,
     text,
     intent,
-    ...(record.glm === undefined ? {} : { glm: parseGlmQuery(record.glm, context) }),
-    ...(record.deepseek === undefined ? {} : { deepseek: parseDeepSeekQuery(record.deepseek, context) }),
+    glm: record.glm === undefined ? undefined : parseGlmQuery(record.glm, context),
+    deepseek: record.deepseek === undefined ? undefined : parseDeepSeekQuery(record.deepseek, context),
     subjectAny: parseTerms(record.subjectAny, `${context} subjectAny`, true),
     eventAny: parseTerms(record.eventAny, `${context} eventAny`, true),
     excludedAny: parseTerms(record.excludedAny, `${context} excludedAny`, false)
-  };
+  });
 }
 
 /** @internal */

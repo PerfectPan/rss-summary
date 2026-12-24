@@ -31,9 +31,9 @@ function presentationAutomation(template: PresentationAutomation): PresentationA
 }
 
 export function createRssSummaryPlugin(dependencies: RssSummaryPluginDependencies = {}): RivusPlugin {
-  const executeDigest = createSubscriptionsToolExecutor({
-    ...(dependencies.generateDigest ? { generateDigest: dependencies.generateDigest } : {})
-  });
+  const executeDigest = createSubscriptionsToolExecutor(
+    dependencies.generateDigest ? { generateDigest: dependencies.generateDigest } : {}
+  );
   const executeNewsBriefWithDefaults = dependencies.generateNewsBrief ?? executeNewsBrief;
   const executeIndustryBrief = dependencies.generateIndustryBrief ?? generateRivusIndustryBrief;
   const executeDailyAiDigest = dependencies.generateDailyAiDigest ?? createDailyAiToolExecutor();
