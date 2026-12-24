@@ -137,32 +137,78 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).not.toContain("reason");
   });
 
-  it("deduplicates rendered refs by final anchor-stripped URL, reuses labels across items, and numbers repeated source names within an item", () => {
+  it("renders only one primary source badge per item by tier priority and reuses labels across anchor-stripped URLs", () => {
     const markdown = renderViewMarkdown(
       dailyAiView({
         day: "2026-12-22",
         windowLabel: "2026-12-21 09:10–2026-12-22 09:10 +08:00",
         items: [
           {
+            category: "概览/要闻",
+            headline: "OpenAI 发布 Codex 新功能，支持多任务并行执行",
+            refs: ["x:openaidevs-1", "x:openaidevs-2", "x:openaidevs-3", "x:thsottiaux-1"]
+          },
+          {
             category: "模型发布",
             headline: "Claude Opus 5.6 与 Sonnet 5.6 发布，均支持 1M 上下文",
             refs: [
+              "x:1",
               "official:anthropic",
               "official:platform-opus",
               "official:platform-sonnet",
               "official:copilot",
               "official:platform-fast",
-              "x:1",
               "x:2"
             ]
           },
           {
             category: "开发生态",
-            headline: "Claude 平台新增结构化输出说明",
+            headline: "Claude 平台新增 Fast Mode 与结构化输出支持",
+            refs: ["x:2", "official:platform-opus", "official:platform-sonnet"]
+          },
+          {
+            category: "开发生态",
+            headline: "Claude 平台补充结构化输出说明",
             refs: ["official:platform-structured"]
           }
         ],
         evidence: [
+          {
+            id: "x:openaidevs-1",
+            title: "Codex parallel tasks 1",
+            url: "https://x.com/openaidevs/status/101",
+            publishedAt: "2026-12-21T18:00:00.000Z",
+            excerpt: "post 1",
+            tier: "unverified",
+            sourceName: "@openaidevs · X（Grok 整理）"
+          },
+          {
+            id: "x:openaidevs-2",
+            title: "Codex parallel tasks 2",
+            url: "https://x.com/openaidevs/status/102",
+            publishedAt: "2026-12-21T18:01:00.000Z",
+            excerpt: "post 2",
+            tier: "unverified",
+            sourceName: "@openaidevs · X（Grok 整理）"
+          },
+          {
+            id: "x:openaidevs-3",
+            title: "Codex parallel tasks 3",
+            url: "https://x.com/openaidevs/status/103",
+            publishedAt: "2026-12-21T18:02:00.000Z",
+            excerpt: "post 3",
+            tier: "unverified",
+            sourceName: "@openaidevs · X（Grok 整理）"
+          },
+          {
+            id: "x:thsottiaux-1",
+            title: "Codex parallel tasks note",
+            url: "https://x.com/thsottiaux/status/201",
+            publishedAt: "2026-12-21T18:10:00.000Z",
+            excerpt: "follow-up",
+            tier: "unverified",
+            sourceName: "@thsottiaux · X（Grok 整理）"
+          },
           {
             id: "official:anthropic",
             title: "Introducing Claude Opus 5.6 and Claude Sonnet 5.6",
@@ -243,15 +289,121 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).toMatchInlineSnapshot(`
       "# Daily AI Digest · 2026-12-22
 
-      2 条 AI 动态 · 2026-12-21 09:10–2026-12-22 09:10 +08:00
+      4 条 AI 动态 · 2026-12-21 09:10–2026-12-22 09:10 +08:00
+
+      ## 概览/要闻
+
+      1. OpenAI 发布 Codex 新功能，支持多任务并行执行 [↗ X @openaidevs](https://x.com/openaidevs/status/101)
 
       ## 模型发布
 
-      1. Claude Opus 5.6 与 Sonnet 5.6 发布，均支持 1M 上下文 [↗ Anthropic News](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) [↗ Claude Platform Release Notes](https://platform.claude.com/docs/en/release-notes/overview) [↗ GitHub Changelog](https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot) [↗ X @claudedevs #1](https://x.com/claudedevs/status/1) [↗ X @claudedevs #2](https://x.com/claudedevs/status/2)
+      1. Claude Opus 5.6 与 Sonnet 5.6 发布，均支持 1M 上下文 [↗ Anthropic News](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)
 
       ## 开发生态
 
-      1. Claude 平台新增结构化输出说明 [↗ Claude Platform Release Notes](https://platform.claude.com/docs/en/release-notes/overview)"
+      1. Claude 平台新增 Fast Mode 与结构化输出支持 [↗ Claude Platform Release Notes](https://platform.claude.com/docs/en/release-notes/overview)
+      2. Claude 平台补充结构化输出说明 [↗ Claude Platform Release Notes](https://platform.claude.com/docs/en/release-notes/overview)"
+    `);
+  });
+
+  it("ranks source tiers official > authoritative > aggregator > unverified and prefers valid URLs within a tier", () => {
+    const markdown = renderViewMarkdown(
+      dailyAiView({
+        day: "2026-12-22",
+        windowLabel: "24h",
+        items: [
+          {
+            category: "行业动态",
+            headline: "权威报道优先于聚合站和 X",
+            refs: ["x:1", "agg:1", "auth:1"]
+          },
+          {
+            category: "行业动态",
+            headline: "聚合来源优先于未核验 X",
+            refs: ["x:1", "agg:1"]
+          },
+          {
+            category: "行业动态",
+            headline: "同级别内有效链接优先于非法链接",
+            refs: ["official:bad-url", "official:mailto-url", "official:good-url"]
+          },
+          {
+            category: "行业动态",
+            headline: "忽略缺失的 evidence 引用",
+            refs: ["missing:ref", "x:1"]
+          }
+        ],
+        evidence: [
+          {
+            id: "x:1",
+            title: "X post",
+            url: "https://x.com/example/status/1",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "x",
+            tier: "unverified",
+            sourceName: "@example · X（Grok 整理）"
+          },
+          {
+            id: "agg:1",
+            title: "Aggregator item",
+            url: "https://agg.example.com/item",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "agg",
+            tier: "aggregator",
+            sourceName: "Aggregator"
+          },
+          {
+            id: "auth:1",
+            title: "Authoritative report",
+            url: "https://reuters.example.com/report",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "auth",
+            tier: "authoritative",
+            sourceName: "Reuters"
+          },
+          {
+            id: "official:bad-url",
+            title: "Broken URL",
+            url: "not-a-url",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "bad",
+            tier: "official",
+            sourceName: "Broken Official"
+          },
+          {
+            id: "official:mailto-url",
+            title: "Non-HTTP URI",
+            url: "mailto:updates@example.com",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "mailto",
+            tier: "official",
+            sourceName: "Mail Official"
+          },
+          {
+            id: "official:good-url",
+            title: "Valid URL",
+            url: "https://official.example.com/announcement",
+            publishedAt: "2026-12-21T12:00:00.000Z",
+            excerpt: "good",
+            tier: "official",
+            sourceName: "Official Blog"
+          }
+        ],
+        warnings: []
+      })
+    );
+
+    expect(markdown).toMatchInlineSnapshot(`
+      "# Daily AI Digest · 2026-12-22
+
+      4 条 AI 动态 · 24h
+
+      ## 行业动态
+
+      1. 权威报道优先于聚合站和 X [↗ Reuters](https://reuters.example.com/report)
+      2. 聚合来源优先于未核验 X [↗ Aggregator](https://agg.example.com/item)
+      3. 同级别内有效链接优先于非法链接 [↗ Official Blog](https://official.example.com/announcement)
+      4. 忽略缺失的 evidence 引用 [↗ X @example](https://x.com/example/status/1)"
     `);
   });
 
@@ -261,11 +413,11 @@ describe("Daily AI digest renderer", () => {
         day: "2026-12-22",
         windowLabel: "24h",
         items: [
-          {
-            category: "开发生态",
-            headline: "测试来源名称转义与兜底",
-            refs: ["s1", "s2", "s3", "x:reserved", "x:other-host"]
-          }
+          { category: "开发生态", headline: "方括号转义", refs: ["s1"] },
+          { category: "开发生态", headline: "空白来源名回退域名", refs: ["s2"] },
+          { category: "开发生态", headline: "非法链接回退默认来源名", refs: ["s3"] },
+          { category: "开发生态", headline: "保留路径的 X 链接", refs: ["x:reserved"] },
+          { category: "开发生态", headline: "非 X 域名的 X 条目", refs: ["x:other-host"] }
         ],
         evidence: [
           {
@@ -321,8 +473,8 @@ describe("Daily AI digest renderer", () => {
     expect(markdown).toContain("[↗ Vendor \\[Official\\]](https://example.com/a)");
     expect(markdown).toContain("[↗ fallback.example](https://www.fallback.example/post)");
     expect(markdown).toContain("[↗ 来源](not-a-url)");
-    expect(markdown).toContain("[↗ X #1](https://x.com/i/web/status/123)");
-    expect(markdown).toContain("[↗ X #2](https://mirror.example/someuser/status/456)");
+    expect(markdown).toContain("[↗ X](https://x.com/i/web/status/123)");
+    expect(markdown).toContain("[↗ X](https://mirror.example/someuser/status/456)");
   });
 
   it("keeps source degradation warnings out of deliverable Markdown", () => {
