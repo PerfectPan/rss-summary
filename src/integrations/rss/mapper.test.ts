@@ -30,6 +30,23 @@ describe("RSS source", () => {
     expect(event?.summary).toContain("机器人仿真引擎首发");
     expect(event?.summary).not.toContain("AI资讯日报多渠道");
   });
+
+  it("caps oversized full-article RSS summaries at 4000 characters", () => {
+    const body = `${"a".repeat(4500)} TAIL_MARKER`;
+    const [event] = parseFeedXml(
+      `<rss><channel><item>
+        <title>Long technical report</title>
+        <link>https://metr.org/blog/2026-12-22-anthropic-control-assessment/</link>
+        <pubDate>Tue, 22 Dec 2026 00:00:00 -0800</pubDate>
+        <content:encoded><![CDATA[<p>${body}</p>]]></content:encoded>
+      </item></channel></rss>`,
+      { name: "METR", url: "https://metr.org/feed.xml", tags: ["Research"] }
+    );
+
+    expect(event?.summary?.length).toBe(4000);
+    expect(event?.summary).toBe("a".repeat(4000));
+    expect(event?.summary).not.toContain("TAIL_MARKER");
+  });
   it("parses RSS 2.0 items into activity cards", () => {
     const events = parseFeedXml(
       `<?xml version="1.0"?>
@@ -191,6 +208,63 @@ describe("RSS source", () => {
     );
 
     expect(events[0]?.createdAt).toBe("2026-03-26T12:30:02.000Z");
+  });
+
+  it("normalizes exact UTC-midnight date-only feed timestamps to 12:00:00Z while preserving explicit non-midnight or non-UTC times", () => {
+    const rssEvents = parseFeedXml(
+      `<rss><channel>
+        <item>
+          <title>Claude Opus 5.6</title>
+          <link>https://platform.claude.com/docs/en/release-notes/overview#claude-opus-5-6</link>
+          <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+          <title>GPT-6.2 Cyber</title>
+          <link>https://openai.com/index/introducing-gpt-6-2-cyber</link>
+          <pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate>
+        </item>
+        <item>
+          <title>Timed release</title>
+          <link>https://openai.com/index/voyager</link>
+          <pubDate>Mon, 21 Dec 2026 14:00:00 GMT</pubDate>
+        </item>
+      </channel></rss>`,
+      { name: "Official RSS", url: "https://example.com/feed.xml", tags: ["News"] }
+    );
+    const atomEvents = parseFeedXml(
+      `<feed xmlns="http://www.w3.org/2005/Atom">
+        <entry>
+          <id>iso-midnight</id>
+          <title>ISO UTC midnight</title>
+          <link href="https://example.com/iso-midnight" />
+          <published>2026-12-21T00:00:00Z</published>
+        </entry>
+        <entry>
+          <id>iso-date-only</id>
+          <title>ISO bare date</title>
+          <link href="https://example.com/iso-date-only" />
+          <published>2026-12-21</published>
+        </entry>
+        <entry>
+          <id>offset-morning</id>
+          <title>Explicit +08:00 morning</title>
+          <link href="https://example.com/offset-morning" />
+          <published>2026-12-21T08:00:00+08:00</published>
+        </entry>
+      </feed>`,
+      { name: "Official Atom", url: "https://example.com/atom.xml", tags: ["News"] }
+    );
+
+    expect(rssEvents.map((event) => event.createdAt)).toEqual([
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T14:00:00.000Z"
+    ]);
+    expect(atomEvents.map((event) => event.createdAt)).toEqual([
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-21T00:00:00.000Z"
+    ]);
   });
 
   it("builds a publication item beside the activity card", () => {

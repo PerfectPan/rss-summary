@@ -70,6 +70,7 @@ export type DailyAiDiagnosticSnapshot = {
       category: "概览/要闻" | "模型发布" | "开发生态" | "产品应用" | "行业动态" | "技术与洞察";
       headline: string;
       refs: string[];
+      reason?: string;
     }>;
     audit: {
       decisions: Array<{

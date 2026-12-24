@@ -23,7 +23,6 @@ const coveredElsewhere = new Map([
   // Tool metadata (ids, digests, inputSchema) and the automation prompts are
   // locked verbatim by the golden registration snapshot; executors run in the
   // product flow and phase tests.
-  ["app/products/daily-ai/tool", "golden registration snapshot"],
   ["app/products/news/tool", "golden news tool tests and app/products/news/flow tests"],
   ["app/products/daily-ai/automation", "golden registration snapshot"],
   ["app/products/frontier/automation", "golden registration snapshot"],

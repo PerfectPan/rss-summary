@@ -38,8 +38,8 @@ async function fixture() {
   directories.push(directory);
   const env = {
     NEWS_SEARCH_STATE_FILE: join(directory, "budget.json"),
-    NEWS_SEARCH_DAILY_LIMIT: "4",
-    NEWS_SEARCH_MONTHLY_LIMIT: "120"
+    NEWS_SEARCH_DAILY_LIMIT: "12",
+    NEWS_SEARCH_MONTHLY_LIMIT: "360"
   };
   const search = vi.fn<GrokXClient["search"]>().mockResolvedValue(page);
   return { env, search, dependencies: { env, now, client: { search } } };
@@ -82,7 +82,7 @@ describe("X account subscriptions", () => {
       provider: "grok://cli/v1/default",
       stateFile: env.NEWS_SEARCH_STATE_FILE,
       dailyLimit: 1,
-      monthlyLimit: 120,
+      monthlyLimit: 360,
       timezoneOffset: "+08:00",
       cacheTtlMs: 60_000,
       now

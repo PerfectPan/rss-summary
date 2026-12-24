@@ -97,6 +97,57 @@ describe("anthropic web page adapter", () => {
     ]);
   });
 
+  it("extracts single-segment root-level flagship announcements from Anthropic News listing rows while ignoring nav links and other sections", () => {
+    const entries = extractWebPageEntries(
+      `<nav><a href="/pricing"><time>Dec 21, 2026</time><h3>Pricing</h3></a></nav>
+      <article>
+        <a href="/claude-opus-5-6-and-sonnet-5-6">
+          <h2>Introducing Claude Opus 5.6 and Claude Sonnet 5.6</h2>
+          <p>More intelligent models for coding, analysis, and visual work.</p>
+        </a>
+      </article>
+      <ul>
+        <li data-listing-row="flagship">
+          <a href="/claude-opus-5-6-and-sonnet-5-6"><h3>Introducing Claude Opus 5.6 and Claude Sonnet 5.6</h3></a>
+          <a href="/news/announcements">Announcements</a>
+          <time>Dec 21, 2026</time>
+        </li>
+        <li data-listing-row="other-section">
+          <a href="/research/other"><h3>Other section</h3></a>
+          <time>Dec 21, 2026</time>
+        </li>
+        <li data-listing-row="listing-root">
+          <a href="/news"><h3>News index</h3></a>
+          <time>Dec 21, 2026</time>
+        </li>
+        <li data-listing-row="research-root">
+          <a href="/research"><h3>Research index</h3></a>
+          <time>Dec 21, 2026</time>
+        </li>
+      </ul>`,
+      newsSource
+    );
+
+    expect(entries).toEqual([
+      {
+        url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+        title: "Introducing Claude Opus 5.6 and Claude Sonnet 5.6",
+        publishedAt: "2026-12-21T12:00:00.000Z",
+        summary: "More intelligent models for coding, analysis, and visual work."
+      }
+    ]);
+
+    expect(
+      extractWebPageEntries(
+        `<ul><li data-listing-row="flagship">
+          <a href="/claude-opus-5-6-and-sonnet-5-6"><h3>Introducing Claude Opus 5.6 and Claude Sonnet 5.6</h3></a>
+          <time>Dec 21, 2026</time>
+        </li></ul>`,
+        { ...newsSource, url: "https://www.anthropic.com/research", pathPrefixes: ["/research/"] }
+      )
+    ).toEqual([]);
+  });
+
   it("rejects ambiguous, out-of-scope, and non-listing Anthropic pages", () => {
     const row = (links: string) => `<li data-listing-row><time>Dec 10, 2026</time>${links}</li>`;
     const headline = '<a href="/news/one"><h3>One</h3></a>';
@@ -116,5 +167,84 @@ describe("anthropic web page adapter", () => {
         url: "https://www.anthropic.com/about"
       })
     ).toEqual([]);
+  });
+
+  it("extracts featured.articles from Next.js escaped script payloads when missing from the DOM, prefers DOM entries, and rejects cross-section URLs", () => {
+    const rscPayload = JSON.stringify({
+      featured: {
+        kind: "articles",
+        articles: [
+          {
+            id: "1",
+            href: "/research/oss-scanner-dec-2026",
+            title: "OSS Scanner: Early results and updates",
+            date: "Dec 22, 2026"
+          },
+          {
+            id: "2",
+            href: "/research/existing-dom-post",
+            title: "Script title should not override DOM",
+            date: "Dec 20, 2026"
+          },
+          {
+            id: "3",
+            href: "/news/updating-claudes-constitution",
+            title: "Updating Claude’s constitution",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "4",
+            href: "/science",
+            title: "Science hub",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "5",
+            href: "/claude-opus-5-6-and-sonnet-5-6",
+            title: "Root slug news launch",
+            date: "Dec 21, 2026"
+          },
+          {
+            id: "6",
+            href: "/research/title-with-brackets",
+            title: 'Evaluating [agentic] "safety" &amp; robustness',
+            date: "Dec 19, 2026"
+          }
+        ]
+      }
+    });
+    const scriptHtml = `<script>self.__next_f.push([1,${JSON.stringify(`4:${rscPayload}\n`)}])</script>`;
+    const domHtml = `<article data-listing-row="existing">
+      <header><time datetime="2026-12-21">Dec 21, 2026</time></header>
+      <a href="/research/existing-dom-post">
+        <h3>DOM title wins</h3>
+        <p>Preserved summary from the listing DOM entry.</p>
+      </a>
+    </article>`;
+
+    const entries = extractWebPageEntries(`${domHtml}${scriptHtml}`, {
+      ...newsSource,
+      url: "https://www.anthropic.com/research",
+      pathPrefixes: ["/research/"]
+    });
+
+    expect(entries).toEqual([
+      {
+        url: "https://www.anthropic.com/research/existing-dom-post",
+        title: "DOM title wins",
+        publishedAt: "2026-12-21T12:00:00.000Z",
+        summary: "Preserved summary from the listing DOM entry."
+      },
+      {
+        url: "https://www.anthropic.com/research/oss-scanner-dec-2026",
+        title: "OSS Scanner: Early results and updates",
+        publishedAt: "2026-12-22T12:00:00.000Z"
+      },
+      {
+        url: "https://www.anthropic.com/research/title-with-brackets",
+        title: 'Evaluating [agentic] "safety" &amp; robustness',
+        publishedAt: "2026-12-19T12:00:00.000Z"
+      }
+    ]);
   });
 });

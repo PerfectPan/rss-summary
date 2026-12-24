@@ -124,13 +124,19 @@ describe("Daily AI subscriptions", () => {
     }
   });
 
-  it("uses one rolling window for official sources and the default ClaudeDevs account", async () => {
+  it("uses one rolling window for official sources and the default Daily AI X accounts", async () => {
     const xAccounts = vi.fn<() => Promise<XAccountPosts>>(emptyAccounts);
     const industry = vi.fn<() => Promise<IndustryBriefDocument>>(async () => officialDocument());
     const env = { FEED_TIMEZONE_OFFSET: "+08:00" };
     const result = await generateDailyAiDigest({ occurrence }, { env, xAccounts, industry });
     const window = { since: "2026-08-10T01:00:00.000Z", until: occurrence };
-    expect(xAccounts).toHaveBeenCalledExactlyOnceWith({ ...window, handles: ["ClaudeDevs"] }, { env, now: undefined });
+    expect(xAccounts).toHaveBeenCalledExactlyOnceWith(
+      {
+        ...window,
+        handles: ["ClaudeDevs", "OpenAIDevs", "thsottiaux", "bcherny", "Sam_McCandlish", "OfficialLoganK", "mitchellh"]
+      },
+      { env, now: undefined }
+    );
     expect(industry).toHaveBeenCalledExactlyOnceWith(window, env);
     expect(result.windowLabel).toBe("2026-08-10 09:00–2026-08-11 09:00 +08:00");
     expect(result.sourceAudit).toEqual({ xAccounts: [] });

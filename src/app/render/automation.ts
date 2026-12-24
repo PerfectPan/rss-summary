@@ -96,9 +96,13 @@ function collapseListItemHeadline(value: string): string {
     .trim();
 }
 
-/** Strip the badge arrow the way the legacy parser normalized link labels. */
+/** Strip badge arrows and Markdown link escapes so presentations carry clean source labels. */
 function linkTextSourceLabel(text: string, url: string): string {
-  const normalized = text.replace(/\s*↗(?:\s*#\d+)?$/u, "").trim();
+  const normalized = text
+    .replace(/^↗\s*/u, "")
+    .replace(/\s*↗(?:\s*#\d+)?$/u, "")
+    .replace(/\\([\\[\]])/gu, "$1")
+    .trim();
   if (!normalized || /^#\d+$/u.test(normalized)) {
     return sourceLabel(url);
   }

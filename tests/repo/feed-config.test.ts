@@ -40,5 +40,68 @@ describe("repository feed configuration", () => {
       type: "page",
       pathPrefixes: expect.arrayContaining(["/research/"])
     });
+    expect(
+      sources.find((source) => source.url === "https://openai.com/safety-alignment/misalignment-reports/")
+    ).toMatchObject({
+      type: "page",
+      name: "OpenAI Misalignment Reports",
+      pathPrefixes: ["/safety-alignment/misalignment-reports/"]
+    });
+    expect(sources.find((source) => source.url === "https://antigravity.google/docs/changelog/")).toMatchObject({
+      type: "page",
+      name: "Antigravity Changelog",
+      pathPrefixes: ["/releases"]
+    });
+    expect(sources.find((source) => source.url === "https://claude.dev/rss.xml")).toMatchObject({
+      name: "claude.dev Blog"
+    });
+    expect(sources.find((source) => source.url === "https://research.meta.ai/")).toMatchObject({
+      type: "page",
+      name: "Meta AI Research",
+      pathPrefixes: ["/blog/"]
+    });
+    expect(sources.find((source) => source.url === "https://www.zyphra.com/research/rss.xml")).toMatchObject({
+      name: "Zyphra Research"
+    });
+    expect(sources.find((source) => source.url === "https://devin.ai/rss.xml")).toMatchObject({
+      name: "Devin Blog"
+    });
+    expect(sources.find((source) => source.url === "https://alignment.anthropic.com/reports/")).toMatchObject({
+      type: "page",
+      name: "Anthropic Alignment",
+      pathPrefixes: ["/reports/"]
+    });
+    expect(sources.find((source) => source.url === "https://www.kimi.ai/blog")).toMatchObject({
+      type: "page",
+      name: "Kimi Blog",
+      pathPrefixes: ["/blog/"]
+    });
+    expect(sources.find((source) => source.url === "https://www.minimax.io/blog")).toMatchObject({
+      type: "page",
+      name: "MiniMax Blog",
+      pathPrefixes: ["/blog/"]
+    });
+    expect(sources.find((source) => source.url === "https://www.deepseek.com/news/")).toMatchObject({
+      type: "page",
+      name: "DeepSeek News",
+      pathPrefixes: ["/news/"]
+    });
+    expect(sources.find((source) => source.url === "https://api-docs.deepseek.com/updates/")).toMatchObject({
+      type: "page",
+      name: "DeepSeek API Updates",
+      pathPrefixes: ["/updates", "/news/"]
+    });
+    expect(sources.find((source) => source.url === "https://docs.z.ai/release-notes/new-released")).toMatchObject({
+      type: "page",
+      name: "Z.AI Release Notes",
+      pathPrefixes: ["/guides/"]
+    });
+    expect(sources.find((source) => source.url === "https://ernie.baidu.com/research/")).toMatchObject({
+      type: "page",
+      name: "Baidu ERNIE Research",
+      pathPrefixes: ["/research/posts/", "/release/"]
+    });
+    const personalFeeds = parseFeedSubscriptions(readFileSync(new URL("../../feeds.json", import.meta.url), "utf8"));
+    expect(personalFeeds.some((feed) => feed.url === "https://claude.dev/rss.xml")).toBe(true);
   });
 });

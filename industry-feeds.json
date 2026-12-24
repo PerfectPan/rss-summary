@@ -127,5 +127,150 @@
     "name": "arXiv Computer Science - Computation and Language",
     "url": "https://rss.arxiv.org/rss/cs.CL",
     "tags": ["Papers", "Academic"]
+  },
+  {
+    "type": "page",
+    "name": "OpenAI Misalignment Reports",
+    "url": "https://openai.com/safety-alignment/misalignment-reports/",
+    "pathPrefixes": ["/safety-alignment/misalignment-reports/"],
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "name": "Antigravity Blog",
+    "url": "https://antigravity.google/blog/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Antigravity Changelog",
+    "url": "https://antigravity.google/docs/changelog/",
+    "pathPrefixes": ["/releases"],
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "Google Gemini",
+    "url": "https://blog.google/products-and-platforms/products/gemini/rss/",
+    "tags": ["Articles", "News"]
+  },
+  {
+    "name": "Claude Changelog",
+    "url": "https://claude.com/changelog/rss.xml",
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "Claude Platform Release Notes",
+    "url": "https://platform.claude.com/docs/en/release-notes/feed.xml",
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "name": "claude.dev Blog",
+    "url": "https://claude.dev/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "name": "Cloudflare Blog",
+    "url": "https://blog.cloudflare.com/rss/",
+    "tags": ["Articles", "Infrastructure", "Security"]
+  },
+  {
+    "name": "MoonBit Blog",
+    "url": "https://www.moonbitlang.cn/blog/rss.xml",
+    "tags": ["Articles", "Developer Tools"]
+  },
+  {
+    "name": "MoonBit Updates",
+    "url": "https://www.moonbitlang.cn/updates/rss.xml",
+    "tags": ["Developer Tools", "Releases"]
+  },
+  {
+    "name": "Qwen Research (中文)",
+    "url": "https://qwen.ai/research/rss?language=zh-CN",
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Mistral News",
+    "url": "https://mistral.ai/news/rss",
+    "tags": ["Articles", "News"]
+  },
+  {
+    "name": "METR",
+    "url": "https://metr.org/feed.xml",
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "name": "Microsoft Research",
+    "url": "https://www.microsoft.com/en-us/research/feed/",
+    "tags": ["Articles", "Research"]
+  },
+  {
+    "name": "vLLM Blog",
+    "url": "https://vllm.ai/blog/rss.xml",
+    "tags": ["Articles", "Infrastructure", "Developer Tools"]
+  },
+  {
+    "type": "page",
+    "name": "Meta AI Research",
+    "url": "https://research.meta.ai/",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Zyphra Research",
+    "url": "https://www.zyphra.com/research/rss.xml",
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "name": "Devin Blog",
+    "url": "https://devin.ai/rss.xml",
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Anthropic Alignment",
+    "url": "https://alignment.anthropic.com/reports/",
+    "pathPrefixes": ["/reports/"],
+    "tags": ["Articles", "Research", "Security"]
+  },
+  {
+    "type": "page",
+    "name": "Kimi Blog",
+    "url": "https://www.kimi.ai/blog",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "MiniMax Blog",
+    "url": "https://www.minimax.io/blog",
+    "pathPrefixes": ["/blog/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "DeepSeek News",
+    "url": "https://www.deepseek.com/news/",
+    "pathPrefixes": ["/news/"],
+    "tags": ["Articles", "Research", "News"]
+  },
+  {
+    "type": "page",
+    "name": "DeepSeek API Updates",
+    "url": "https://api-docs.deepseek.com/updates/",
+    "pathPrefixes": ["/updates", "/news/"],
+    "tags": ["Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Z.AI Release Notes",
+    "url": "https://docs.z.ai/release-notes/new-released",
+    "pathPrefixes": ["/guides/"],
+    "tags": ["Articles", "Developer Tools", "News"]
+  },
+  {
+    "type": "page",
+    "name": "Baidu ERNIE Research",
+    "url": "https://ernie.baidu.com/research/",
+    "pathPrefixes": ["/research/posts/", "/release/"],
+    "tags": ["Articles", "Research", "News"]
   }
 ]

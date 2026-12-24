@@ -57,6 +57,8 @@ function cleanBoilerplate(value: string): string | undefined {
   return withoutFooter || undefined;
 }
 
+const MAX_SUMMARY_LENGTH = 4000;
+
 function cleanSummary(value: string | undefined): string | undefined {
   if (!value) {
     return undefined;
@@ -72,15 +74,39 @@ function cleanSummary(value: string | undefined): string | undefined {
     .replace(/[\\*_`]/gu, "")
     .replace(/\s+/gu, " ")
     .trim();
-  return cleanBoilerplate(he.decode(stripped));
+  // Match web-page/dto.ts summary cap so full-article <content:encoded> feeds
+  // (e.g. METR's 700KB reports) cannot overflow downstream editorial inputs.
+  const cleaned = cleanBoilerplate(he.decode(stripped));
+  return cleaned ? Array.from(cleaned).slice(0, MAX_SUMMARY_LENGTH).join("").trim() || undefined : undefined;
 }
+
+// First-party feeds sometimes emit date-only timestamps at exact UTC midnight (e.g.
+// `Mon, 21 Dec 2026 00:00:00 GMT` or `2026-12-21T00:00:00Z`). Under +08:00 09:10 rolling
+// windows, midnight UTC (08:00 +08:00) sits 70 minutes before the window start when published
+// later that calendar day. Normalize exact UTC-midnight stamps to 12:00:00Z, matching
+// web-page date-only normalization in `src/integrations/web-page/dto.ts`.
+const UTC_MIDNIGHT_DATE = /(?:^\d{4}-\d{2}-\d{2}$|(?:T|\s)00:00:00(?:\.0+)?\s*(?:Z|GMT|UTC|[+-]00:?00)$)/iu;
 
 function normalizeDate(value: string | undefined, now: Date): string {
   if (!value) {
     return now.toISOString();
   }
-  const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toISOString() : now.toISOString();
+  const trimmed = value.trim();
+  const time = new Date(trimmed).getTime();
+  if (!Number.isFinite(time)) {
+    return now.toISOString();
+  }
+  const parsed = new Date(time);
+  if (
+    UTC_MIDNIGHT_DATE.test(trimmed) &&
+    parsed.getUTCHours() === 0 &&
+    parsed.getUTCMinutes() === 0 &&
+    parsed.getUTCSeconds() === 0 &&
+    parsed.getUTCMilliseconds() === 0
+  ) {
+    return new Date(time + 12 * 60 * 60 * 1000).toISOString();
+  }
+  return parsed.toISOString();
 }
 
 function atomLink(value: unknown): string | undefined {

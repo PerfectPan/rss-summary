@@ -90,8 +90,10 @@ DEEPSEEK_API_KEY=
 # every query configured with deepseek.queries in news-topics.json (one
 # request per keyword, after:<window start day> appended automatically).
 # Queries the primary budget deferred run on DeepSeek alone; official-policy
-# topics never do. Mutually exclusive with NEWS_SEARCH_FALLBACK: the merge
-# already tolerates a primary failure, so a fallback would double-spend.
+# topics never do. In Grok mode, when NEWS_SEARCH_SUPPLEMENT is unset,
+# NEWS_SEARCH_FALLBACK is unset, and DEEPSEEK_API_KEY is present, this defaults
+# to deepseek; set NEWS_SEARCH_SUPPLEMENT= to disable it. Explicitly setting
+# both NEWS_SEARCH_SUPPLEMENT and NEWS_SEARCH_FALLBACK fails loudly.
 # NEWS_SEARCH_SUPPLEMENT=deepseek
 
 # Opt-in: Doubao first; GLM fills failed or empty-after-validation queries.
@@ -111,14 +113,14 @@ GLM_CODING_API_KEY=
 # NEWS_GROK_MODEL=your-model-id # Omit to use the CLI default.
 # NEWS_GROK_TIMEOUT_MS=120000
 # NEWS_GROK_MAX_QUERIES=1 # Hard topic-query cap (1..8) for noon/evening news only.
-# NEWS_SEARCH_DAILY_LIMIT=4 # Grok-mode default; other modes default to 14.
-# NEWS_SEARCH_MONTHLY_LIMIT=120 # Grok-mode default; other modes default to 420.
+# NEWS_SEARCH_DAILY_LIMIT=12 # Grok-mode default; other modes default to 14.
+# NEWS_SEARCH_MONTHLY_LIMIT=360 # Grok-mode default; other modes default to 420.
 # NEWS_SEARCH_CACHE_TTL_MINUTES=360
 # NEWS_SEARCH_STATE_FILE=/persistent/private/news-search.json
 
 # Daily AI: official RSS/websites plus selected X accounts; no broad news search.
-# DAILY_AI_X_HANDLES=ClaudeDevs # Comma-separated handles; explicit empty disables X.
-# X_ACCOUNT_POSTS_PER_FETCH=30 # 1..50 per account fetch; not an editorial item limit.
+# DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh # Comma-separated handles; explicit empty disables X.
+# X_ACCOUNT_POSTS_PER_FETCH=10 # 1..50 per account fetch (aligned with x_keyword_search's 10-post cap); not an editorial item limit.
 # Account collection always uses Grok and shares NEWS_GROK_* CLI settings and NEWS_SEARCH_* ledger.
 # Set explicit shared daily/monthly limits when mixing Grok accounts with other news modes.
 

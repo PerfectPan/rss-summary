@@ -16,6 +16,7 @@ import {
   projectNewsHit,
   selectNewsStoriesWithAudit,
   type NewsBriefEdition,
+  type NewsStory,
   type SelectedNewsStory
 } from "../../../editorial/index.js";
 import type { GlmResearch } from "../../../integrations/glm/index.js";
@@ -259,10 +260,16 @@ function failOrDegradeAllQueries(
   return Effect.fail(new AllNewsQueriesFailedError(unavailable));
 }
 
-export function generateRivusNewsBrief(
+/** Collected brief payload paired with the full ranked candidate stories for two-phase editing. */
+export type CollectedRivusNewsBrief = {
+  result: RivusNewsBriefResult;
+  candidates: NewsStory[];
+};
+
+export function collectRivusNewsBrief(
   value: unknown,
   dependencies: NewsBriefDependencies = {}
-): Effect.Effect<RivusNewsBriefResult, Error> {
+): Effect.Effect<CollectedRivusNewsBrief, Error> {
   return Effect.gen(function* () {
     const input = yield* Effect.try({ try: () => parseInput(value), catch: asError });
     const env = dependencies.env ?? process.env;
@@ -338,7 +345,7 @@ export function generateRivusNewsBrief(
     const { sourceStatus, warnings } = summarizeNewsSources(requests, settled);
     const generatedAt = (dependencies.now ?? (() => new Date()))().toISOString();
     if (!settled.some((result) => result._tag === "Fulfilled")) {
-      return yield* failOrDegradeAllQueries(requests, settled, {
+      const unavailable = yield* failOrDegradeAllQueries(requests, settled, {
         day: window.day,
         edition: input.edition,
         generatedAt,
@@ -347,29 +354,40 @@ export function generateRivusNewsBrief(
         warnings,
         windowLabel: window.label
       });
+      return { result: unavailable, candidates: [] };
     }
 
     const built = buildNewsStoriesWithAudit(projectSettledHits(requests, settled), window);
     const selection = selectNewsStoriesWithAudit(built.stories, topics);
     const stories = selection.stories;
     return {
-      audit: buildNewsAudit(
-        requests,
-        settled,
-        built.decisions,
-        selection.decisions,
-        built.stories.length,
-        stories.length
-      ),
-      day: window.day,
-      edition: input.edition,
-      generatedAt,
-      itemCount: stories.length,
-      warnings,
-      sourceStatus,
-      windowLabel: window.label,
-      stories,
-      topics
+      result: {
+        audit: buildNewsAudit(
+          requests,
+          settled,
+          built.decisions,
+          selection.decisions,
+          built.stories.length,
+          stories.length
+        ),
+        day: window.day,
+        edition: input.edition,
+        generatedAt,
+        itemCount: stories.length,
+        warnings,
+        sourceStatus,
+        windowLabel: window.label,
+        stories,
+        topics
+      },
+      candidates: built.stories
     };
   });
+}
+
+export function generateRivusNewsBrief(
+  value: unknown,
+  dependencies: NewsBriefDependencies = {}
+): Effect.Effect<RivusNewsBriefResult, Error> {
+  return Effect.map(collectRivusNewsBrief(value, dependencies), ({ result }) => result);
 }

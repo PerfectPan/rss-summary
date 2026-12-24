@@ -82,3 +82,110 @@ it("rejects a stream that has no native receipt", () => {
     "Grok response lacks a completed native X search receipt, valid completion or structured results."
   );
 });
+
+it("accepts display names and matching @handles while rejecting empty authors and conflicting @handles", () => {
+  const accepted = [
+    {
+      url: `https://x.com/ClaudeDevs/status/${postId}`,
+      author: "Claude Developers",
+      title: "发布",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/thsottiaux/status/${(BigInt(postId) + 1n).toString()}`,
+      author: "Thariq",
+      title: "发布",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/bcherny/status/${(BigInt(postId) + 2n).toString()}`,
+      author: "Boris Cherny (@bcherny)",
+      title: "发布",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 3n).toString()}`,
+      author: "@openai",
+      title: "发布",
+      summary: "内容。",
+      publishedAt
+    }
+  ];
+  const rejected = [
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 4n).toString()}`,
+      author: "",
+      title: "空作者",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 5n).toString()}`,
+      author: "   ",
+      title: "空白作者",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 6n).toString()}`,
+      author: "@other",
+      title: "冲突 handle",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 7n).toString()}`,
+      author: "Other (@other)",
+      title: "括号冲突 handle",
+      summary: "内容。",
+      publishedAt
+    },
+    {
+      url: `https://x.com/OpenAI/status/${(BigInt(postId) + 8n).toString()}`,
+      author: "OpenAI (@OpenAI) (@other)",
+      title: "多 handle 冲突",
+      summary: "内容。",
+      publishedAt
+    }
+  ];
+  const acquired = parseGrokStream(stream([...accepted, ...rejected]), 10, since, until);
+  expect(acquired.page.results.map(({ url }) => url)).toEqual([
+    `https://x.com/claudedevs/status/${postId}`,
+    `https://x.com/thsottiaux/status/${(BigInt(postId) + 1n).toString()}`,
+    `https://x.com/bcherny/status/${(BigInt(postId) + 2n).toString()}`,
+    `https://x.com/openai/status/${(BigInt(postId) + 3n).toString()}`
+  ]);
+  expect(acquired.page.grok?.rejectedResults).toBe(rejected.length);
+});
+
+it("still enforces allowedHandle strictly against the URL handle even when author is a display name", () => {
+  const acquired = parseGrokStream(
+    stream([
+      {
+        url: `https://x.com/other/status/${postId}`,
+        author: "Claude Developers",
+        title: "冒充昵称",
+        summary: "内容。",
+        publishedAt
+      },
+      {
+        url: `https://x.com/ClaudeDevs/status/${(BigInt(postId) + 1n).toString()}`,
+        author: "Claude Developers",
+        title: "真实账号",
+        summary: "内容。",
+        publishedAt
+      }
+    ]),
+    10,
+    since,
+    until,
+    "ClaudeDevs"
+  );
+  expect(acquired.page.results.map(({ url }) => url)).toEqual([
+    `https://x.com/claudedevs/status/${(BigInt(postId) + 1n).toString()}`
+  ]);
+  expect(acquired.page.grok?.rejectedResults).toBe(1);
+});

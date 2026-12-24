@@ -376,7 +376,12 @@ describe("rss-summary Rivus Plugin", () => {
     expect(dailyAiPrompt).not.toContain("第一个字符必须是 #");
     expect(morning.createInput({ occurrence }).text).toContain("对齐 Daily AI Digest");
     expect(noon.createInput({ occurrence }).text).toContain('"edition":"noon"');
+    expect(noon.createInput({ occurrence }).text).toContain('"phase":"collect"');
+    expect(noon.createInput({ occurrence }).text).toContain('"phase":"render"');
+    expect(noon.createInput({ occurrence }).text).toContain("简体中文");
     expect(evening.createInput({ occurrence }).text).toContain('"edition":"evening"');
+    expect(evening.createInput({ occurrence }).text).toContain('"phase":"collect"');
+    expect(evening.createInput({ occurrence }).text).toContain('"phase":"render"');
     expect(industry.createInput({ occurrence }).text).toContain('"onlyNew":true');
     expect(noon.createInput({ occurrence }).text).toContain("原样返回");
     expect(

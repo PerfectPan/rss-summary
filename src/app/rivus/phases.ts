@@ -1,6 +1,10 @@
+import { Option, Schema } from "effect";
+
 import type { RunAudit } from "../../delivery/index.js";
 import {
   applyEditorialSelectionToAudit,
+  buildDailyAiDigest,
+  dailyAiCategories,
   excludeSubscriptionResearchFailures,
   subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
@@ -15,7 +19,6 @@ import {
 import { digestView } from "../render/layouts/digest.js";
 import { dailyAiView } from "../render/layouts/daily-ai.js";
 import { renderViewMarkdown } from "../render/markdown.js";
-import { buildDailyAiDigest, dailyAiCategories } from "../../editorial/index.js";
 import { dailyAiEditorialPolicy } from "../products/daily-ai/tool.js";
 import { createDailyAiDeliveryReceipt, saveDailyAiDiagnostics } from "../../delivery/index.js";
 import { generateDailyAiDigest, type DailyAiDigestResult } from "../products/daily-ai/flow.js";
@@ -66,44 +69,63 @@ type SubscriptionToolDependencies = {
   generate?: (value: unknown) => Promise<RivusDigestResult>;
 };
 
-function parseInput(value: unknown): {
-  draft?: unknown;
-  phase?: "collect" | "select" | "render";
-  research?: unknown;
-  request: Record<string, unknown>;
-  selection?: unknown;
-} {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Subscription Tool input must be an object.");
-  }
-  const record = value as Record<string, unknown>;
-  const phase = record.phase;
-  if (phase !== undefined && phase !== "collect" && phase !== "select" && phase !== "render") {
-    throw new Error("phase must be collect, select, or render.");
-  }
-  if (phase && typeof record.occurrence !== "string") {
-    throw new Error("multi-phase subscription execution requires occurrence.");
-  }
-  const { draft, phase: _phase, research, selection, ...request } = record;
-  return {
-    draft,
-    phase,
-    research,
-    request,
-    selection
-  };
-}
-
-function cacheKey(request: Record<string, unknown>): string {
+export function cacheKey(request: Record<string, unknown>): string {
   return JSON.stringify(
     Object.fromEntries(Object.entries(request).sort(([left], [right]) => left.localeCompare(right)))
   );
 }
 
-function trimCache(cache: Map<string, CollectedRivusDigest>): void {
+function trimCache<T>(cache: Map<string, T>): void {
   while (cache.size > 8) {
     cache.delete(cache.keys().next().value!);
   }
+}
+
+export async function resolveCachedCollection<T>(
+  cache: Map<string, T>,
+  key: string,
+  refresh: boolean,
+  collect: () => Promise<T>,
+  onCollected?: (collected: T) => Promise<void>
+): Promise<T> {
+  let collected = cache.get(key);
+  if (refresh || !collected) {
+    collected = await collect();
+    cache.set(key, collected);
+    trimCache(cache);
+    if (onCollected) {
+      await onCollected(collected);
+    }
+  }
+  return collected;
+}
+
+const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
+export function parsePhaseInput(
+  value: unknown,
+  label: string,
+  allowedPhases: readonly string[],
+  requireOccurrence: boolean
+): {
+  phase: string | undefined;
+  request: Record<string, unknown>;
+  record: Record<string, unknown>;
+} {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
+    throw new Error(`${label} input must be an object.`);
+  }
+  const record = decoded.value;
+  const phase = record.phase;
+  if (phase !== undefined && (typeof phase !== "string" || !allowedPhases.includes(phase))) {
+    throw new Error(`phase must be ${allowedPhases.join(", ")}.`);
+  }
+  if (requireOccurrence && phase && typeof record.occurrence !== "string") {
+    throw new Error("multi-phase subscription execution requires occurrence.");
+  }
+  const { draft: _draft, phase: _phase, research: _research, selection: _selection, ...request } = record;
+  return { phase: typeof phase === "string" ? phase : undefined, request, record };
 }
 
 /** Three-phase Tool executor: collect evidence, select worthwhile items, then render model copy. */
@@ -116,18 +138,27 @@ export function createRivusSubscriptionExecutor(
   const cache = new Map<string, CollectedRivusDigest>();
 
   return async (value) => {
-    const input = parseInput(value);
-    if (!input.phase) {
-      return generate(input.request);
+    const { phase, request, record } = parsePhaseInput(
+      value,
+      "Subscription Tool",
+      ["collect", "select", "render"],
+      true
+    );
+    if (!phase) {
+      return generate(request);
     }
+    const input = {
+      draft: record.draft,
+      phase: phase as "collect" | "select" | "render",
+      research: record.research,
+      request,
+      selection: record.selection
+    };
 
     const key = cacheKey(input.request);
-    let collected = cache.get(key);
-    if (input.phase === "collect" || !collected) {
-      collected = await collect(input.request);
-      cache.set(key, collected);
-      trimCache(cache);
-    }
+    const collected = await resolveCachedCollection(cache, key, input.phase === "collect", () =>
+      collect(input.request)
+    );
     if (input.phase === "collect") {
       return {
         ...(collected.day ? { day: collected.day } : {}),
@@ -251,12 +282,6 @@ function parseToolInput(value: unknown): {
   return { occurrence, phase: record.phase, draft: record.draft };
 }
 
-function trimDailyAiCache(cache: Map<string, DailyAiDigestResult>): void {
-  while (cache.size > 8) {
-    cache.delete(cache.keys().next().value!);
-  }
-}
-
 export function createRivusDailyAiDigestExecutor(
   dependencies: DailyAiExecutorDependencies = {}
 ): (value: unknown) => Promise<RivusDailyAiToolResult> {
@@ -266,13 +291,13 @@ export function createRivusDailyAiDigestExecutor(
 
   return async (value) => {
     const input = parseToolInput(value);
-    let collected = cache.get(input.occurrence);
-    if (input.phase === "collect" || !collected) {
-      collected = await collect({ occurrence: input.occurrence });
-      cache.set(input.occurrence, collected);
-      trimDailyAiCache(cache);
-      await saveDiagnostics({ occurrence: input.occurrence, phase: "collect", result: collected });
-    }
+    const collected = await resolveCachedCollection(
+      cache,
+      input.occurrence,
+      input.phase === "collect",
+      () => collect({ occurrence: input.occurrence }),
+      (result) => saveDiagnostics({ occurrence: input.occurrence, phase: "collect", result })
+    );
     if (input.phase === "collect") {
       return {
         phase: "collect",
@@ -295,7 +320,7 @@ export function createRivusDailyAiDigestExecutor(
         editorialContract: {
           categories: dailyAiCategories,
           itemTarget: "No fixed item count; select meaningful changes, never fill a quota",
-          outputShape: "Array<{category, headline, refs}>",
+          outputShape: "Array<{category, headline, refs, reason?}>",
           selectionPolicy: dailyAiEditorialPolicy
         }
       };

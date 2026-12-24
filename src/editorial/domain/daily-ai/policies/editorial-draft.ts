@@ -2,12 +2,24 @@ import { invalidEditorialCollectionMessage, invalidEditorialItemMessage } from "
 import { isSameHeadline } from "../../identity/index.js";
 import {
   dailyAiCategories,
+  dailyAiReasonMaxLength,
   type DailyAiCategory,
   type DailyAiEditorialItem,
   type DailyAiEditorialIssue,
   type DailyAiEditorialValidation,
   type DailyAiEvidence
 } from "../value-objects/daily-ai.js";
+
+function normalizeOptionalReason(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  return Array.from(trimmed).slice(0, dailyAiReasonMaxLength).join("");
+}
 
 export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence[]): DailyAiEditorialValidation {
   const invalidCollection = invalidEditorialCollectionMessage(value);
@@ -47,7 +59,13 @@ export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence
       issues.push({ index, refs, reason: "unknown-reference", message: "unknown reference" });
       continue;
     }
-    items.push({ category: category as DailyAiCategory, headline, refs: [...new Set(refs)] });
+    const reason = normalizeOptionalReason(record.reason);
+    items.push({
+      category: category as DailyAiCategory,
+      headline,
+      refs: [...new Set(refs)],
+      reason
+    });
   }
   const unique: DailyAiEditorialItem[] = [];
   for (const item of items) {

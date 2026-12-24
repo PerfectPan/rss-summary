@@ -82,6 +82,8 @@ async function defaultIndustry(window: DailyAiWindow, env: NodeJS.ProcessEnv): P
   );
 }
 
+const defaultDailyAiXHandles = "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh";
+
 function parseInput(value: unknown): { occurrence: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Daily AI input must be an object.");
@@ -108,7 +110,7 @@ export async function generateDailyAiDigest(
   };
   const day = calendarDayAtOffset(input.occurrence, timezoneOffset);
   const windowLabel = formatWindowLabel(since, until, timezoneOffset);
-  const handles = (env.DAILY_AI_X_HANDLES ?? "ClaudeDevs")
+  const handles = (env.DAILY_AI_X_HANDLES ?? defaultDailyAiXHandles)
     .split(",")
     .map((handle) => handle.trim())
     .filter(Boolean);

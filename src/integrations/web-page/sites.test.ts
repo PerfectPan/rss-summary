@@ -3,9 +3,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
+import { anthropicAlignmentAdapter } from "./anthropic-alignment.js";
 import { anthropicAdapter } from "./anthropic.js";
+import { antigravityAdapter } from "./antigravity.js";
+import { deepseekAdapter } from "./deepseek.js";
 import { extractGenericWebPageEntries, type WebPageSiteAdapter } from "./dto.js";
+import { kimiAdapter } from "./kimi.js";
+import { openaiAdapter } from "./openai.js";
 import { extractWebPageEntries } from "./sites.js";
+import { zaiAdapter } from "./zai.js";
 
 const exampleSource: WebPageSubscription = {
   type: "page",
@@ -113,5 +119,137 @@ describe("web page site adapter dispatch", () => {
     }
 
     expect(spyExtract).not.toHaveBeenCalled();
+  });
+
+  it("dispatches OpenAI and Antigravity listing pages to their adapters without affecting generic pages", () => {
+    const spyOpenai = vi.fn<WebPageSiteAdapter["extract"]>(openaiAdapter.extract);
+    const spyAntigravity = vi.fn<WebPageSiteAdapter["extract"]>(antigravityAdapter.extract);
+    const adapters: readonly WebPageSiteAdapter[] = [
+      anthropicAdapter,
+      { hostname: openaiAdapter.hostname, extract: spyOpenai },
+      { hostname: antigravityAdapter.hostname, extract: spyAntigravity }
+    ];
+
+    const openaiEntries = extractWebPageEntries(
+      `<a href="/safety-alignment/misalignment-reports/sample/">
+        <span class="text-h5"><span>Sample report</span></span>
+        <div class="text-caption"><span><span>First posted: <time datetime="2026-12-20">Dec 20, 2026</time></span></span></div>
+      </a>`,
+      {
+        type: "page",
+        name: "OpenAI Misalignment Reports",
+        url: "https://openai.com/safety-alignment/misalignment-reports/",
+        pathPrefixes: ["/safety-alignment/misalignment-reports/"],
+        tags: ["Articles", "Research", "Security"]
+      },
+      adapters
+    );
+    expect(spyOpenai).toHaveBeenCalledTimes(1);
+    expect(openaiEntries).toHaveLength(1);
+
+    const antigravityEntries = extractWebPageEntries(
+      `<div id="panel-hub" class="rn-panel">
+        <article class="rn-row release-entry">
+          <a class="rn-version-tag" href="/releases?tab=hub&amp;version=2.42.0">v2.42.0</a>
+          <time datetime="2026-12-18">Dec 18, 2026</time>
+          <h3 class="rn-headline">Release headline</h3>
+        </article>
+      </div>`,
+      {
+        type: "page",
+        name: "Antigravity Changelog",
+        url: "https://antigravity.google/docs/changelog/",
+        pathPrefixes: ["/releases"],
+        tags: ["Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyAntigravity).toHaveBeenCalledTimes(1);
+    expect(antigravityEntries).toHaveLength(1);
+
+    const genericHtml = `<a href="/news/generic"><time datetime="2026-12-10">Dec 10, 2026</time><h3>Generic post</h3></a>`;
+    expect(extractWebPageEntries(genericHtml, exampleSource, adapters)).toEqual(
+      extractGenericWebPageEntries(load(genericHtml), exampleSource)
+    );
+    expect(spyOpenai).toHaveBeenCalledTimes(1);
+    expect(spyAntigravity).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatches Anthropic Alignment, Kimi, DeepSeek API, and Z.AI listing pages to their adapters", () => {
+    const spyAlignment = vi.fn<WebPageSiteAdapter["extract"]>(anthropicAlignmentAdapter.extract);
+    const spyKimi = vi.fn<WebPageSiteAdapter["extract"]>(kimiAdapter.extract);
+    const spyDeepseek = vi.fn<WebPageSiteAdapter["extract"]>(deepseekAdapter.extract);
+    const spyZai = vi.fn<WebPageSiteAdapter["extract"]>(zaiAdapter.extract);
+    const adapters: readonly WebPageSiteAdapter[] = [
+      { hostname: anthropicAlignmentAdapter.hostname, extract: spyAlignment },
+      { hostname: kimiAdapter.hostname, extract: spyKimi },
+      { hostname: deepseekAdapter.hostname, extract: spyDeepseek },
+      { hostname: zaiAdapter.hostname, extract: spyZai }
+    ];
+
+    const alignmentEntries = extractWebPageEntries(
+      `<a href="sample/" class="note"><h3>Sample note</h3><div class="meta">Published December 22nd, 2026</div></a>`,
+      {
+        type: "page",
+        name: "Anthropic Alignment",
+        url: "https://alignment.anthropic.com/reports/",
+        pathPrefixes: ["/reports/"],
+        tags: ["Articles", "Research", "Security"]
+      },
+      adapters
+    );
+    expect(spyAlignment).toHaveBeenCalledTimes(1);
+    expect(alignmentEntries).toHaveLength(1);
+
+    const kimiEntries = extractWebPageEntries(
+      `<div><a href="/blog/kimi-k3" aria-label="Kimi K3"></a><p>2026-12-22</p></div>`,
+      {
+        type: "page",
+        name: "Kimi Blog",
+        url: "https://www.kimi.ai/blog",
+        pathPrefixes: ["/blog/"],
+        tags: ["Articles", "Research", "News"]
+      },
+      adapters
+    );
+    expect(spyKimi).toHaveBeenCalledTimes(1);
+    expect(kimiEntries).toHaveLength(1);
+
+    const deepseekEntries = extractWebPageEntries(
+      `<article><h2 id="date-2026-12-14">Date: 2026-12-14</h2><h3 id="update-1">Update 1</h3><p>Summary text.</p></article>`,
+      {
+        type: "page",
+        name: "DeepSeek API Updates",
+        url: "https://api-docs.deepseek.com/updates/",
+        pathPrefixes: ["/updates", "/news/"],
+        tags: ["Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyDeepseek).toHaveBeenCalledTimes(1);
+    expect(deepseekEntries).toHaveLength(1);
+
+    const zaiEntries = extractWebPageEntries(
+      `<div class="update-container" id="2026-08-26"><div data-component-part="update-label">2026-08-26</div><div data-component-part="update-description">GLM-5.3-Flash</div><div data-component-part="update-content"><p><a href="/guides/vlm/glm-5.3-flash">Guide</a></p></div></div>`,
+      {
+        type: "page",
+        name: "Z.AI Release Notes",
+        url: "https://docs.z.ai/release-notes/new-released",
+        pathPrefixes: ["/guides/"],
+        tags: ["Articles", "Developer Tools", "News"]
+      },
+      adapters
+    );
+    expect(spyZai).toHaveBeenCalledTimes(1);
+    expect(zaiEntries).toHaveLength(1);
+
+    const genericHtml = `<a href="/news/generic"><time datetime="2026-12-10">Dec 10, 2026</time><h3>Generic post</h3></a>`;
+    expect(extractWebPageEntries(genericHtml, exampleSource, adapters)).toEqual(
+      extractGenericWebPageEntries(load(genericHtml), exampleSource)
+    );
+    expect(spyAlignment).toHaveBeenCalledTimes(1);
+    expect(spyKimi).toHaveBeenCalledTimes(1);
+    expect(spyDeepseek).toHaveBeenCalledTimes(1);
+    expect(spyZai).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,6 +7,7 @@ import {
   startOfCalendarDay
 } from "../../../../kernel/index.js";
 import { isSameTitleEvent } from "../../identity/index.js";
+import { qualityRejectionReason } from "./news-quality.js";
 import type {
   NewsHitDecision,
   NewsHitRejectionReason,
@@ -97,6 +98,10 @@ function rejectionReasonForHit(hit: NewsSearchHit, window: NewsTimeWindow): News
   }
   if (rejectsForAuthority(hit)) {
     return "insufficient-authority";
+  }
+  const qualityReason = qualityRejectionReason(hit);
+  if (qualityReason) {
+    return qualityReason;
   }
   const content = normalizeSearchText([hit.title, hit.summary, hit.snippet].filter(Boolean).join(" "));
   const subjectContent = normalizeSearchText(`${content} ${hit.siteName ?? ""}`);

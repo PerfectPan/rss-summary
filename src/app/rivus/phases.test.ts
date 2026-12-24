@@ -339,6 +339,50 @@ describe("Rivus Daily AI Tool", () => {
     });
   });
 
+  it("persists optional draft reason in diagnostics while omitting it from rendered Markdown", async () => {
+    const fixture: DailyAiDigestResult = collectedFixture();
+    const saveDiagnostics = vi.fn<() => Promise<void>>(async () => {});
+    const execute = createRivusDailyAiDigestExecutor({
+      collect: async () => fixture,
+      saveDiagnostics
+    });
+    const occurrence = fixture.deliveryReceipt.occurrence;
+    await execute({ occurrence, phase: "collect" });
+
+    const rendered = await execute({
+      occurrence,
+      phase: "render",
+      draft: [
+        {
+          category: "开发生态",
+          headline: "Codex 2.0 调整工具调用机制",
+          refs: ["official:openai-codex-2"],
+          reason: "  面向开发者的工具调用变更，归入开发生态  "
+        }
+      ]
+    });
+    if (rendered.phase !== "render") {
+      throw new Error("Expected render");
+    }
+    expect(rendered.itemCount).toBe(1);
+    expect(rendered.markdown).toContain("Codex 2.0 调整工具调用机制");
+    expect(rendered.markdown).not.toContain("面向开发者的工具调用变更");
+    expect(saveDiagnostics).toHaveBeenLastCalledWith({
+      occurrence,
+      phase: "render",
+      result: expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            category: "开发生态",
+            headline: "Codex 2.0 调整工具调用机制",
+            refs: ["official:openai-codex-2"],
+            reason: "面向开发者的工具调用变更，归入开发生态"
+          })
+        ]
+      })
+    });
+  });
+
   it("renders an intentionally empty selection without forcing release noise into delivery", async () => {
     const collect = vi.fn<() => Promise<ReturnType<typeof collectedFixture>>>(async () => collectedFixture());
     const execute = createRivusDailyAiDigestExecutor({ collect, saveDiagnostics: async () => {} });
