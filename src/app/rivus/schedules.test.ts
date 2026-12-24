@@ -161,7 +161,7 @@ describe("rss-summary/rivus-schedules", () => {
     expect(card.body.elements.some((el) => el.text?.content === "采集说明：3 组查询由 DeepSeek 补充采集")).toBe(true);
   });
 
-  it("round-trips Daily AI source-named badges cleanly into Feishu Card 2.0 without double arrows or double escaping", () => {
+  it("round-trips a single primary Daily AI badge per item into Feishu Card 2.0 without double arrows or double escaping", () => {
     const markdown = renderViewMarkdown(
       dailyAiView({
         day: "2026-12-22",
@@ -170,7 +170,17 @@ describe("rss-summary/rivus-schedules", () => {
           {
             category: "模型发布",
             headline: "Claude Opus 5.6 与 Sonnet 5.6 发布",
-            refs: ["official:anthropic", "official:bracketed", "x:1", "x:2"]
+            refs: ["x:1", "official:anthropic", "official:bracketed", "x:2"]
+          },
+          {
+            category: "开发生态",
+            headline: "Vendor 官方工具更新",
+            refs: ["official:bracketed"]
+          },
+          {
+            category: "开发生态",
+            headline: "ClaudeDevs 分享两则开发更新",
+            refs: ["x:1", "x:2"]
           }
         ],
         evidence: [
@@ -217,22 +227,28 @@ describe("rss-summary/rivus-schedules", () => {
 
     const presentation = automationPresentationForText(markdown, "daily-ai");
     expect(presentation.sections[0]?.items[0]?.sources).toEqual([
-      { label: "Anthropic News", url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" },
-      { label: "Vendor [Official]", url: "https://example.com/note" },
-      { label: "X @claudedevs #1", url: "https://x.com/claudedevs/status/1" },
-      { label: "X @claudedevs #2", url: "https://x.com/claudedevs/status/2" }
+      { label: "Anthropic News", url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" }
+    ]);
+    expect(presentation.sections[1]?.items[0]?.sources).toEqual([
+      { label: "Vendor [Official]", url: "https://example.com/note" }
+    ]);
+    expect(presentation.sections[1]?.items[1]?.sources).toEqual([
+      { label: "X @claudedevs", url: "https://x.com/claudedevs/status/1" }
     ]);
 
     const card = renderRssPresentationToFeishuCard(presentation).card as {
       body: { elements: Array<{ tag: string; content?: string }> };
     };
-    const itemLine = card.body.elements.find((element) => element.content?.includes("Claude Opus 5.6"))?.content ?? "";
-    expect(itemLine).toContain("[Anthropic News ↗](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)");
-    expect(itemLine).toContain("[Vendor \\[Official\\] ↗](https://example.com/note)");
-    expect(itemLine).toContain("[X @claudedevs #1 ↗](https://x.com/claudedevs/status/1)");
-    expect(itemLine).toContain("[X @claudedevs #2 ↗](https://x.com/claudedevs/status/2)");
-    expect(itemLine).not.toContain("↗ Anthropic");
-    expect(itemLine).not.toContain("\\\\");
+    const modelLine = card.body.elements.find((element) => element.content?.includes("Claude Opus 5.6"))?.content ?? "";
+    expect(modelLine).toBe(
+      "• Claude Opus 5.6 与 Sonnet 5.6 发布 [Anthropic News ↗](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)"
+    );
+    const vendorLine =
+      card.body.elements.find((element) => element.content?.includes("Vendor 官方工具更新"))?.content ?? "";
+    expect(vendorLine).toContain("[Vendor \\[Official\\] ↗](https://example.com/note)");
+    expect(vendorLine).not.toContain("\\\\");
+    const xLine = card.body.elements.find((element) => element.content?.includes("ClaudeDevs"))?.content ?? "";
+    expect(xLine).toBe("• ClaudeDevs 分享两则开发更新 [X @claudedevs ↗](https://x.com/claudedevs/status/1)");
   });
 
   it("rejects empty presentations when rendering a Feishu Card 2.0", () => {

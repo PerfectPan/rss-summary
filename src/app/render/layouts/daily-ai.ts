@@ -11,8 +11,19 @@ export type DailyAiDigestDocument = {
   warnings: string[];
 };
 
-function resolvedLinkUrl(url: string): string {
-  return canonicalizeUrl(url) ?? url;
+const SOURCE_TIER_PRIORITY: Readonly<Record<DailyAiEvidence["tier"], number>> = {
+  official: 0,
+  authoritative: 1,
+  aggregator: 2,
+  unverified: 3
+};
+
+function resolvedLinkUrl(url: string): { url: string; canonical: boolean } {
+  const canonical = canonicalizeUrl(url);
+  if (!canonical) {
+    return { url, canonical: false };
+  }
+  return { url: canonical, canonical: /^https?:$/u.test(new URL(canonical).protocol) };
 }
 
 function hostFallbackLabel(url: string): string {
@@ -51,46 +62,57 @@ function sourceBaseLabel(source: DailyAiEvidence, resolvedUrl: string): string {
   return markdownLinkText(raw);
 }
 
+type ResolvedEvidence = {
+  source: DailyAiEvidence;
+  url: string;
+  canonical: boolean;
+  tierPriority: number;
+};
+
+function selectPrimarySource(
+  evidence: readonly DailyAiEvidence[],
+  refs: readonly string[]
+): ResolvedEvidence | undefined {
+  let best: ResolvedEvidence | undefined;
+  for (const ref of refs) {
+    const source = evidence.find((candidate) => candidate.id === ref);
+    if (!source) {
+      continue;
+    }
+    const { url, canonical } = resolvedLinkUrl(source.url);
+    const current: ResolvedEvidence = {
+      source,
+      url,
+      canonical,
+      tierPriority: SOURCE_TIER_PRIORITY[source.tier]
+    };
+    if (
+      !best ||
+      current.tierPriority < best.tierPriority ||
+      (current.tierPriority === best.tierPriority && current.canonical && !best.canonical)
+    ) {
+      best = current;
+    }
+  }
+  return best;
+}
+
 function numberedItem(
   evidence: DailyAiEvidence[],
   urlLabels: Map<string, string>,
   item: DailyAiEditorialItem,
   number: number
 ): ViewItem {
-  const seenItemUrls = new Set<string>();
-  const resolved: Array<{ baseLabel: string; url: string }> = [];
-  for (const ref of item.refs) {
-    const source = evidence.find((candidate) => candidate.id === ref);
-    if (!source) {
-      continue;
-    }
-    const url = resolvedLinkUrl(source.url);
-    if (seenItemUrls.has(url)) {
-      continue;
-    }
-    seenItemUrls.add(url);
-    let baseLabel = urlLabels.get(url);
+  const primary = selectPrimarySource(evidence, item.refs);
+  const links: ViewItem["links"] = [];
+  if (primary) {
+    let baseLabel = urlLabels.get(primary.url);
     if (baseLabel === undefined) {
-      baseLabel = sourceBaseLabel(source, url);
-      urlLabels.set(url, baseLabel);
+      baseLabel = sourceBaseLabel(primary.source, primary.url);
+      urlLabels.set(primary.url, baseLabel);
     }
-    resolved.push({ baseLabel, url });
+    links.push({ text: `↗ ${baseLabel}`, url: primary.url });
   }
-
-  const labelTotals = new Map<string, number>();
-  for (const entry of resolved) {
-    labelTotals.set(entry.baseLabel, (labelTotals.get(entry.baseLabel) ?? 0) + 1);
-  }
-  const labelIndexes = new Map<string, number>();
-  const links: ViewItem["links"] = resolved.map(({ baseLabel, url }) => {
-    const total = labelTotals.get(baseLabel) ?? 1;
-    if (total === 1) {
-      return { text: `↗ ${baseLabel}`, url };
-    }
-    const ordinal = (labelIndexes.get(baseLabel) ?? 0) + 1;
-    labelIndexes.set(baseLabel, ordinal);
-    return { text: `↗ ${baseLabel} #${ordinal}`, url };
-  });
 
   return {
     shape: "numbered",
@@ -101,7 +123,7 @@ function numberedItem(
   };
 }
 
-/** Lay the Daily AI digest out as a View IR document with source-named inline badges. */
+/** Lay the Daily AI digest out as a View IR document with one primary inline source badge per item. */
 export function dailyAiView(document: DailyAiDigestDocument): ViewDocument {
   const urlLabels = new Map<string, string>();
   const sections = dailyAiCategories

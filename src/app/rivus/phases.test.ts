@@ -508,4 +508,72 @@ describe("Rivus Daily AI Tool", () => {
     expect(rendered).toMatchObject({ phase: "render", itemCount: 1 });
     expect(collect).toHaveBeenCalledTimes(1);
   });
+
+  it("renders only one primary link in markdown while retaining all cited refs in receipt and diagnostics", async () => {
+    const fixture: DailyAiDigestResult = collectedFixture();
+    fixture.evidence = [
+      {
+        id: "x:openaidevs-1",
+        title: "Codex update 1",
+        url: "https://x.com/openaidevs/status/101",
+        publishedAt: "2026-08-10T02:00:00Z",
+        excerpt: "post 1",
+        tier: "unverified",
+        sourceName: "@openaidevs · X（Grok 整理）"
+      },
+      {
+        id: "x:thsottiaux-1",
+        title: "Codex update 2",
+        url: "https://x.com/thsottiaux/status/202",
+        publishedAt: "2026-08-10T02:05:00Z",
+        excerpt: "post 2",
+        tier: "unverified",
+        sourceName: "@thsottiaux · X（Grok 整理）"
+      },
+      ...fixture.evidence
+    ];
+    const saveDiagnostics = vi.fn<() => Promise<void>>(async () => {});
+    const execute = createRivusDailyAiDigestExecutor({
+      collect: async () => fixture,
+      saveDiagnostics
+    });
+    const occurrence = fixture.deliveryReceipt.occurrence;
+
+    await execute({ occurrence, phase: "collect" });
+    const rendered = await execute({
+      occurrence,
+      phase: "render",
+      draft: [
+        {
+          category: "开发生态",
+          headline: "OpenAI 发布 Codex 2.0，工具调用延迟降低 30%",
+          refs: ["x:openaidevs-1", "x:thsottiaux-1", "official:openai-codex-2"]
+        }
+      ]
+    });
+    if (rendered.phase !== "render") {
+      throw new Error("Expected render");
+    }
+    expect(rendered.markdown).toContain(
+      "1. OpenAI 发布 Codex 2.0，工具调用延迟降低 30% [↗ OpenAI](https://openai.com/news/codex-2)"
+    );
+    expect(rendered.markdown).not.toContain("https://x.com/openaidevs/status/101");
+    expect(rendered.markdown).not.toContain("https://x.com/thsottiaux/status/202");
+    expect(rendered.deliveryReceipt.evidenceIds).toEqual([
+      "x:openaidevs-1",
+      "x:thsottiaux-1",
+      "official:openai-codex-2"
+    ]);
+    expect(saveDiagnostics).toHaveBeenLastCalledWith({
+      occurrence,
+      phase: "render",
+      result: expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            refs: ["x:openaidevs-1", "x:thsottiaux-1", "official:openai-codex-2"]
+          })
+        ]
+      })
+    });
+  });
 });

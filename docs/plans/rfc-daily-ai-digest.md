@@ -72,8 +72,10 @@ quota or discarding source content.
   attribution (such as `@handle 称`) and source labels; headlines do not append repetitive
   `未独立核验` / `未经独立核验` suffixes, and a current post about an old event is not a new
   announcement.
-- Each event links its evidence through compact inline source badges. Repeated labels from the same
-  provider collapse to one visible badge, and there is no repeated trailing source list.
+- Each event renders one primary inline source badge (preferring higher-tier evidence: `official` >
+  `authoritative` > `aggregator` > `unverified`, then valid URL, then the draft's `refs` order),
+  omitting additional refs from rendered output while keeping all cited `refs` in audit and delivery
+  receipts, with no repeated trailing source list.
 
 ## Delivery state
 
