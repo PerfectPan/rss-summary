@@ -9,6 +9,7 @@ import { listRunArtifacts } from "../../../delivery/index.js";
 import { parseCliArgs } from "../../config/argv.js";
 import { applyCliArgs, loadEnvConfig } from "../../config/env.js";
 import { AppLive, appLiveOptions } from "../../layers.js";
+import { requestUrl } from "../../../../tests/support/request-url.js";
 
 // The notifier writes to stdout; capture it instead of mocking the old module.
 let restoreStdout: (() => void) | undefined;
@@ -62,7 +63,7 @@ const feedXml = `<?xml version="1.0" encoding="UTF-8"?>
 
 beforeEach(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL): Promise<Response> => {
-    const url = typeof input === "string" ? input : input.toString();
+    const url = requestUrl(input);
     if (url === "https://example.com/feed") {
       return new Response(feedXml, {
         status: 200,

@@ -6,7 +6,7 @@ import { recordResearch } from "../../../delivery/index.js";
 import { GlmReader } from "../../../reading/index.js";
 import { runPluginEffect } from "../../runtime.js";
 import { createGlmResearch, type GlmResearch } from "../../../integrations/glm/index.js";
-import { parseCommandOptions, runCliCommand, type Writable } from "../shared/cli.js";
+import { parseCommandOptions, runCliCommand, writeUsage, type Writable } from "../shared/cli.js";
 
 type ResearchCommandDeps = {
   env?: NodeJS.ProcessEnv;
@@ -64,15 +64,13 @@ async function readStdin(stdin: AsyncIterable<Uint8Array | string> | undefined):
   return text;
 }
 
-function writeHelp(stdout: Writable): void {
-  stdout.write(`Usage:
-  rss-summary research add [--file <path>] [--state-file .state/feed-state.json]
-  rss-summary research add < suggestions.txt
-  rss-summary research search --query <query> --domains <host,host>
-  rss-summary research read --url <public-url>
-  rss-summary research help
-`);
-}
+const researchUsage = [
+  "rss-summary research add [--file <path>] [--state-file .state/feed-state.json]",
+  "rss-summary research add < suggestions.txt",
+  "rss-summary research search --query <query> --domains <host,host>",
+  "rss-summary research read --url <public-url>",
+  "rss-summary research help"
+];
 
 type GlmResearchDependencies = {
   env?: NodeJS.ProcessEnv;
@@ -162,7 +160,7 @@ export async function runResearchCommand(
       return 0;
     }
 
-    writeHelp(stdout);
+    writeUsage(stdout, researchUsage);
     return args.command === "help" ? 0 : 1;
   });
 }

@@ -88,24 +88,30 @@ const envString = (name: string): Config.Config<string | undefined> =>
 
 const asError = (cause: unknown): Error => (cause instanceof Error ? cause : new Error(String(cause)));
 
-function parseGithubFeedSource(value: string | undefined): GithubFeedSource {
+function parseEnumEnv<const T extends string>(
+  value: string | undefined,
+  allowed: readonly [T, T],
+  fallback: T,
+  name: string
+): T {
   if (!value) {
-    return "home";
+    return fallback;
   }
-  if (value === "home" || value === "events") {
-    return value;
+  if (value === allowed[0]) {
+    return allowed[0];
   }
-  throw new Error("GITHUB_FEED_SOURCE must be either 'home' or 'events'.");
+  if (value === allowed[1]) {
+    return allowed[1];
+  }
+  throw new Error(`${name} must be either '${allowed[0]}' or '${allowed[1]}'.`);
+}
+
+function parseGithubFeedSource(value: string | undefined): GithubFeedSource {
+  return parseEnumEnv(value, ["home", "events"], "home", "GITHUB_FEED_SOURCE");
 }
 
 function parseGithubHomeFetch(value: string | undefined): GithubHomeFetch {
-  if (!value) {
-    return "conduit";
-  }
-  if (value === "conduit" || value === "browser") {
-    return value;
-  }
-  throw new Error("GITHUB_HOME_FETCH must be either 'conduit' or 'browser'.");
+  return parseEnumEnv(value, ["conduit", "browser"], "conduit", "GITHUB_HOME_FETCH");
 }
 
 function numberFrom(value: string | undefined, fallback: number): number {
@@ -227,15 +233,11 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): Effect.Effe
         ),
       catch: asError
     });
-    return {
+    const result: AppConfig = {
       username,
-      ...(token === undefined ? {} : { token }),
       githubFeedSource,
       githubHomeFetch,
       githubHomeStorageState: value.githubHomeStorageState ?? defaultGithubHomeStorageState,
-      ...(value.githubHomeBrowserChannel === undefined
-        ? {}
-        : { githubHomeBrowserChannel: value.githubHomeBrowserChannel }),
       webhookUrl: dryRun ? undefined : value.notifyWebhookUrl,
       outputFormat: value.feedOutputFormat === "json" ? ("json" as const) : ("markdown" as const),
       eventPages: numberFrom(value.feedEventPages, 3),
@@ -264,7 +266,14 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): Effect.Effe
         glmFallback: value.articleGlmFallback === "true"
       },
       raw: env
-    } satisfies AppConfig;
+    };
+    if (token !== undefined) {
+      result.token = token;
+    }
+    if (value.githubHomeBrowserChannel !== undefined) {
+      result.githubHomeBrowserChannel = value.githubHomeBrowserChannel;
+    }
+    return result;
   });
   return Effect.provideService(
     config,
@@ -274,18 +283,14 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): Effect.Effe
   );
 }
 
-/** Layer CLI arguments over the environment configuration. */
-export function applyCliArgs(config: AppConfig, args: CliArgs): AppConfig {
-  const env = config.raw;
-  const dryRun = args.dryRun === true || config.dryRun;
+function applyCliWindow(
+  args: CliArgs,
+  env: NodeJS.ProcessEnv
+): Pick<
+  AppConfig,
+  "eventPages" | "perPage" | "windowHours" | "since" | "until" | "day" | "timezoneOffset" | "maxRepos" | "maxPapers"
+> {
   return {
-    ...config,
-    username: args.username ?? config.username,
-    githubFeedSource: args.githubFeedSource ? parseGithubFeedSource(args.githubFeedSource) : config.githubFeedSource,
-    githubHomeFetch: args.githubHomeFetch ? parseGithubHomeFetch(args.githubHomeFetch) : config.githubHomeFetch,
-    githubHomeStorageState: args.githubHomeStorageState ?? config.githubHomeStorageState,
-    webhookUrl: dryRun ? undefined : env.NOTIFY_WEBHOOK_URL,
-    outputFormat: args.json || config.outputFormat === "json" ? "json" : "markdown",
     eventPages: numberFrom(args.pages ?? env.FEED_EVENT_PAGES, 3),
     perPage: numberFrom(args.perPage ?? env.FEED_PER_PAGE, 100),
     windowHours: numberFrom(args.windowHours ?? env.FEED_WINDOW_HOURS, 36),
@@ -294,11 +299,27 @@ export function applyCliArgs(config: AppConfig, args: CliArgs): AppConfig {
     day: args.day ?? env.FEED_DAY,
     timezoneOffset: args.timezoneOffset ?? env.FEED_TIMEZONE_OFFSET ?? "+08:00",
     maxRepos: numberFrom(args.maxRepos ?? env.FEED_MAX_REPOS, 30),
-    maxPapers: Math.min(numberFrom(args.maxPapers ?? env.FEED_MAX_PAPERS, 8), 8),
+    maxPapers: Math.min(numberFrom(args.maxPapers ?? env.FEED_MAX_PAPERS, 8), 8)
+  };
+}
+
+function applyCliFlags(
+  config: AppConfig,
+  args: CliArgs,
+  env: NodeJS.ProcessEnv
+): Pick<AppConfig, "dryRun" | "onlyNew" | "rssOnly" | "outputFormat" | "webhookUrl"> {
+  const dryRun = args.dryRun === true || config.dryRun;
+  return {
     dryRun,
     onlyNew: args.onlyNew === true || env.FEED_ONLY_NEW === "1" || env.FEED_ONLY_NEW === "true",
     rssOnly: args.rssOnly === true || env.FEED_RSS_ONLY === "1" || env.FEED_RSS_ONLY === "true",
-    stateFile: args.stateFile ?? env.FEED_STATE_FILE ?? defaultStateFile,
+    outputFormat: args.json || config.outputFormat === "json" ? "json" : "markdown",
+    webhookUrl: dryRun ? undefined : env.NOTIFY_WEBHOOK_URL
+  };
+}
+
+function applyCliSources(args: CliArgs, env: NodeJS.ProcessEnv): Pick<AppConfig, "rssFeeds" | "industrySources"> {
+  return {
     rssFeeds: loadFeedSubscriptions(env.RSS_FEEDS, args.rssFeedsFile ?? env.RSS_FEEDS_FILE),
     industrySources: loadIndustrySources(
       env.INDUSTRY_SOURCES ?? env.INDUSTRY_FEEDS,
@@ -307,7 +328,23 @@ export function applyCliArgs(config: AppConfig, args: CliArgs): AppConfig {
         env.INDUSTRY_SOURCES_FILE ??
         env.INDUSTRY_FEEDS_FILE ??
         defaultIndustrySourcesFile()
-    ),
+    )
+  };
+}
+
+/** Layer CLI arguments over the environment configuration. */
+export function applyCliArgs(config: AppConfig, args: CliArgs): AppConfig {
+  const env = config.raw;
+  return {
+    ...config,
+    username: args.username ?? config.username,
+    githubFeedSource: args.githubFeedSource ? parseGithubFeedSource(args.githubFeedSource) : config.githubFeedSource,
+    githubHomeFetch: args.githubHomeFetch ? parseGithubHomeFetch(args.githubHomeFetch) : config.githubHomeFetch,
+    githubHomeStorageState: args.githubHomeStorageState ?? config.githubHomeStorageState,
+    ...applyCliFlags(config, args, env),
+    ...applyCliWindow(args, env),
+    stateFile: args.stateFile ?? env.FEED_STATE_FILE ?? defaultStateFile,
+    ...applyCliSources(args, env),
     industryStateFile: args.industryStateFile ?? env.INDUSTRY_STATE_FILE ?? defaultIndustryStateFile,
     runLogDir: args.runLogDir ?? env.FEED_RUN_LOG_DIR ?? defaultRunLogDir
   };

@@ -3,33 +3,28 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { products } from "../products/index.js";
+import { writeUsage, type Writable } from "../products/shared/cli.js";
 import { runGithubHomeCommand } from "./github-home.js";
 import { runRunsCommand } from "./runs.js";
-
-type Writable = {
-  write(chunk: string): unknown;
-};
 
 type CliDeps = {
   stdout?: Writable;
   stderr?: Writable;
 };
 
-function writeHelp(stdout: Writable): void {
-  stdout.write(`Usage:
-  rss-summary digest [--rss-only] [digest options]
-  rss-summary github-home login [--storage-state .state/github-home-storage.json]
-  rss-summary feeds add --url <rss-url> [--name <name>] [--tags ai,mcp]
-  rss-summary feeds remove --url <rss-url>
-  rss-summary feeds delete --url <rss-url>
-  rss-summary feeds list
-  rss-summary feeds test
-  rss-summary research add [--file <path>] [--state-file .state/feed-state.json]
-  rss-summary runs list|failures
-  rss-summary runs show <artifact-path-or-label>
-  rss-summary industry [--json] [--day YYYY-MM-DD] [--only-new] [--dry-run]
-`);
-}
+const cliUsage = [
+  "rss-summary digest [--rss-only] [digest options]",
+  "rss-summary github-home login [--storage-state .state/github-home-storage.json]",
+  "rss-summary feeds add --url <rss-url> [--name <name>] [--tags ai,mcp]",
+  "rss-summary feeds remove --url <rss-url>",
+  "rss-summary feeds delete --url <rss-url>",
+  "rss-summary feeds list",
+  "rss-summary feeds test",
+  "rss-summary research add [--file <path>] [--state-file .state/feed-state.json]",
+  "rss-summary runs list|failures",
+  "rss-summary runs show <artifact-path-or-label>",
+  "rss-summary industry [--json] [--day YYYY-MM-DD] [--only-new] [--dry-run]"
+];
 
 export async function runCliCommand(argv: string[] = process.argv.slice(2), deps: CliDeps = {}): Promise<number> {
   const stdout = deps.stdout ?? process.stdout;
@@ -53,11 +48,11 @@ export async function runCliCommand(argv: string[] = process.argv.slice(2), deps
   }
 
   if (command === "help" || command === "--help" || command === "-h") {
-    writeHelp(stdout);
+    writeUsage(stdout, cliUsage);
     return 0;
   }
 
-  writeHelp(stdout);
+  writeUsage(stdout, cliUsage);
   return 1;
 }
 

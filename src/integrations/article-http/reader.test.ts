@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { requestUrl } from "../../../tests/support/request-url.js";
 import { extractArticle } from "./mapper.js";
 import { ArticleResearchClient } from "./reader.js";
 
@@ -69,7 +70,7 @@ describe("article research", () => {
     const client = new ArticleResearchClient({
       extract: extractArticle,
       fetch: async (url, init) => {
-        expect(String(url)).toBe("https://example.com/article");
+        expect(requestUrl(url)).toBe("https://example.com/article");
         expect(init?.signal).toBeInstanceOf(AbortSignal);
         return new Response(`<article><h1>Useful article</h1><p>${"Grounded content. ".repeat(10)}</p></article>`, {
           headers: { "content-type": "text/html" },

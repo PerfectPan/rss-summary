@@ -80,18 +80,20 @@ export function mergeSearches(sources: readonly SearchSource[]): ProviderSearch 
         return yield* Effect.fail(primary.failure);
       }
       const primaryTrigger = primary._tag === "Failure" ? primary.failure : undefined;
-      return yield* Effect.succeed({
+      const merged: SearchPage = {
         ...base!,
         resultCount: results.length,
         results,
-        mergedSources: records,
-        ...(primaryTrigger !== undefined
-          ? {
-              providerFallback: {
-                triggeredBy: isSearchFailure(primaryTrigger) ? primaryTrigger.code : "unknown"
-              }
-            }
-          : {})
-      });
+        mergedSources: records
+      };
+      if (primaryTrigger !== undefined) {
+        return yield* Effect.succeed({
+          ...merged,
+          providerFallback: {
+            triggeredBy: isSearchFailure(primaryTrigger) ? primaryTrigger.code : "unknown"
+          }
+        });
+      }
+      return yield* Effect.succeed(merged);
     });
 }

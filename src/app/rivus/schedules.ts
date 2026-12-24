@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../kernel/index.js";
 import { dailyAiAutomation } from "../products/daily-ai/automation.js";
 import {
   createDailyAiToolExecutor,
@@ -298,12 +299,12 @@ function buildTool(
   execute: (input: unknown) => Promise<unknown>
 ): RivusScheduleToolDefinition {
   const jsonSchema = asJsonSchema(descriptor.inputSchema);
-  return {
+  return omitUndefined({
     name: SAFE_TOOL_NAMES[legacyId]!,
     description: descriptor.description,
-    ...(jsonSchema === undefined ? {} : { jsonSchema }),
-    execute: (input) => execute(input)
-  };
+    jsonSchema,
+    execute: (input: unknown) => execute(input)
+  });
 }
 
 /** Creates native Rivus v2 `ScheduleJob` declarations for all `rss-summary` scheduled digests. */
@@ -316,9 +317,9 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
   const timeZone = options.timeZone ?? "Asia/Shanghai";
   const deps = options.dependencies ?? {};
 
-  const executeDigest = createSubscriptionsToolExecutor({
-    ...(deps.generateDigest ? { generateDigest: deps.generateDigest } : {})
-  });
+  const executeDigest = createSubscriptionsToolExecutor(
+    deps.generateDigest ? { generateDigest: deps.generateDigest } : {}
+  );
   const executeDailyAi = deps.generateDailyAiDigest ?? createDailyAiToolExecutor();
   const executeNews = deps.generateNewsBrief ?? executeNewsBrief;
   const executeResearch = deps.researchArticle ?? createArticleResearchExecutor();

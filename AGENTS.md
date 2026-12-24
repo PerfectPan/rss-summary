@@ -80,7 +80,7 @@ Where code goes — the source tree is `src/kernel`, four business modules (`acq
 - The authoritative dependency rules are `scripts/architecture/boundaries.ts`, enforced with zero violations by `tests/repo/architecture.test.ts`. When a change needs an exception, change the rules file deliberately in the same PR — do not weaken the test.
 - Unit tests sit next to the file they exercise (`<name>.test.ts` beside `<name>.ts`; enforced by `scripts/check-test-layout.mjs`). End-to-end golden snapshots, repository fixtures, repo harness tests, and shared adapter suites live under `tests/` (`golden/`, `fixtures/`, `repo/`, `support/`); never edit a golden snapshot to make a change pass.
 - Terminology for domain words (Item, Evidence, Ledger, Edition, View IR, integration, …) is in `CONTEXT.md`.
-- JavaScript or TypeScript projects take shared lint, format, and `tsconfig` rules from the `PerfectPan/lint-config` repository; see its README. Extend those shared configs instead of copying them.
+- JavaScript or TypeScript projects take shared lint, format, and `tsconfig` rules from the `PerfectPan/lint-config` repository; see its README. Extend those shared configs instead of copying them. Do not relax shared lint/fmt rules in `vite.config.ts` or add standalone oxlint/oxfmt config files (`tests/repo/vite-config-policy.test.ts` enforces this).
 
 ## Runtime Shape
 

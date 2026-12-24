@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Effect } from "effect";
 
+import { requestUrl } from "../../../../tests/support/request-url.js";
 import { Notifier, NotifierLive } from "../../index.js";
 
 function send(options: Parameters<typeof NotifierLive>[0], markdown: string): Promise<void> {
@@ -27,7 +28,10 @@ describe("notifier", () => {
           }
         },
         fetch: async (url, init) => {
-          calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+          if (typeof init?.body !== "string") {
+            throw new Error("Expected JSON string body");
+          }
+          calls.push({ url: requestUrl(url), body: JSON.parse(init.body) });
           return new Response("ok", { status: 200 });
         }
       },

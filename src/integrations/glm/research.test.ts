@@ -5,7 +5,7 @@ import { createGlmResearch } from "./research.js";
 function clientWith(payload: unknown, { sse = true, isError = false } = {}) {
   const fetchMock = vi.fn<(_url: unknown, init?: RequestInit) => Promise<Response>>(
     async (_url: unknown, init?: RequestInit) => {
-      const request = JSON.parse(String(init?.body));
+      const request = JSON.parse(typeof init?.body === "string" ? init.body : "");
       if (request.method === "notifications/initialized") {
         return new Response(null, { status: 202 });
       }
@@ -52,7 +52,7 @@ describe("GLM research composition", () => {
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const request = fetchMock.mock.calls[2]![1]!;
-    expect(JSON.parse(String(request.body))).toMatchObject({
+    expect(JSON.parse(typeof request.body === "string" ? request.body : "")).toMatchObject({
       method: "tools/call",
       params: { name: "web_search_prime" }
     });
@@ -182,7 +182,8 @@ it("passes source, week and region constraints and reports discarded raw hits", 
   const { client, fetchMock } = clientWith([{ title: "outside", link: "https://other.com/post" }]);
   const observe = vi.fn<(counts: { rawResults: number; domainRejected: number }) => void>();
   await client.search("release", ["example.com"], "oneWeek", observe, "us");
-  expect(JSON.parse(String(fetchMock.mock.calls[2]![1]?.body)).params.arguments).toMatchObject({
+  const sentBody = fetchMock.mock.calls[2]![1]?.body;
+  expect(JSON.parse(typeof sentBody === "string" ? sentBody : "").params.arguments).toMatchObject({
     search_domain_filter: "example.com",
     search_recency_filter: "oneWeek",
     location: "us"
@@ -193,5 +194,8 @@ it("passes source, week and region constraints and reports discarded raw hits", 
 it("keeps media results and omits the provider domain filter for unrestricted news search", async () => {
   const { client, fetchMock } = clientWith([{ title: "Media report", link: "https://media.example.com/news/story" }]);
   expect(await client.search("news", [])).toHaveLength(1);
-  expect(JSON.parse(String(fetchMock.mock.calls[2]![1]?.body)).params.arguments.search_domain_filter).toBeUndefined();
+  const sentBody = fetchMock.mock.calls[2]![1]?.body;
+  expect(
+    JSON.parse(typeof sentBody === "string" ? sentBody : "").params.arguments.search_domain_filter
+  ).toBeUndefined();
 });

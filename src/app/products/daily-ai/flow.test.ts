@@ -4,6 +4,7 @@ import { generateDailyAiDigest } from "./flow.js";
 import * as newsBrief from "../news/flow.js";
 import type { IndustryBriefDocument } from "../shared/industry.js";
 import type { XAccountPosts } from "../../../acquisition/index.js";
+import { requestUrl } from "../../../../tests/support/request-url.js";
 
 const occurrence = "2026-08-11T01:00:00.000Z";
 /** One in-window official item, served for the DeepMind Research feed. */
@@ -88,7 +89,7 @@ describe("Daily AI subscriptions", () => {
     ];
     const requested: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL): Promise<Response> => {
-      const url = typeof input === "string" ? input : input.toString();
+      const url = requestUrl(input);
       requested.push(url);
       if (url === "https://deepmind.google/blog/rss.xml") {
         return new Response(OFFICIAL_RSS, {

@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../../../kernel/index.js";
 import type {
   NewsAuditRequest,
   NewsBriefAuditDraft,
@@ -35,20 +36,21 @@ export function buildNewsAudit(
     const queryDecisions = decisions.filter(({ hit }) => hit.queryId === query.id);
     if (result._tag === "Rejected") {
       const deferred = ["query_deferred", "local_budget_exhausted"].includes(result.reason.code ?? "");
-      return {
+      const status: NewsQueryAuditDraft["status"] = result.reason.code !== undefined && deferred ? "skipped" : "failed";
+      return omitUndefined({
         queryId: query.id,
         query: input?.query ?? query.text,
         intent: query.intent,
         topicId: topic.id,
         topicLabel: topic.label,
-        status: result.reason.code !== undefined && deferred ? "skipped" : "failed",
+        status,
         fetched: 0,
         accepted: 0,
         rejected: {},
-        ...(result.reason.code !== undefined ? { errorCode: result.reason.code } : {}),
-        ...(result.reason.receipt ? { receipt: result.reason.receipt } : {}),
+        errorCode: result.reason.code,
+        receipt: result.reason.receipt,
         error: result.reason.message
-      };
+      });
     }
     return {
       queryId: query.id,

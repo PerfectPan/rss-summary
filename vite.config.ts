@@ -1,4 +1,4 @@
-import { fmt, lint } from "@perfectpan/lint-config/vite-plus";
+import { defineLint, fmt } from "@perfectpan/lint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 /**
@@ -26,18 +26,9 @@ export default defineConfig({
     }
   },
 
-  lint: {
-    ...lint,
+  lint: defineLint({
     ignorePatterns: ["dist/**", "coverage/**", "node_modules/**", "scripts/**"],
-    // This repository has no JSX, and this vite-plus's oxlint does not ship the react
-    // plugin, so the preset's react override cannot load here.
-    overrides: lint.overrides.filter((override) => !override.plugins?.includes("react")),
     rules: {
-      ...lint.rules,
-      // fetch() RequestInfo | URL is commonly stringified in adapter tests.
-      "typescript/no-base-to-string": "off",
-      // Mutating URLSearchParams while iterating requires a key snapshot.
-      "unicorn/no-useless-spread": "off",
       // The CLI reports diagnostics on stderr only; info goes through the renderers.
       "no-console": ["error", { allow: ["error", "warn"] }],
       // The typed-exit assertion helpers and the golden snapshot matchers
@@ -56,12 +47,13 @@ export default defineConfig({
         specifier: "vite-plus/oxlint-plugin"
       }
     ]
-  },
+  }),
 
   fmt: {
     ...fmt,
     // Docs / JSON config are edited for content, not for Oxfmt churn.
     ignorePatterns: [
+      ...fmt.ignorePatterns,
       "dist/**",
       "coverage/**",
       "node_modules/**",

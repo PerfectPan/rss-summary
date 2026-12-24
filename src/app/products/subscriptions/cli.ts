@@ -9,7 +9,7 @@ import {
 import { runPluginEffect } from "../../runtime.js";
 import { digestView, renderJsonDigest } from "../../render/layouts/digest.js";
 import { renderViewMarkdown } from "../../render/markdown.js";
-import { parseCommandOptions, runCliCommand, runProductCommand, type Writable } from "../shared/cli.js";
+import { parseCommandOptions, runCliCommand, runProductCommand, writeUsage, type Writable } from "../shared/cli.js";
 import { runSubscriptionFlow } from "./flow.js";
 
 /** `rss-summary digest [--rss-only] [digest options]` */
@@ -113,16 +113,14 @@ async function testFeeds(
   }
 }
 
-function writeHelp(stdout: Writable): void {
-  stdout.write(`Usage:
-  rss-summary feeds add --url <rss-url> [--name <name>] [--tags ai,mcp] [--file feeds.json]
-  rss-summary feeds remove --url <rss-url> [--file feeds.json]
-  rss-summary feeds delete --url <rss-url> [--file feeds.json]
-  rss-summary feeds list [--file feeds.json]
-  rss-summary feeds test [--file feeds.json]
-  rss-summary feeds test --url <rss-url> [--name <name>] [--tags ai,mcp]
-`);
-}
+const feedsUsage = [
+  "rss-summary feeds add --url <rss-url> [--name <name>] [--tags ai,mcp] [--file feeds.json]",
+  "rss-summary feeds remove --url <rss-url> [--file feeds.json]",
+  "rss-summary feeds delete --url <rss-url> [--file feeds.json]",
+  "rss-summary feeds list [--file feeds.json]",
+  "rss-summary feeds test [--file feeds.json]",
+  "rss-summary feeds test --url <rss-url> [--name <name>] [--tags ai,mcp]"
+];
 
 export async function runFeedsCommand(
   argv: string[] = process.argv.slice(2),
@@ -156,7 +154,7 @@ export async function runFeedsCommand(
       return 0;
     }
 
-    writeHelp(stdout);
+    writeUsage(stdout, feedsUsage);
     return args.command === "help" ? 0 : 1;
   });
 }

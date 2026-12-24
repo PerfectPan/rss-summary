@@ -87,10 +87,10 @@ function parseInput(value: unknown): {
   const { draft, phase: _phase, research, selection, ...request } = record;
   return {
     draft,
-    ...(phase ? { phase } : {}),
-    ...(research === undefined ? {} : { research }),
+    phase,
+    research,
     request,
-    ...(selection === undefined ? {} : { selection })
+    selection
   };
 }
 

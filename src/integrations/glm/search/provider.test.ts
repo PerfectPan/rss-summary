@@ -13,7 +13,7 @@ function fetchFor(step: ProviderStep): typeof fetch {
     if (step === "permanent") {
       return new Response("no", { status: 500 });
     }
-    const request = JSON.parse(String(init?.body)) as { method?: string; id?: number };
+    const request = JSON.parse(typeof init?.body === "string" ? init.body : "") as { method?: string; id?: number };
     if (request.method === "notifications/initialized") {
       return new Response(null, { status: 202 });
     }
@@ -39,7 +39,10 @@ describe("GLM search", () => {
   it("reports a tool failure and maps a page that is not a cacheable provider", async () => {
     const failing = vi.fn<(_url: unknown, init?: RequestInit) => Promise<Response>>(
       async (_url: unknown, init?: RequestInit) => {
-        const request = JSON.parse(String(init?.body)) as { method?: string; id?: number };
+        const request = JSON.parse(typeof init?.body === "string" ? init.body : "") as {
+          method?: string;
+          id?: number;
+        };
         if (request.method === "notifications/initialized") {
           return new Response(null, { status: 202 });
         }

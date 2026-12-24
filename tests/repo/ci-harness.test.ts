@@ -43,7 +43,7 @@ describe("CI harness", () => {
     expect(viteConfig).toContain("branches: 75");
     expect(viteConfig).toContain("functions: 90");
     expect(viteConfig).toContain("lines: 85");
-    expect(viteConfig).toContain('import { fmt, lint } from "@perfectpan/lint-config/vite-plus"');
+    expect(viteConfig).toContain('import { defineLint, fmt } from "@perfectpan/lint-config/vite-plus"');
 
     const buildConfig = readFileSync(new URL("../../tsconfig.build.json", import.meta.url), "utf8");
     expect(buildConfig).toContain('"exclude": ["src/**/*.test.ts"]');

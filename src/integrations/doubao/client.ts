@@ -1,14 +1,12 @@
 import type { SearchInput, SearchPage } from "../../acquisition/index.js";
 
-import { postSearchJson } from "../shared/search-plumbing.js";
+import {
+  postSearchJson,
+  resolveSearchClientConfig,
+  type ResolvedSearchClientConfig,
+  type SearchClientOptions
+} from "../shared/search-plumbing.js";
 import { DoubaoSearchError, parseDoubaoResponse } from "./dto.js";
-
-type DoubaoSearchClientOptions = {
-  apiKey: string;
-  baseUrl?: string;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-};
 
 type SearchInputContract = {
   query: string;
@@ -35,19 +33,13 @@ export function validateDoubaoInput(input: SearchInputContract): void {
 }
 
 export class DoubaoSearchClient {
-  private readonly apiKey: string;
-  private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  private readonly config: ResolvedSearchClientConfig;
 
-  constructor(options: DoubaoSearchClientOptions) {
-    if (options.apiKey.trim() === "") {
-      throw new Error("DOUBAO_SEARCH_API_KEY is required.");
-    }
-    this.apiKey = options.apiKey;
-    this.baseUrl = options.baseUrl ?? "https://open.feedcoopapi.com/search_api/web_search";
-    this.fetchImpl = options.fetch ?? fetch;
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+  constructor(options: SearchClientOptions) {
+    this.config = resolveSearchClientConfig(options, {
+      apiKeyEnv: "DOUBAO_SEARCH_API_KEY",
+      baseUrl: "https://open.feedcoopapi.com/search_api/web_search"
+    });
   }
 
   async search(input: SearchInput): Promise<SearchPage> {
@@ -58,9 +50,9 @@ export class DoubaoSearchClient {
     }
 
     const { response, retryAfterMs } = await postSearchJson({
-      url: this.baseUrl,
-      apiKey: this.apiKey,
-      timeoutMs: this.timeoutMs,
+      url: this.config.baseUrl,
+      apiKey: this.config.apiKey,
+      timeoutMs: this.config.timeoutMs,
       body: {
         Query: input.query,
         SearchType: "web",
@@ -72,7 +64,7 @@ export class DoubaoSearchClient {
         QueryControl: { QueryRewrite: false },
         ContentFormats: "markdown"
       },
-      fetchImpl: this.fetchImpl,
+      fetchImpl: this.config.fetchImpl,
       error: (code, message, options) => new DoubaoSearchError(code, message, options)
     });
 

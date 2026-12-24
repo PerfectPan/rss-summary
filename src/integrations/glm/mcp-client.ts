@@ -17,6 +17,28 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+function consumeSseEvents(buffer: string, id: number): { message: Record<string, unknown> | undefined; rest: string } {
+  let rest = buffer;
+  let boundary: RegExpExecArray | null;
+  while ((boundary = /\r?\n\r?\n/u.exec(rest))) {
+    const event = rest.slice(0, boundary.index);
+    rest = rest.slice(boundary.index + boundary[0].length);
+    const data = event
+      .split(/\r?\n/u)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart())
+      .join("\n");
+    if (!data) {
+      continue;
+    }
+    const message = asRecord(JSON.parse(data));
+    if (message.id === id) {
+      return { message, rest };
+    }
+  }
+  return { message: undefined, rest };
+}
+
 async function readMessage(response: Response, id: number): Promise<Record<string, unknown>> {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -35,22 +57,10 @@ async function readMessage(response: Response, id: number): Promise<Record<strin
       }
       buffer += decoder.decode(chunk.value, { stream: !chunk.done });
       if (sse) {
-        let boundary: RegExpExecArray | null;
-        while ((boundary = /\r?\n\r?\n/u.exec(buffer))) {
-          const event = buffer.slice(0, boundary.index);
-          buffer = buffer.slice(boundary.index + boundary[0].length);
-          const data = event
-            .split(/\r?\n/u)
-            .filter((line) => line.startsWith("data:"))
-            .map((line) => line.slice(5).trimStart())
-            .join("\n");
-          if (!data) {
-            continue;
-          }
-          const message = asRecord(JSON.parse(data));
-          if (message.id === id) {
-            return message;
-          }
+        const parsed = consumeSseEvents(buffer, id);
+        buffer = parsed.rest;
+        if (parsed.message) {
+          return parsed.message;
         }
       }
       if (chunk.done) {
@@ -92,9 +102,9 @@ export async function callMcpTool(
         signal,
         body: JSON.stringify({
           jsonrpc: "2.0",
-          ...(id === undefined ? {} : { id }),
+          id,
           method,
-          ...(params === undefined ? {} : { params })
+          params
         })
       });
     } catch {

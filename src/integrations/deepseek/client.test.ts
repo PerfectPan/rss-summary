@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { requestUrl } from "../../../tests/support/request-url.js";
 import { DeepSeekSearchClient, deepSeekOutgoingQuery, validateDeepSeekInput } from "./client.js";
 
 const searchUrl = "https://api.deepseek.com/v1/tools/search";
@@ -38,13 +39,13 @@ describe("DeepSeek search source", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0]!;
-    expect(String(url)).toBe(searchUrl);
+    expect(requestUrl(url)).toBe(searchUrl);
     expect(init?.method).toBe("POST");
     expect(init?.headers).toMatchObject({
       Authorization: "Bearer test-key",
       "Content-Type": "application/json"
     });
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(typeof init?.body === "string" ? init.body : "")).toEqual({
       query: "OpenAI 正式发布新模型",
       count: 10
     });
@@ -156,7 +157,8 @@ describe("deepSeekOutgoingQuery", () => {
       sinceDay: "2026-10-22",
       sourcePolicy: "news"
     });
-    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({
+    const sentBody = fetch.mock.calls[0]![1]?.body;
+    expect(JSON.parse(typeof sentBody === "string" ? sentBody : "")).toEqual({
       query: "OpenAI 发布 新模型 after:2026-10-22",
       count: 10
     });

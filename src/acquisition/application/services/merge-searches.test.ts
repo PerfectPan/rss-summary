@@ -115,6 +115,27 @@ describe("mergeSearches", () => {
     ]);
   });
 
+  it("preserves an existing providerFallback on the primary page when the primary succeeds", async () => {
+    const primary: SearchSource = {
+      name: "primary",
+      search: () =>
+        Effect.succeed(
+          page([result("only", "https://example.com/only")], {
+            providerFallback: { triggeredBy: "rate_limit" }
+          })
+        )
+    };
+    const supplement: SearchSource = {
+      name: "supplement",
+      search: () => Effect.succeed(page([], { provider: "supplement" }))
+    };
+
+    const merged = await Effect.runPromise(mergeSearches([primary, supplement])(input));
+
+    expect(merged.provider).toBe("primary");
+    expect(merged.providerFallback).toEqual({ triggeredBy: "rate_limit" });
+  });
+
   it("fails with the primary error only when every source fails", async () => {
     const primary: SearchSource = {
       name: "primary",

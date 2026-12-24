@@ -40,6 +40,44 @@ type VideoResearchOptions = {
 const execute = promisify(execFile);
 const MAX_CONTENT_CHARS = 5_500;
 
+function parseTranscriptOutput(
+  stdout: string,
+  directFile: boolean
+): { transcript: string; title: string; method: TranscriptMethod } {
+  let transcript: string;
+  let title = "";
+  let method: TranscriptMethod = "transcription";
+  if (directFile) {
+    // Summarize 0.25.1 emits plain text for local media even with --extract --json.
+    if (!stdout.trimStart().startsWith("Transcript:")) {
+      throw new Error("Summarize returned no audio transcript.");
+    }
+    transcript = stdout.trim().slice("Transcript:".length).trim();
+  } else {
+    const extracted = asRecord(asRecord(JSON.parse(stdout)).extracted);
+    const source = text(extracted.transcriptSource);
+    if (
+      !source ||
+      !["youtubei", "captionTracks", "whisper", "apify"].includes(source) ||
+      typeof extracted.transcriptCharacters !== "number" ||
+      !Number.isFinite(extracted.transcriptCharacters) ||
+      extracted.transcriptCharacters < 80
+    ) {
+      throw new Error("No captions or audio transcript were available for this video.");
+    }
+    if (extracted.truncated === true) {
+      throw new Error("Video transcript was incomplete.");
+    }
+    transcript = text(extracted.content) ?? "";
+    title = text(extracted.title) ?? "";
+    method = source === "whisper" ? "transcription" : "captions";
+  }
+  if (transcript.length < 80) {
+    throw new Error("Video transcript was too short.");
+  }
+  return { transcript, title, method };
+}
+
 /** Use Summarize's caption/transcription pipeline; never accept its description-only fallback. */
 export class VideoResearchClient {
   private readonly captureFrames: typeof captureVideoFrames;
@@ -82,37 +120,7 @@ export class VideoResearchClient {
         await this.download(url, input);
       }
       const { stdout } = await this.run(input, directFile);
-      let transcript: string;
-      let title = "";
-      let method: "captions" | "transcription" = "transcription";
-      if (directFile) {
-        // Summarize 0.25.1 emits plain text for local media even with --extract --json.
-        if (!stdout.trimStart().startsWith("Transcript:")) {
-          throw new Error("Summarize returned no audio transcript.");
-        }
-        transcript = stdout.trim().slice("Transcript:".length).trim();
-      } else {
-        const extracted = asRecord(asRecord(JSON.parse(stdout)).extracted);
-        const source = text(extracted.transcriptSource);
-        if (
-          !source ||
-          !["youtubei", "captionTracks", "whisper", "apify"].includes(source) ||
-          typeof extracted.transcriptCharacters !== "number" ||
-          !Number.isFinite(extracted.transcriptCharacters) ||
-          extracted.transcriptCharacters < 80
-        ) {
-          throw new Error("No captions or audio transcript were available for this video.");
-        }
-        if (extracted.truncated === true) {
-          throw new Error("Video transcript was incomplete.");
-        }
-        transcript = text(extracted.content) ?? "";
-        title = text(extracted.title) ?? "";
-        method = source === "whisper" ? "transcription" : "captions";
-      }
-      if (transcript.length < 80) {
-        throw new Error("Video transcript was too short.");
-      }
+      const { transcript, title, method } = parseTranscriptOutput(stdout, directFile);
       const visualResearch = await this.captureFrames({
         input,
         sourceUrl: url,

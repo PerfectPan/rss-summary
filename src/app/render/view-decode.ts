@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../kernel/index.js";
 import type { ViewDocument, ViewItem, ViewLink, ViewSection } from "./view.js";
 
 function readSectionTitle(line: string): { text: string; style: "strong" | "atx" } | undefined {
@@ -28,13 +29,13 @@ function parseListItem(number: number | undefined, value: string): ViewItem {
     .replace(/^\*\*(.+)\*\*$/u, "$1")
     .replace(/\s+/gu, " ")
     .trim();
-  return {
-    shape: number === undefined ? "bullet" : "numbered",
-    ...(number === undefined ? {} : { number }),
+  return omitUndefined({
+    shape: number === undefined ? ("bullet" as const) : ("numbered" as const),
+    number,
     headline,
     links,
-    notes: []
-  };
+    notes: [] as string[]
+  });
 }
 
 /**

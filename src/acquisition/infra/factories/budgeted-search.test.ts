@@ -33,8 +33,8 @@ async function setup(overrides: Partial<Options> = {}) {
   const directory = await mkdtemp(join(tmpdir(), "doubao-budget-"));
   directories.push(directory);
   let instant = new Date("2026-09-29T03:00:00.000Z");
-  const providerSearch = vi.fn<() => Promise<NewsSearchPage>>(
-    async (): Promise<NewsSearchPage> => structuredClone(page)
+  const providerSearch = vi.fn<() => Promise<NewsSearchPage>>(async (): Promise<NewsSearchPage> =>
+    structuredClone(page)
   );
   const options: Options = {
     stateFile: join(directory, "private", "budget.json"),
@@ -456,9 +456,10 @@ describe("raw Doubao response cache", () => {
 
   it.each(["glm", "mixed"] as const)("never caches %s responses", async (provider) => {
     const { options } = await setup({ cacheTtlMs: 60_000 });
-    const providerSearch = vi.fn<() => Promise<NewsSearchPage>>(
-      async (): Promise<NewsSearchPage> => ({ ...page, provider })
-    );
+    const providerSearch = vi.fn<() => Promise<NewsSearchPage>>(async (): Promise<NewsSearchPage> => ({
+      ...page,
+      provider
+    }));
     const search = createBudgetedNewsSearch({ ...options, search: providerSearch });
     await Effect.runPromise(search(input));
     await Effect.runPromise(search(input));

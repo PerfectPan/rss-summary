@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { requestUrl } from "../../../tests/support/request-url.js";
 import { DoubaoSearchClient, validateDoubaoInput } from "./client.js";
 import { DoubaoSearchError, parseDoubaoResponse } from "./dto.js";
 
@@ -51,9 +52,9 @@ describe("Doubao search source", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0]!;
-    expect(String(url)).toBe("https://open.feedcoopapi.com/search_api/web_search");
+    expect(requestUrl(url)).toBe("https://open.feedcoopapi.com/search_api/web_search");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer test-key" });
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(typeof init?.body === "string" ? init.body : "")).toEqual({
       Query: "AI Agent 大模型重要发布",
       SearchType: "web",
       Count: 10,
@@ -82,7 +83,8 @@ describe("Doubao search source", () => {
       sourcePolicy: "official"
     });
 
-    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
+    const sentBody = fetch.mock.calls[0]?.[1]?.body;
+    expect(JSON.parse(typeof sentBody === "string" ? sentBody : "")).toMatchObject({
       Filter: { AuthInfoLevel: 1, NeedUrl: true }
     });
   });

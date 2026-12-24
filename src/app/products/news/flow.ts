@@ -1,8 +1,16 @@
 import { Effect } from "effect";
-import { dirname, join } from "node:path";
-import { runPluginEffect } from "../../runtime.js";
-import { canonicalizeUrl } from "../../../kernel/index.js";
 
+import {
+  editionRotation,
+  isSearchFailure,
+  mergeSearches,
+  NewsSearchError,
+  resolveNewsCredibility,
+  selectQueryIds,
+  settleSearches,
+  type NewsSearchInput,
+  type SearchSettlement
+} from "../../../acquisition/index.js";
 import {
   buildNewsStoriesWithAudit,
   projectNewsHit,
@@ -10,6 +18,15 @@ import {
   type NewsBriefEdition,
   type SelectedNewsStory
 } from "../../../editorial/index.js";
+import type { GlmResearch } from "../../../integrations/glm/index.js";
+import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
+import {
+  calendarDayAtOffset,
+  canonicalizeUrl,
+  parseOffsetMilliseconds,
+  startOfCalendarDay
+} from "../../../kernel/index.js";
+import type { NewsSearchRequest } from "./hybrid.js";
 import {
   buildNewsAudit,
   summarizeNewsSources,
@@ -17,36 +34,8 @@ import {
   type NewsSourceStatus,
   type NewsTopic
 } from "./output.js";
-import {
-  boundedInteger,
-  calendarDayAtOffset,
-  parseOffsetMilliseconds,
-  startOfCalendarDay
-} from "../../../kernel/index.js";
+import { buildNewsRequests, createNewsSearchRun, resolveNewsSearchConfig } from "./search.js";
 import { loadNewsTopics } from "./topics.js";
-import { createGlmResearch, type GlmResearch } from "../../../integrations/glm/index.js";
-import {
-  createBudgetedNewsSearch,
-  editionRotation,
-  isSearchFailure,
-  mergeSearches,
-  NewsSearchError,
-  resolveNewsCredibility,
-  retrySearchEffect,
-  searchBudgetDefaults,
-  selectQueryIds,
-  settleSearches,
-  shouldFallbackOnSourceOutage,
-  withFallback,
-  type FallbackSearchProvider,
-  type NewsSearchInput,
-  type SearchSource
-} from "../../../acquisition/index.js";
-import { DeepSeekSearchClient, deepSeekSourcePolicies } from "../../../integrations/deepseek/index.js";
-import { DoubaoSearchClient } from "../../../integrations/doubao/index.js";
-import { GrokSearchClient, normalizeProvider } from "../../../integrations/grok/index.js";
-import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
-import { createHybridNewsSearch } from "./hybrid.js";
 
 /** @internal */
 export type { NewsBriefEdition };
@@ -118,6 +107,8 @@ type NewsBriefDependencies = {
 
 const noonCutoffMinutes = 12 * 60 + 30;
 const newsSearchConcurrency = 2;
+
+const asError = (cause: unknown): Error => (cause instanceof Error ? cause : new Error(String(cause)));
 
 function timeAtOffset(instant: number, timezoneOffset: string): string {
   const shifted = new Date(instant + parseOffsetMilliseconds(timezoneOffset));
@@ -191,120 +182,81 @@ function parseInput(value: unknown): RivusNewsBriefInput {
   return { edition: input.edition, occurrence: input.occurrence, since, reportedUrls };
 }
 
-/** The budget options a search provider reads from the environment, against its defaults. */
-function searchBudgetOptions(
-  env: NodeJS.ProcessEnv,
-  defaults: (typeof searchBudgetDefaults)["grok" | "doubao"],
-  now?: () => Date
-) {
-  return {
-    stateFile: env.NEWS_SEARCH_STATE_FILE?.trim() || searchBudgetDefaults.stateFile,
-    dailyLimit: boundedInteger(env.NEWS_SEARCH_DAILY_LIMIT, defaults.dailyLimit, 0, 100_000),
-    monthlyLimit: boundedInteger(env.NEWS_SEARCH_MONTHLY_LIMIT, defaults.monthlyLimit, 0, 1_000_000),
-    timezoneOffset: env.FEED_TIMEZONE_OFFSET ?? "+08:00",
-    cacheTtlMs:
-      boundedInteger(env.NEWS_SEARCH_CACHE_TTL_MINUTES, searchBudgetDefaults.cacheTtlMinutes, 0, 43_200) * 60_000,
-    now
-  };
+function resolveBriefWindow(input: RivusNewsBriefInput, timezoneOffset: string) {
+  const base = input.since
+    ? {
+        day: calendarDayAtOffset(input.occurrence, timezoneOffset),
+        since: Date.parse(input.since),
+        until: Date.parse(input.occurrence),
+        label: `${input.since}–${input.occurrence}（补采）`,
+        timezoneOffset
+      }
+    : resolveNewsEditionWindow(input.occurrence, timezoneOffset, input.edition);
+  return { ...base, reportedUrls: input.reportedUrls };
 }
 
-function createSearch(
-  env: NodeJS.ProcessEnv,
-  mode: string,
-  now?: () => Date
-): ReturnType<typeof createBudgetedNewsSearch> {
-  if (mode === "grok") {
-    const model = env.NEWS_GROK_MODEL?.trim() || undefined;
-    if (model && !/^[a-zA-Z0-9._-]+$/u.test(model)) {
-      throw new Error("Invalid NEWS_GROK_MODEL.");
+function projectSettledHits(requests: readonly NewsSearchRequest[], settled: readonly SearchSettlement[]) {
+  return settled.flatMap((result, index) => {
+    if (result._tag !== "Fulfilled") {
+      return [];
     }
-    const client = new GrokSearchClient({
-      executable: env.NEWS_GROK_EXECUTABLE?.trim() || undefined,
-      model,
-      timeoutMs: boundedInteger(env.NEWS_GROK_TIMEOUT_MS, 120_000, 1_000, 180_000),
-      timezoneOffset: env.FEED_TIMEZONE_OFFSET ?? "+08:00"
-    });
-    return createBudgetedNewsSearch({
-      search: (input) => client.search(input),
-      provider: `grok://cli/v1/${model ?? "default"}`,
-      normalize: normalizeProvider,
-      ...searchBudgetOptions(env, searchBudgetDefaults.grok, now)
-    });
-  }
-  const apiKey = env.DOUBAO_SEARCH_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("DOUBAO_SEARCH_API_KEY is required for news briefs.");
-  }
-  const client = new DoubaoSearchClient({
-    apiKey,
-    baseUrl: env.DOUBAO_SEARCH_BASE_URL?.trim() || undefined,
-    timeoutMs: boundedInteger(env.NEWS_SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000)
-  });
-  return createBudgetedNewsSearch({
-    search: (input) => client.search(input),
-    provider: env.DOUBAO_SEARCH_BASE_URL?.trim() || "https://open.feedcoopapi.com/search_api/web_search",
-    ...searchBudgetOptions(env, searchBudgetDefaults.doubao, now)
+    const request = requests[index]!;
+    return result.value.results.map((searchResult) =>
+      projectNewsHit(
+        searchResult,
+        {
+          topicId: request.topic.id,
+          topicLabel: request.topic.label,
+          sourcePolicy: request.topic.sourcePolicy,
+          queryId: request.query.id,
+          queryText: request.query.text,
+          subjectAny: request.query.subjectAny,
+          eventAny: request.query.eventAny,
+          excludedAny: request.query.excludedAny
+        },
+        resolveNewsCredibility(searchResult)
+      )
+    );
   });
 }
 
-/**
- * DeepSeek keeps its own ledger beside the primary's state file, so supplement
- * and fallback spending can never exhaust the primary's budget (and vice
- * versa). Deployments override the location with DEEPSEEK_SEARCH_STATE_FILE.
- */
-function deepSeekStateFile(env: NodeJS.ProcessEnv): string {
-  const override = env.DEEPSEEK_SEARCH_STATE_FILE?.trim();
-  if (override) {
-    return override;
+function failOrDegradeAllQueries(
+  requests: readonly NewsSearchRequest[],
+  settled: readonly SearchSettlement[],
+  context: {
+    day: string;
+    edition: NewsBriefEdition;
+    generatedAt: string;
+    sourceStatus: NewsSourceStatus;
+    topics: NewsTopic[];
+    warnings: string[];
+    windowLabel: string;
   }
-  const primary = env.NEWS_SEARCH_STATE_FILE?.trim() || searchBudgetDefaults.stateFile;
-  return join(dirname(primary), "deepseek-search.json");
-}
-
-/**
- * The DeepSeek search behind both the fallback and the supplement: budgeted
- * with its own ledger, limits and provider identity (the endpoint URL), then
- * retried like the primary.
- */
-function createDeepSeekSearch(
-  env: NodeJS.ProcessEnv,
-  retry: { now?: () => Date; random: () => number; sleep: (milliseconds: number) => Promise<void> }
-) {
-  const apiKey = env.DEEPSEEK_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("DEEPSEEK_API_KEY is required for news briefs.");
+): Effect.Effect<RivusNewsBriefResult, Error> {
+  const failures = settled.flatMap((result) => (result._tag === "Rejected" ? [result.reason] : []));
+  if (!failures.every((error) => isSearchFailure(error))) {
+    return Effect.fail(new AggregateError(failures, "All news search queries failed."));
   }
-  const baseUrl = env.DEEPSEEK_SEARCH_BASE_URL?.trim() || "https://api.deepseek.com/v1/tools/search";
-  const client = new DeepSeekSearchClient({
-    apiKey,
-    baseUrl,
-    timeoutMs: boundedInteger(env.DEEPSEEK_SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000)
-  });
-  const budgeted = createBudgetedNewsSearch({
-    search: (input) => client.search(input),
-    stateFile: deepSeekStateFile(env),
-    provider: baseUrl,
-    dailyLimit: boundedInteger(env.DEEPSEEK_SEARCH_DAILY_LIMIT, searchBudgetDefaults.deepseek.dailyLimit, 0, 100_000),
-    monthlyLimit: boundedInteger(
-      env.DEEPSEEK_SEARCH_MONTHLY_LIMIT,
-      searchBudgetDefaults.deepseek.monthlyLimit,
-      0,
-      1_000_000
-    ),
-    timezoneOffset: env.FEED_TIMEZONE_OFFSET ?? "+08:00",
-    cacheTtlMs:
-      boundedInteger(env.NEWS_SEARCH_CACHE_TTL_MINUTES, searchBudgetDefaults.cacheTtlMinutes, 0, 43_200) * 60_000,
-    now: retry.now
-  });
-  return (input: NewsSearchInput) => retrySearchEffect(budgeted(input), { random: retry.random, sleep: retry.sleep });
-}
-
-/** The fallback flavor of the DeepSeek search: only policies it can serve. */
-function createDeepSeekFallback(
-  env: NodeJS.ProcessEnv,
-  retry: { now?: () => Date; random: () => number; sleep: (milliseconds: number) => Promise<void> }
-): FallbackSearchProvider {
-  return { sourcePolicies: deepSeekSourcePolicies, search: createDeepSeekSearch(env, retry) };
+  const unavailable: RivusNewsBriefResult = {
+    audit: buildNewsAudit(requests, settled, [], [], 0, 0),
+    day: context.day,
+    edition: context.edition,
+    generatedAt: context.generatedAt,
+    itemCount: 0,
+    warnings: context.warnings,
+    sourceStatus: context.sourceStatus,
+    windowLabel: context.windowLabel,
+    stories: [],
+    topics: context.topics
+  };
+  if (
+    failures.every(
+      (error) => isSearchFailure(error) && ["local_budget_exhausted", "query_deferred"].includes(error.code)
+    )
+  ) {
+    return Effect.succeed(unavailable);
+  }
+  return Effect.fail(new AllNewsQueriesFailedError(unavailable));
 }
 
 export function generateRivusNewsBrief(
@@ -312,173 +264,57 @@ export function generateRivusNewsBrief(
   dependencies: NewsBriefDependencies = {}
 ): Effect.Effect<RivusNewsBriefResult, Error> {
   return Effect.gen(function* () {
-    const input = yield* Effect.try({
-      try: () => parseInput(value),
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
-    });
+    const input = yield* Effect.try({ try: () => parseInput(value), catch: asError });
     const env = dependencies.env ?? process.env;
     const timezoneOffset = env.FEED_TIMEZONE_OFFSET ?? "+08:00";
     const window = yield* Effect.try({
-      try: () => {
-        return {
-          ...(input.since
-            ? {
-                day: calendarDayAtOffset(input.occurrence, timezoneOffset),
-                since: Date.parse(input.since),
-                until: Date.parse(input.occurrence),
-                label: `${input.since}–${input.occurrence}（补采）`,
-                timezoneOffset
-              }
-            : resolveNewsEditionWindow(input.occurrence, timezoneOffset, input.edition)),
-          reportedUrls: input.reportedUrls
-        };
-      },
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
+      try: () => resolveBriefWindow(input, timezoneOffset),
+      catch: asError
     });
     const rotation = editionRotation(window.day, input.edition);
     const topics = (dependencies.topics ?? loadNewsTopics(env.NEWS_TOPICS_FILE)).filter(({ enabled }) => enabled);
     if (topics.length === 0) {
       return yield* Effect.fail(new Error("At least one news topic must be enabled."));
     }
-    const mode = env.NEWS_SEARCH_MODE ?? "grok";
-    if (!["doubao", "hybrid", "combined", "grok"].includes(mode)) {
-      return yield* Effect.fail(new Error("NEWS_SEARCH_MODE must be doubao, hybrid, combined or grok."));
-    }
-    const fallbackName = env.NEWS_SEARCH_FALLBACK?.trim() || undefined;
-    if (fallbackName && fallbackName !== "deepseek") {
-      return yield* Effect.fail(new Error("NEWS_SEARCH_FALLBACK must be deepseek."));
-    }
-    const supplementName = env.NEWS_SEARCH_SUPPLEMENT?.trim() || undefined;
-    if (supplementName && supplementName !== "deepseek") {
-      return yield* Effect.fail(new Error("NEWS_SEARCH_SUPPLEMENT must be deepseek."));
-    }
-    // The supplement merge already tolerates a primary failure; a separate
-    // fallback would spend a second DeepSeek request on the same query.
-    if (supplementName && fallbackName) {
-      return yield* Effect.fail(
-        new Error("NEWS_SEARCH_SUPPLEMENT and NEWS_SEARCH_FALLBACK cannot be set together; unset NEWS_SEARCH_FALLBACK.")
-      );
-    }
-    const count = boundedInteger(env.NEWS_SEARCH_COUNT_PER_QUERY, 10, 1, 50);
-    const managedSearch = yield* Effect.try({
-      try: () => (dependencies.search ? undefined : createSearch(env, mode, dependencies.now)),
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
+    const config = yield* Effect.try({
+      try: () => resolveNewsSearchConfig(env, dependencies.maxQueries),
+      catch: asError
     });
-    // Only news briefs fall back to DeepSeek; X account collection cannot use
-    // it because the endpoint cannot search posts by author.
-    const deepSeekRetry = {
-      now: dependencies.now,
-      random: dependencies.random ?? Math.random,
-      sleep: dependencies.sleep ?? sleep
-    };
-    const fallbackSearch = yield* Effect.try({
-      try: () => (dependencies.search || !fallbackName ? undefined : createDeepSeekFallback(env, deepSeekRetry)),
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
+    const requests = buildNewsRequests(topics, {
+      count: config.count,
+      mode: config.mode,
+      rotation,
+      timezoneOffset,
+      window
     });
-    // The supplement searches DeepSeek in parallel with the primary instead of
-    // only after its failure.
-    const supplementSearch = yield* Effect.try({
-      try: () => (dependencies.search || !supplementName ? undefined : createDeepSeekSearch(env, deepSeekRetry)),
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
-    });
-    const requests = topics.flatMap((topic) =>
-      topic.queries.map((query) => ({
-        query,
-        topic,
-        input: {
-          query:
-            mode !== "grok" && query.glm?.sourceQueries
-              ? (query.glm.sourceQueries[query.glm.domains[rotation % query.glm.domains.length]!] ?? query.text)
-              : query.text,
-          count,
-          day: window.day,
-          sinceDay: calendarDayAtOffset(new Date(window.since).toISOString(), timezoneOffset),
-          sourcePolicy: topic.sourcePolicy,
-          ...(mode === "grok"
-            ? {
-                window: {
-                  since: new Date(window.since).toISOString(),
-                  until: new Date(window.until).toISOString()
-                }
-              }
-            : {})
-        }
-      }))
-    );
-    const requestedMaxQueries = yield* Effect.try({
-      try: () =>
-        boundedInteger(
-          dependencies.maxQueries === undefined ? env.NEWS_SEARCH_MAX_QUERIES : String(dependencies.maxQueries),
-          4,
-          1,
-          32
-        ),
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
-    });
-    const maxQueries =
-      mode === "grok"
-        ? Math.min(requestedMaxQueries, boundedInteger(env.NEWS_GROK_MAX_QUERIES, 1, 1, 8))
-        : requestedMaxQueries;
     const selectedQueryIds = selectQueryIds(
       requests.map((request) => request.query.id),
       rotation,
-      maxQueries
+      config.maxQueries
     );
-    const searchEffect = (input: NewsSearchInput): Effect.Effect<NewsSearchPage, unknown> =>
-      dependencies.search
-        ? Effect.tryPromise({
-            try: () => dependencies.search!(input),
-            catch: (reason) => reason
-          })
-        : managedSearch!(input);
-    const primarySearch = (input: NewsSearchInput) =>
-      retrySearchEffect(searchEffect(input), {
-        random: dependencies.random ?? Math.random,
-        sleep: dependencies.sleep ?? sleep
-      });
-    // Source outages hand the query to DeepSeek; local budget boundaries and
-    // unsupported source policies keep the primary failure.
-    const newsSearch = fallbackSearch
-      ? withFallback(primarySearch, fallbackSearch, shouldFallbackOnSourceOutage)
-      : primarySearch;
-    const execute = yield* Effect.try({
+    const searchRun = yield* Effect.try({
       try: () =>
-        mode === "hybrid" || mode === "combined"
-          ? createHybridNewsSearch({
-              search: (input) => runPluginEffect(newsSearch(input)),
-              ...(managedSearch
-                ? {
-                    cachedSearch: (input: NewsSearchInput) => runPluginEffect(managedSearch.cachedSearch(input))
-                  }
-                : {}),
-              glm: dependencies.glm ?? createGlmResearch({ apiKey: env.GLM_CODING_API_KEY ?? "" }),
-              window,
-              maxSearches: boundedInteger(env.NEWS_GLM_MAX_SEARCHES, 14, 1, 64),
-              queryIds: requests.filter(({ query }) => selectedQueryIds.has(query.id)).map(({ query }) => query.id),
-              rotation,
-              combine: mode === "combined",
-              recency:
-                (dependencies.now?.() ?? new Date()).getTime() - window.since > 7 * 86_400_000 ? "noLimit" : "oneWeek",
-              maxReads: boundedInteger(env.NEWS_GLM_MAX_READS, 14, 1, 64)
-            })
-          : undefined,
-      catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause)))
+        createNewsSearchRun({
+          config,
+          env,
+          glm: dependencies.glm,
+          requests,
+          retry: {
+            now: dependencies.now,
+            random: dependencies.random ?? Math.random,
+            sleep: dependencies.sleep ?? sleep
+          },
+          rotation,
+          search: dependencies.search,
+          selectedQueryIds,
+          window
+        }),
+      catch: asError
     });
-    // One supplement request per configured keyword; official-policy topics and
-    // queries without keywords never supplement.
-    const supplementSources = (request: (typeof requests)[number]): SearchSource[] =>
-      !supplementSearch || !request.query.deepseek
-        ? []
-        : deepSeekSourcePolicies.includes(request.topic.sourcePolicy)
-          ? request.query.deepseek.queries.map((keyword) => ({
-              name: "deepseek",
-              search: (input: NewsSearchInput) => supplementSearch!({ ...input, query: keyword })
-            }))
-          : [];
     const settled = yield* settleSearches(
       requests,
       (request) => {
-        const supplement = supplementSources(request);
+        const supplement = searchRun.supplementSources(request);
         if (!selectedQueryIds.has(request.query.id)) {
           if (supplement.length === 0) {
             return Effect.fail(new NewsSearchError("query_deferred", "Query deferred by the per-run search limit."));
@@ -490,81 +326,41 @@ export function generateRivusNewsBrief(
             providerFallback: { triggeredBy: "query_deferred" }
           }));
         }
-        const primary = execute
-          ? Effect.tryPromise({ try: () => execute(request), catch: (reason) => reason })
-          : newsSearch(request.input);
-        if (supplement.length === 0) {
-          return primary;
-        }
-        return mergeSearches([{ name: mode, search: () => primary }, ...supplement])(request.input);
+        const primary = searchRun.execute
+          ? Effect.tryPromise({ try: () => searchRun.execute!(request), catch: (reason) => reason })
+          : searchRun.newsSearch(request.input);
+        return supplement.length === 0
+          ? primary
+          : mergeSearches([{ name: config.mode, search: () => primary }, ...supplement])(request.input);
       },
-      mode !== "doubao" ? 1 : newsSearchConcurrency
+      config.mode !== "doubao" ? 1 : newsSearchConcurrency
     );
-    const successful = settled.filter((result) => result._tag === "Fulfilled");
     const { sourceStatus, warnings } = summarizeNewsSources(requests, settled);
     const generatedAt = (dependencies.now ?? (() => new Date()))().toISOString();
-    if (successful.length === 0) {
-      const failures = settled.flatMap((result) => (result._tag === "Rejected" ? [result.reason] : []));
-      if (!failures.every((error) => isSearchFailure(error))) {
-        return yield* Effect.fail(new AggregateError(failures, "All news search queries failed."));
-      }
-      const unavailable: RivusNewsBriefResult = {
-        audit: buildNewsAudit(requests, settled, [], [], 0, 0),
+    if (!settled.some((result) => result._tag === "Fulfilled")) {
+      return yield* failOrDegradeAllQueries(requests, settled, {
         day: window.day,
         edition: input.edition,
         generatedAt,
-        itemCount: 0,
-        warnings,
         sourceStatus,
-        windowLabel: window.label,
-        stories: [],
-        topics
-      };
-      if (
-        failures.every(
-          (error) => isSearchFailure(error) && ["local_budget_exhausted", "query_deferred"].includes(error.code)
-        )
-      ) {
-        return unavailable;
-      }
-      return yield* Effect.fail(new AllNewsQueriesFailedError(unavailable));
+        topics,
+        warnings,
+        windowLabel: window.label
+      });
     }
 
-    const hits = settled.flatMap((result, index) => {
-      if (result._tag !== "Fulfilled") {
-        return [];
-      }
-      const request = requests[index]!;
-      return result.value.results.map((searchResult) =>
-        projectNewsHit(
-          searchResult,
-          {
-            topicId: request.topic.id,
-            topicLabel: request.topic.label,
-            sourcePolicy: request.topic.sourcePolicy,
-            queryId: request.query.id,
-            queryText: request.query.text,
-            subjectAny: request.query.subjectAny,
-            eventAny: request.query.eventAny,
-            excludedAny: request.query.excludedAny
-          },
-          resolveNewsCredibility(searchResult)
-        )
-      );
-    });
-    const built = buildNewsStoriesWithAudit(hits, window);
+    const built = buildNewsStoriesWithAudit(projectSettledHits(requests, settled), window);
     const selection = selectNewsStoriesWithAudit(built.stories, topics);
     const stories = selection.stories;
-    const audit = buildNewsAudit(
-      requests,
-      settled,
-      built.decisions,
-      selection.decisions,
-      built.stories.length,
-      stories.length
-    );
     return {
-      audit,
+      audit: buildNewsAudit(
+        requests,
+        settled,
+        built.decisions,
+        selection.decisions,
+        built.stories.length,
+        stories.length
+      ),
       day: window.day,
       edition: input.edition,
       generatedAt,

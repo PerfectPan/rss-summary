@@ -4,6 +4,7 @@ import type { CheerioAPI } from "cheerio";
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
 import { decodeSchema } from "../shared/decode.js";
+import { chooseLongerText } from "../shared/json-record.js";
 
 export type WebPageEntry = {
   url: string;
@@ -114,16 +115,6 @@ function cleanTitle(value: string | undefined): string | undefined {
   return cleaned && !normalizedDate(cleaned) ? cleaned : undefined;
 }
 
-function betterSummary(current: string | undefined, candidate: string | undefined): string | undefined {
-  if (!candidate) {
-    return current;
-  }
-  if (!current) {
-    return candidate;
-  }
-  return candidate.length > current.length ? candidate : current;
-}
-
 export function extractGenericWebPageEntries(
   $: CheerioAPI,
   source: WebPageSubscription,
@@ -199,7 +190,7 @@ export function extractGenericWebPageEntries(
       title: titleScore > current.titleScore ? title : current.title,
       titleScore: Math.max(titleScore, current.titleScore),
       publishedAt: current.publishedAt ?? publishedAt,
-      summary: betterSummary(current.summary, summary)
+      summary: chooseLongerText(current.summary, summary)
     });
   });
 

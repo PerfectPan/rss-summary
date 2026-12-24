@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { omitUndefined } from "../../kernel/index.js";
 import { canonicalizeUrl } from "../../kernel/text.js";
 import { NewsSearchError, type Item, type SearchPage, type SearchResult } from "../../acquisition/index.js";
 
@@ -42,19 +43,19 @@ function deepSeekResult(hit: typeof resultSchema.Type, rankPosition: number): Se
   const canonical = canonicalizeUrl(url) ?? url;
   const siteName = hit.site_name ?? undefined;
   const publishDay = hit.date ? deepSeekPublicationDay(hit.date) : undefined;
-  return {
+  return omitUndefined({
     id: `deepseek:${canonical}`,
     title: hit.title,
     url,
-    ...(siteName !== undefined ? { siteName } : {}),
-    ...(hit.snippet !== undefined ? { snippet: hit.snippet } : {}),
-    ...(hit.summary !== undefined ? { summary: hit.summary } : {}),
-    ...(hit.date ? { publishTime: publishDay ? publishDay.day : hit.date } : {}),
-    ...(publishDay !== undefined ? { publishDay } : {}),
-    ...(hit.rerank_score !== undefined ? { rankScore: hit.rerank_score } : {}),
-    ...(hit.authority !== undefined ? { authority: hit.authority } : {}),
+    siteName,
+    snippet: hit.snippet,
+    summary: hit.summary,
+    publishTime: hit.date ? (publishDay ? publishDay.day : hit.date) : undefined,
+    publishDay,
+    rankScore: hit.rerank_score,
+    authority: hit.authority,
     rankPosition
-  };
+  });
 }
 
 function causeText(value: unknown): string {
