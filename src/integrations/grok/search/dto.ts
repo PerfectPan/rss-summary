@@ -2,6 +2,11 @@ import { Schema } from "effect";
 
 import { isPlainObject } from "../../shared/json-record.js";
 
+const handleSchema = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_]{1,15}$/u));
+const instantWithTimezoneSchema = Schema.String.check(
+  Schema.makeFilter((value: string) => /(?:Z|[+-]\d{2}:\d{2})$/u.test(value) && Number.isFinite(Date.parse(value)))
+);
+
 /** One native-search post as the CLI contract requires it. */
 export const postSchema = Schema.Struct({
   url: Schema.String,
@@ -13,25 +18,40 @@ export const postSchema = Schema.Struct({
 const responseSchema = Schema.Struct({
   posts: Schema.Array(Schema.Unknown).check(Schema.isMaxLength(50))
 });
+const accountHandleSchema = Schema.Struct({
+  handle: Schema.String
+});
+const accountEntrySchema = Schema.Struct({
+  handle: Schema.String.check(Schema.isMinLength(1)),
+  status: Schema.optional(Schema.Literals(["ok", "failed"])),
+  error: Schema.optional(Schema.String),
+  posts: Schema.optional(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(50)))
+});
+const accountsResponseSchema = Schema.Struct({
+  accounts: Schema.Array(Schema.Unknown).check(Schema.isMaxLength(100))
+});
 const nativeToolNames = new Set(["x_keyword_search", "x_semantic_search", "x_thread_fetch"]);
 
 export const grokRequestSchema = Schema.Struct({
   instruction: Schema.String.check(Schema.isMinLength(1)),
   count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 })),
-  since: Schema.String.check(
-    Schema.makeFilter((value: string) => /(?:Z|[+-]\d{2}:\d{2})$/u.test(value) && Number.isFinite(Date.parse(value)))
-  ),
-  until: Schema.String.check(
-    Schema.makeFilter((value: string) => /(?:Z|[+-]\d{2}:\d{2})$/u.test(value) && Number.isFinite(Date.parse(value)))
-  ),
-  handle: Schema.optional(Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_]{1,15}$/u)))
+  since: instantWithTimezoneSchema,
+  until: instantWithTimezoneSchema,
+  handle: Schema.optional(handleSchema)
+});
+
+export const grokAccountsRequestSchema = Schema.Struct({
+  handles: Schema.Array(handleSchema).check(Schema.isMinLength(1), Schema.isMaxLength(50)),
+  instruction: Schema.String.check(Schema.isMinLength(1)),
+  count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 })),
+  since: instantWithTimezoneSchema,
+  until: instantWithTimezoneSchema
 });
 
 export type GrokRequest = typeof grokRequestSchema.Type;
 
-export { responseSchema };
+export { accountEntrySchema, accountHandleSchema, accountsResponseSchema, responseSchema };
 
-/** @internal */
 export function isNativeCall(
   event: Record<string, unknown>
 ): event is Record<string, unknown> & { toolCallId: string } {
@@ -58,6 +78,10 @@ export function isNativeReceipt(
     typeof event.rawOutput.name === "string" &&
     nativeToolNames.has(event.rawOutput.name)
   );
+}
+
+export function isNativeUpdate(event: Record<string, unknown>, calls: Set<string>): boolean {
+  return event.type === "tool_call_update" && typeof event.toolCallId === "string" && calls.has(event.toolCallId);
 }
 
 /**

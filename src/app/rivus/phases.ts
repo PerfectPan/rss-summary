@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 
+import { omitUndefined } from "../../kernel/index.js";
 import type { RunAudit } from "../../delivery/index.js";
 import {
   applyEditorialSelectionToAudit,
@@ -242,6 +243,7 @@ export type RivusDailyAiToolResult =
       warnings: string[];
       sourceAudit: {
         xAccounts: DailyAiDigestResult["sourceAudit"]["xAccounts"];
+        xSession?: DailyAiDigestResult["sourceAudit"]["xSession"];
         industry?: Pick<NonNullable<DailyAiDigestResult["sourceAudit"]["industry"]>, "counts" | "sources">;
       };
       editorialContract: {
@@ -306,17 +308,16 @@ export function createRivusDailyAiDigestExecutor(
         generatedAt: collected.generatedAt,
         evidence: collected.evidence,
         warnings: collected.warnings,
-        sourceAudit: {
+        sourceAudit: omitUndefined({
           xAccounts: collected.sourceAudit.xAccounts,
-          ...(collected.sourceAudit.industry
+          xSession: collected.sourceAudit.xSession,
+          industry: collected.sourceAudit.industry
             ? {
-                industry: {
-                  counts: collected.sourceAudit.industry.counts,
-                  sources: collected.sourceAudit.industry.sources
-                }
+                counts: collected.sourceAudit.industry.counts,
+                sources: collected.sourceAudit.industry.sources
               }
-            : {})
-        },
+            : undefined
+        }),
         editorialContract: {
           categories: dailyAiCategories,
           itemTarget: "No fixed item count; select meaningful changes, never fill a quota",

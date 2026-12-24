@@ -164,10 +164,14 @@ Existing version-1 Doubao state is accepted without resetting its counters. Once
 have been written, older releases without Grok support cannot read those entries; preserve the
 ledger and remove only Grok cache entries while callers are stopped if a rollback is required.
 
-One reserved Grok attempt is one CLI process, not one underlying X tool call, token or dollar.
-A process can perform multiple X searches within its two-turn limit. There is no automatic retry
-or paid fallback after a Grok failure. Cached `grok.costUsd` and token fields describe the original
-fetch; do not count them as new spending when `searchUsage.source=cache`.
+One reserved Grok attempt corresponds to one standalone news CLI query or one uncached X account
+search. When Daily AI collects multiple uncached X accounts in a single Grok CLI session, it still
+reserves one budget slot per uncached account before launching the session (never counting seven
+account searches as one) and caches each validated account page under its own per-account key.
+A process can perform up to two native X calls per query/account (`x_keyword_search` plus an
+optional `x_thread_fetch`). There is no automatic retry or paid fallback after a Grok failure.
+Cached `grok.costUsd` and token fields describe the original fetch; do not count them as new
+spending when `searchUsage.source=cache`.
 See [Grok X search](grok-x-search.md) for authentication and evidence limitations.
 
 ## DeepSeek news fallback

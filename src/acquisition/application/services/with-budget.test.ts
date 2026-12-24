@@ -123,4 +123,26 @@ describe("withBudget", () => {
       })
     ).toThrow("Invalid search time window.");
   });
+
+  it("supports explicit per-key reserve and remember with honest daily counts", async () => {
+    const options = driver(2);
+    const search = withBudget(async () => page, options);
+    const first = await Effect.runPromise(search.reserve({ ...input, query: "first" }));
+    expect(first.cached).toBeUndefined();
+    expect(first.usage.dailyUsed).toBe(1);
+    await Effect.runPromise(search.remember({ ...input, query: "first" }, page, "2026-09-29T03:00:00.000Z"));
+
+    const hit = await Effect.runPromise(search.reserve({ ...input, query: "first" }));
+    expect(hit.cached?.searchUsage?.source).toBe("cache");
+    expect(hit.usage.dailyUsed).toBe(1);
+
+    const second = await Effect.runPromise(search.reserve({ ...input, query: "second" }));
+    expect(second.cached).toBeUndefined();
+    expect(second.usage.dailyUsed).toBe(2);
+
+    await expect(Effect.runPromise(search.reserve({ ...input, query: "third" }))).rejects.toMatchObject({
+      code: "local_budget_exhausted"
+    });
+    expect(options.budget().persisted.daily).toEqual({ "2026-09-29": 2 });
+  });
 });

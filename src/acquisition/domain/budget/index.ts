@@ -6,7 +6,8 @@ export {
   type BudgetUsage,
   type CachedPage,
   type CacheRequest,
-  type HashText
+  type HashText,
+  type Reservation
 } from "./value-objects/budget.js";
 /** @internal */
 export { cacheKeyMaterial } from "./value-objects/budget.js";

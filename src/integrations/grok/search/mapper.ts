@@ -1,12 +1,26 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
-import { NewsSearchError, type SearchResult } from "../../../acquisition/index.js";
-import type { Item } from "../../../acquisition/index.js";
+import {
+  NewsSearchError,
+  type Item,
+  type SearchResult,
+  type XAccountBatchOutcome,
+  type XAccountBatchResult
+} from "../../../acquisition/index.js";
 
 import { isPlainObject } from "../../shared/json-record.js";
 import { itemFromSearchResult } from "../../shared/search-item.js";
-import type { AuditedSearchPage } from "../audit.js";
-import { postSchema, responseSchema, trackNativeSearchEvent } from "./dto.js";
+import type { AuditedSearchPage, GrokSearchAudit } from "../audit.js";
+import {
+  accountEntrySchema,
+  accountHandleSchema,
+  accountsResponseSchema,
+  isNativeCall,
+  isNativeUpdate,
+  postSchema,
+  responseSchema,
+  trackNativeSearchEvent
+} from "./dto.js";
 
 export type GrokAcquired = {
   page: AuditedSearchPage;
@@ -64,9 +78,12 @@ function collectGrokStreamState(stream: string): {
     if (end) {
       throw new Error("Events after completion");
     }
+    const nativeCall = isNativeCall(event);
     const receipt = trackNativeSearchEvent(event, calls);
     if (receipt !== undefined) {
       nativeTools.add(receipt);
+    }
+    if (nativeCall || isNativeUpdate(event, calls)) {
       finalText = "";
     }
     if (event.type === "text" && typeof event.data === "string") {
@@ -139,6 +156,62 @@ function parseGrokPost(
   };
 }
 
+function buildGrokAudit(
+  calls: Set<string>,
+  nativeTools: Set<string>,
+  end: Record<string, unknown>,
+  rejectedResults: number
+): GrokSearchAudit {
+  const usage = isPlainObject(end.usage) ? end.usage : {};
+  return {
+    nativeTools: [...nativeTools],
+    nativeCallCount: calls.size,
+    rejectedResults,
+    costUsd: nonNegativeNumber(end.total_cost_usd),
+    totalTokens: nonNegativeNumber(usage.total_tokens),
+    inputTokens: nonNegativeNumber(usage.input_tokens),
+    cachedInputTokens: nonNegativeNumber(usage.cache_read_input_tokens),
+    outputTokens: nonNegativeNumber(usage.output_tokens)
+  };
+}
+
+function parseJsonResponseText(finalText: string): unknown {
+  const json = finalText.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/u, "$1");
+  return JSON.parse(json);
+}
+
+function collectAccountPosts(
+  posts: readonly unknown[],
+  count: number,
+  since: number,
+  until: number,
+  allowedHandle?: string
+): { results: SearchResult[]; acceptedCount: number; rejectedResults: number } {
+  const ids = new Set<string>();
+  const results: SearchResult[] = [];
+  let rejectedResults = 0;
+  for (const candidate of posts) {
+    try {
+      const result = parseGrokPost(candidate, since, until, allowedHandle, ids, results.length + 1);
+      ids.add(result.id);
+      results.push(result);
+    } catch {
+      rejectedResults += 1;
+    }
+  }
+  return { results: results.slice(0, count), acceptedCount: results.length, rejectedResults };
+}
+
+function rethrowInvalidGrokResponse(cause: unknown): never {
+  if (cause instanceof NewsSearchError) {
+    throw cause;
+  }
+  throw new NewsSearchError(
+    "grok_invalid_response",
+    "Grok response lacks a completed native X search receipt, valid completion or structured results."
+  );
+}
+
 export function parseGrokStream(
   stream: string,
   count: number,
@@ -148,44 +221,112 @@ export function parseGrokStream(
 ): GrokAcquired {
   try {
     const { calls, nativeTools, finalText, end } = collectGrokStreamState(stream);
-    const json = finalText.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/u, "$1");
-    const response = Schema.decodeUnknownSync(responseSchema)(JSON.parse(json));
-    const ids = new Set<string>();
-    const results: SearchResult[] = [];
-    let rejectedResults = 0;
-    for (const candidate of response.posts) {
-      try {
-        const result = parseGrokPost(candidate, since, until, allowedHandle, ids, results.length + 1);
-        ids.add(result.id);
-        results.push(result);
-      } catch {
-        rejectedResults += 1;
-      }
-    }
-    const usage = isPlainObject(end.usage) ? end.usage : {};
-    const page = {
-      provider: "grok" as const,
-      resultCount: results.length,
-      results: results.slice(0, count),
-      grok: {
-        nativeTools: [...nativeTools],
-        nativeCallCount: calls.size,
-        rejectedResults,
-        costUsd: nonNegativeNumber(end.total_cost_usd),
-        totalTokens: nonNegativeNumber(usage.total_tokens),
-        inputTokens: nonNegativeNumber(usage.input_tokens),
-        cachedInputTokens: nonNegativeNumber(usage.cache_read_input_tokens),
-        outputTokens: nonNegativeNumber(usage.output_tokens)
-      }
+    const response = Schema.decodeUnknownSync(responseSchema)(parseJsonResponseText(finalText));
+    const { results, acceptedCount, rejectedResults } = collectAccountPosts(
+      response.posts,
+      count,
+      since,
+      until,
+      allowedHandle
+    );
+    const page: AuditedSearchPage = {
+      provider: "grok",
+      resultCount: acceptedCount,
+      results,
+      grok: buildGrokAudit(calls, nativeTools, end, rejectedResults)
     };
     return { page, items: page.results.map(itemFromGrok) };
   } catch (cause) {
-    if (cause instanceof NewsSearchError) {
-      throw cause;
+    rethrowInvalidGrokResponse(cause);
+  }
+}
+
+export function parseGrokAccountsStream(
+  stream: string,
+  handles: readonly string[],
+  count: number,
+  since: number,
+  until: number
+): XAccountBatchResult {
+  try {
+    const { calls, nativeTools, finalText, end } = collectGrokStreamState(stream);
+    const response = Schema.decodeUnknownSync(accountsResponseSchema)(parseJsonResponseText(finalText));
+    const requested = [...new Set(handles.map((handle) => handle.replace(/^@/u, "").toLowerCase()))];
+    const requestedSet = new Set(requested);
+    const entriesByHandle = new Map<string, unknown>();
+    for (const rawEntry of response.accounts) {
+      const decoded = Schema.decodeUnknownOption(accountHandleSchema)(rawEntry);
+      if (Option.isNone(decoded)) {
+        continue;
+      }
+      const normalized = decoded.value.handle.replace(/^@/u, "").toLowerCase();
+      if (requestedSet.has(normalized) && !entriesByHandle.has(normalized)) {
+        entriesByHandle.set(normalized, rawEntry);
+      }
     }
-    throw new NewsSearchError(
-      "grok_invalid_response",
-      "Grok response lacks a completed native X search receipt, valid completion or structured results."
-    );
+    const baseTools = [...nativeTools];
+    let totalRejected = 0;
+    const accounts: XAccountBatchOutcome[] = requested.map((handle) => {
+      const rawEntry = entriesByHandle.get(handle);
+      if (rawEntry === undefined) {
+        return {
+          handle,
+          status: "failed",
+          error: new NewsSearchError("grok_account_missing", `Grok response omitted account @${handle}.`, {
+            grok: { nativeTools: [...baseTools], rejectedResults: 0 }
+          })
+        };
+      }
+      let entry: typeof accountEntrySchema.Type;
+      try {
+        entry = Schema.decodeUnknownSync(accountEntrySchema)(rawEntry);
+      } catch {
+        return {
+          handle,
+          status: "failed",
+          error: new NewsSearchError("grok_account_invalid", `Grok response entry for @${handle} was malformed.`, {
+            grok: { nativeTools: [...baseTools], rejectedResults: 0 }
+          })
+        };
+      }
+      if (entry.status === "failed") {
+        return {
+          handle,
+          status: "failed",
+          error: new NewsSearchError(
+            "grok_account_failed",
+            entry.error?.trim() || `Grok reported a search failure for @${handle}.`,
+            { grok: { nativeTools: [...baseTools], rejectedResults: 0 } }
+          )
+        };
+      }
+      if (!entry.posts) {
+        return {
+          handle,
+          status: "failed",
+          error: new NewsSearchError("grok_account_invalid", `Grok response entry for @${handle} omitted posts.`, {
+            grok: { nativeTools: [...baseTools], rejectedResults: 0 }
+          })
+        };
+      }
+      const { results, acceptedCount, rejectedResults } = collectAccountPosts(entry.posts, count, since, until, handle);
+      totalRejected += rejectedResults;
+      const page: AuditedSearchPage = {
+        provider: "grok",
+        resultCount: acceptedCount,
+        results,
+        grok: {
+          nativeTools: [...baseTools],
+          rejectedResults
+        }
+      };
+      return { handle, status: "ok", page };
+    });
+    return {
+      accounts,
+      session: buildGrokAudit(calls, nativeTools, end, totalRejected)
+    };
+  } catch (cause) {
+    rethrowInvalidGrokResponse(cause);
   }
 }

@@ -7,13 +7,6 @@ import { NewsSearchError } from "../../domain/search/index.js";
 import type { BudgetedSearch } from "../services/with-budget.js";
 import type { NewsSearchPage } from "../../domain/search/index.js";
 
-function budgetOf(run: (value: { query: string }) => Promise<NewsSearchPage>): BudgetedSearch {
-  return Object.assign(
-    (value: { query: string }) => Effect.tryPromise({ try: () => run(value), catch: (reason) => reason }),
-    { cachedSearch: () => Effect.succeed(undefined) }
-  ) as BudgetedSearch;
-}
-
 const since = "2026-08-16T00:00:00.000Z";
 const until = "2026-08-17T00:00:00.000Z";
 const usage = {
@@ -24,6 +17,17 @@ const usage = {
   dailyLimit: 12,
   monthlyLimit: 360
 };
+
+function budgetOf(run: (value: { query: string }) => Promise<NewsSearchPage>): BudgetedSearch {
+  return Object.assign(
+    (value: { query: string }) => Effect.tryPromise({ try: () => run(value), catch: (reason) => reason }),
+    {
+      cachedSearch: () => Effect.succeed(undefined),
+      reserve: () => Effect.succeed({ usage }),
+      remember: () => Effect.void
+    }
+  ) as unknown as BudgetedSearch;
+}
 
 describe("collectXAccountPosts", () => {
   it("returns before model validation when there are no handles", async () => {

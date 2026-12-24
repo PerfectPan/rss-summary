@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { isNativeCall, isNativeReceipt } from "./dto.js";
-import { parseGrokStream } from "./mapper.js";
+import { parseGrokAccountsStream, parseGrokStream } from "./mapper.js";
 
 const publishedAt = "2026-08-16T04:00:00.000Z";
 const postId = ((BigInt(Date.parse(publishedAt)) - 1288834974657n) << 22n).toString();
@@ -188,4 +188,153 @@ it("still enforces allowedHandle strictly against the URL handle even when autho
     `https://x.com/claudedevs/status/${(BigInt(postId) + 1n).toString()}`
   ]);
   expect(acquired.page.grok?.rejectedResults).toBe(1);
+});
+
+it("parses multi-account session output independently per handle and isolates failures", () => {
+  const secondId = (BigInt(postId) + 1n).toString();
+  const thirdId = (BigInt(postId) + 2n).toString();
+  const payload = {
+    accounts: [
+      {
+        handle: "@ClaudeDevs",
+        status: "ok",
+        posts: [
+          {
+            url: `https://x.com/ClaudeDevs/status/${postId}`,
+            author: "@ClaudeDevs",
+            title: "Claude 更新",
+            summary: "Claude 发布了新能力。",
+            publishedAt
+          },
+          {
+            url: `https://x.com/OpenAIDevs/status/${secondId}`,
+            author: "@OpenAIDevs",
+            title: "串号帖子",
+            summary: "不属于 ClaudeDevs。",
+            publishedAt
+          }
+        ]
+      },
+      {
+        handle: "openaidevs",
+        status: "failed",
+        error: "upstream timeout",
+        posts: []
+      },
+      {
+        handle: "mitchellh",
+        status: "ok",
+        posts: [
+          {
+            url: `https://x.com/mitchellh/status/${thirdId}`,
+            author: "Mitchell Hashimoto",
+            title: "Ghostty 动态",
+            summary: "分享新进展。",
+            publishedAt
+          }
+        ]
+      },
+      {
+        handle: "brokenhandle",
+        status: "ok"
+      }
+    ]
+  };
+  const multiStream = [
+    { type: "tool_call", toolCallId: "c1", rawInput: { variant: "XSearch", backend: true } },
+    { type: "tool_call_update", toolCallId: "c1", status: "completed", rawOutput: { name: "x_keyword_search" } },
+    { type: "tool_call", toolCallId: "c2", rawInput: { variant: "XSearch", backend: true } },
+    { type: "tool_call_update", toolCallId: "c2", status: "completed", rawOutput: { name: "x_keyword_search" } },
+    { type: "text", data: JSON.stringify(payload) },
+    {
+      type: "end",
+      stopReason: "end_turn",
+      usage: { total_tokens: 500, input_tokens: 200, cache_read_input_tokens: 250, output_tokens: 50 },
+      total_cost_usd: 0.012
+    }
+  ]
+    .map((event) => JSON.stringify(event))
+    .join("\n");
+
+  const batch = parseGrokAccountsStream(
+    multiStream,
+    ["ClaudeDevs", "OpenAIDevs", "missinghandle", "brokenhandle", "mitchellh"],
+    10,
+    since,
+    until
+  );
+  expect(batch.session).toMatchObject({
+    nativeTools: ["x_keyword_search"],
+    nativeCallCount: 2,
+    rejectedResults: 1,
+    costUsd: 0.012,
+    totalTokens: 500
+  });
+  expect(batch.accounts.map(({ handle, status }) => [handle, status])).toEqual([
+    ["claudedevs", "ok"],
+    ["openaidevs", "failed"],
+    ["missinghandle", "failed"],
+    ["brokenhandle", "failed"],
+    ["mitchellh", "ok"]
+  ]);
+  const claude = batch.accounts[0];
+  expect(claude?.status).toBe("ok");
+  if (claude?.status === "ok") {
+    expect(claude.page.results.map(({ url }) => url)).toEqual([`https://x.com/claudedevs/status/${postId}`]);
+    expect(claude.page.resultCount).toBe(1);
+  }
+  const openai = batch.accounts[1];
+  expect(openai?.status === "failed" && openai.error.code).toBe("grok_account_failed");
+  const missing = batch.accounts[2];
+  expect(missing?.status === "failed" && missing.error.code).toBe("grok_account_missing");
+  const broken = batch.accounts[3];
+  expect(broken?.status === "failed" && broken.error.code).toBe("grok_account_invalid");
+  const mitchell = batch.accounts[4];
+  expect(mitchell?.status).toBe("ok");
+  if (mitchell?.status === "ok") {
+    expect(mitchell.page.results.map(({ url }) => url)).toEqual([`https://x.com/mitchellh/status/${thirdId}`]);
+  }
+});
+
+it("resets transitional text on a failed trailing tool_call_update so earlier accounts stay intact", () => {
+  const multiStream = [
+    { type: "text", data: "Searching @ClaudeDevs..." },
+    { type: "tool_call", toolCallId: "c1", rawInput: { variant: "XSearch", backend: true } },
+    { type: "tool_call_update", toolCallId: "c1", status: "completed", rawOutput: { name: "x_keyword_search" } },
+    { type: "text", data: "Now searching @OpenAIDevs..." },
+    { type: "tool_call", toolCallId: "c2", rawInput: { variant: "XSearch", backend: true } },
+    { type: "tool_call_update", toolCallId: "c2", status: "failed", rawOutput: { name: "x_keyword_search" } },
+    {
+      type: "text",
+      data: JSON.stringify({
+        accounts: [
+          {
+            handle: "ClaudeDevs",
+            status: "ok",
+            posts: [
+              {
+                url: `https://x.com/ClaudeDevs/status/${postId}`,
+                author: "@ClaudeDevs",
+                title: "Claude 更新",
+                summary: "首账号成功结果。",
+                publishedAt
+              }
+            ]
+          },
+          { handle: "OpenAIDevs", status: "failed", error: "upstream error", posts: [] }
+        ]
+      })
+    },
+    { type: "end", stopReason: "end_turn", total_cost_usd: 0.005 }
+  ]
+    .map((event) => JSON.stringify(event))
+    .join("\n");
+
+  const batch = parseGrokAccountsStream(multiStream, ["ClaudeDevs", "OpenAIDevs"], 10, since, until);
+  expect(batch.accounts.map(({ handle, status }) => [handle, status])).toEqual([
+    ["claudedevs", "ok"],
+    ["openaidevs", "failed"]
+  ]);
+  const claude = batch.accounts[0];
+  expect(claude?.status === "ok" && claude.page.results).toHaveLength(1);
 });

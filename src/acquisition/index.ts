@@ -26,7 +26,10 @@ export {
   RssFeed,
   SourceCatalogStore,
   WebPage,
-  type PaginationOptions
+  type GrokAccountsRequest,
+  type PaginationOptions,
+  type XAccountBatchOutcome,
+  type XAccountBatchResult
 } from "./application/ports.js";
 export { collectIndustrySources, collectRssFeeds } from "./application/use-cases/collect-sources.js";
 export { addCatalogFeed, listCatalogFeeds, removeCatalogFeed } from "./application/use-cases/manage-source-catalog.js";

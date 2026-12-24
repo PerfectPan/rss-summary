@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
@@ -141,5 +141,192 @@ describe("X account subscriptions", () => {
     );
     expect(search).not.toHaveBeenCalled();
     await expect(readFile(env.NEWS_SEARCH_STATE_FILE)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("runs multiple uncached accounts in one session, reserves per account honestly, and caches independently", async () => {
+    const { env, search } = await fixture();
+    const openAiPage: NewsSearchPage = {
+      provider: "grok",
+      resultCount: 1,
+      grok: { nativeTools: ["x_keyword_search"], rejectedResults: 0 },
+      results: [
+        {
+          id: "456",
+          title: "OpenAI 更新",
+          summary: "OpenAI 发布了更新。",
+          url: "https://x.com/openaidevs/status/456",
+          publishTime: since,
+          rankPosition: 1,
+          authInfoLevel: 4
+        }
+      ]
+    };
+    const searchAccounts = vi.fn<GrokXClient["searchAccounts"]>().mockResolvedValueOnce({
+      accounts: [
+        { handle: "claudedevs", status: "ok", page },
+        { handle: "openaidevs", status: "failed", error: new NewsSearchError("grok_account_failed", "failed") },
+        {
+          handle: "mitchellh",
+          status: "ok",
+          page: {
+            ...openAiPage,
+            results: [{ ...openAiPage.results[0]!, id: "789", url: "https://x.com/mitchellh/status/789" }]
+          }
+        }
+      ],
+      session: { nativeTools: ["x_keyword_search"], nativeCallCount: 3, rejectedResults: 0, costUsd: 0.05 }
+    });
+    const client = { search, searchAccounts };
+
+    const first = await Effect.runPromise(
+      collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "OpenAIDevs", "mitchellh"] }, { env, now, client })
+    );
+    expect(searchAccounts).toHaveBeenCalledTimes(1);
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).toContain(
+      "do not pre-filter, drop, or omit short, greeting, or emoji replies"
+    );
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).toContain(
+      "leave low-information filtering to the downstream editorial stage"
+    );
+    expect(searchAccounts.mock.calls[0]?.[0].instruction).not.toContain("substantive replies");
+    expect(search).not.toHaveBeenCalled();
+    expect(first.audit.map(({ handle, status }) => [handle, status])).toEqual([
+      ["claudedevs", "ok"],
+      ["openaidevs", "failed"],
+      ["mitchellh", "ok"]
+    ]);
+    expect(first.posts.map(({ author, id }) => [author, id])).toEqual([
+      ["claudedevs", "123"],
+      ["mitchellh", "789"]
+    ]);
+    expect(first.session).toMatchObject({ nativeCallCount: 3, costUsd: 0.05 });
+    // Budget ledger counts all 3 reserved per-account searches (never hides 3 as 1).
+    expect(JSON.parse(await readFile(env.NEWS_SEARCH_STATE_FILE, "utf8")).daily["2026-10-14"]).toBe(3);
+
+    // Replaying hits cache for the 2 succeeded accounts and only runs 1 single-account search for the previously failed one.
+    search.mockResolvedValueOnce(openAiPage);
+    const second = await Effect.runPromise(
+      collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "OpenAIDevs", "mitchellh"] }, { env, now, client })
+    );
+    expect(searchAccounts).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(second.audit.map(({ handle, searchUsage }) => [handle, searchUsage?.source])).toEqual([
+      ["claudedevs", "cache"],
+      ["openaidevs", "network"],
+      ["mitchellh", "cache"]
+    ]);
+    expect(JSON.parse(await readFile(env.NEWS_SEARCH_STATE_FILE, "utf8")).daily["2026-10-14"]).toBe(4);
+  });
+
+  it("limits a multi-account session to handles within remaining budget and keeps cached hits on process failure", async () => {
+    const { env, search } = await fixture();
+    env.NEWS_SEARCH_DAILY_LIMIT = "2";
+    const searchAccounts = vi.fn<GrokXClient["searchAccounts"]>().mockResolvedValueOnce({
+      accounts: [
+        { handle: "claudedevs", status: "ok", page },
+        {
+          handle: "openaidevs",
+          status: "ok",
+          page: { ...page, results: [{ ...page.results[0]!, id: "456", url: "https://x.com/openaidevs/status/456" }] }
+        }
+      ],
+      session: { nativeTools: ["x_keyword_search"], nativeCallCount: 2, rejectedResults: 0 }
+    });
+    const client = { search, searchAccounts };
+
+    const bounded = await Effect.runPromise(
+      collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "OpenAIDevs", "mitchellh"] }, { env, now, client })
+    );
+    expect(searchAccounts).toHaveBeenCalledTimes(1);
+    expect(searchAccounts.mock.calls[0]?.[0].handles).toEqual(["claudedevs", "openaidevs"]);
+    expect(bounded.audit.map(({ handle, status, errorCode }) => [handle, status, errorCode])).toEqual([
+      ["claudedevs", "ok", undefined],
+      ["openaidevs", "ok", undefined],
+      ["mitchellh", "failed", "local_budget_exhausted"]
+    ]);
+
+    // Raise limit so two new accounts run in a failing session while cached ClaudeDevs still succeeds.
+    env.NEWS_SEARCH_DAILY_LIMIT = "5";
+    searchAccounts.mockRejectedValueOnce(new NewsSearchError("grok_timeout", "timed out"));
+    const partial = await Effect.runPromise(
+      collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "mitchellh", "bcherny"] }, { env, now, client })
+    );
+    expect(partial.audit.map(({ handle, status, errorCode }) => [handle, status, errorCode])).toEqual([
+      ["claudedevs", "ok", undefined],
+      ["mitchellh", "failed", "grok_timeout"],
+      ["bcherny", "failed", "grok_timeout"]
+    ]);
+    expect(partial.posts.map(({ author }) => author)).toEqual(["claudedevs"]);
+  });
+
+  it("invokes a real GrokXClient instance searchAccounts method with preserved this binding", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "x-accounts-cli-"));
+    directories.push(directory);
+    const executable = join(directory, "grok");
+    const firstId = ((BigInt(Date.parse(since)) - 1288834974657n) << 22n).toString();
+    const secondId = (BigInt(firstId) + 1n).toString();
+    const stdout = [
+      { type: "tool_call", toolCallId: "s1", rawInput: { variant: "XSearch", backend: true } },
+      { type: "tool_call_update", toolCallId: "s1", status: "completed", rawOutput: { name: "x_keyword_search" } },
+      { type: "tool_call", toolCallId: "s2", rawInput: { variant: "XSearch", backend: true } },
+      { type: "tool_call_update", toolCallId: "s2", status: "completed", rawOutput: { name: "x_keyword_search" } },
+      {
+        type: "text",
+        data: JSON.stringify({
+          accounts: [
+            {
+              handle: "ClaudeDevs",
+              status: "ok",
+              posts: [
+                {
+                  url: `https://x.com/ClaudeDevs/status/${firstId}`,
+                  author: "@ClaudeDevs",
+                  title: "Claude 动态",
+                  summary: "Claude 发布了新功能。",
+                  publishedAt: since
+                }
+              ]
+            },
+            {
+              handle: "OpenAIDevs",
+              status: "ok",
+              posts: [
+                {
+                  url: `https://x.com/OpenAIDevs/status/${secondId}`,
+                  author: "@OpenAIDevs",
+                  title: "OpenAI 动态",
+                  summary: "OpenAI 发布了更新。",
+                  publishedAt: since
+                }
+              ]
+            }
+          ]
+        })
+      },
+      { type: "end", stopReason: "end_turn", total_cost_usd: 0.01 }
+    ]
+      .map((event) => JSON.stringify(event))
+      .join("\n");
+    await writeFile(executable, `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(stdout)});`, {
+      mode: 0o700
+    });
+    const env = {
+      NEWS_GROK_EXECUTABLE: executable,
+      NEWS_SEARCH_STATE_FILE: join(directory, "budget.json"),
+      NEWS_SEARCH_DAILY_LIMIT: "12",
+      NEWS_SEARCH_MONTHLY_LIMIT: "360"
+    };
+    const result = await Effect.runPromise(
+      collectXAccountPosts({ ...input, handles: ["ClaudeDevs", "OpenAIDevs"] }, { env, now })
+    );
+    expect(result.audit.map(({ handle, status }) => [handle, status])).toEqual([
+      ["claudedevs", "ok"],
+      ["openaidevs", "ok"]
+    ]);
+    expect(result.posts.map(({ author, id }) => [author, id])).toEqual([
+      ["claudedevs", firstId],
+      ["openaidevs", secondId]
+    ]);
+    expect(result.session).toMatchObject({ nativeCallCount: 2, costUsd: 0.01 });
   });
 });
