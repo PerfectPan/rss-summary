@@ -4,7 +4,7 @@ Daily AI's X account subscriptions, noon news, and evening news share one persis
 
 ## Request plan & provider pricing
 
-- **Grok default**: 1 CLI attempt per configured X account (default list in [configuration.md](https://github.com/PerfectPan/rss-summary/blob/main/docs/reference/configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Limits count CLI attempts, not native X calls or dollar caps.
+- **Grok default**: 1 CLI attempt per configured X account (default list in [configuration.md](configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Limits count CLI attempts, not native X calls or dollar caps.
 - **Doubao / hybrid / combined**: up to `NEWS_SEARCH_MAX_QUERIES` per noon and evening run; non-Grok defaults stay below Volcengine's [500 requests/month free allowance](https://docs.volcengine.com/docs/ark/agent-plan-personal-search?lang=zh) ([paid pricing](https://docs.volcengine.com/docs/87772/2272951): ¥0.020/request). Deployments mixing non-Grok news with Grok X accounts should set explicit shared `NEWS_SEARCH_*` limits so all callers enforce the same cap.
 - **DeepSeek**: separate ledger ([pricing](https://api-docs.deepseek.com/guides/search/) $0.75 per 1,000 successful requests). Because the API may not bill failed calls while local accounting stays conservative, the ledger counts every reserved attempt.
 
@@ -12,20 +12,7 @@ Daily AI's X account subscriptions, noon news, and evening news share one persis
 
 ## Configuration
 
-Minimal budget & timeout defaults bundled in this package (full env reference lives in the repository's [Runtime Configuration Reference](https://github.com/PerfectPan/rss-summary/blob/main/docs/reference/configuration.md)):
-
-| Variable | Default | Accepted values |
-| --- | --- | --- |
-| `NEWS_SEARCH_MAX_QUERIES` / `NEWS_GROK_MAX_QUERIES` | `4` / `1` | `1..32` / `1..8` (noon/evening) |
-| `NEWS_SEARCH_COUNT_PER_QUERY` / `NEWS_SEARCH_TIMEOUT_MS` | `10` / `15000` | `1..50` / `1000..60000` ms (non-Grok) |
-| `NEWS_SEARCH_DAILY_LIMIT` / `NEWS_SEARCH_MONTHLY_LIMIT` | Grok `12`/`360`; other `14`/`420` | `0..100000` / `0..1000000` |
-| `NEWS_SEARCH_CACHE_TTL_MINUTES` | `360` | `0..43200` (`0` disables reuse) |
-| `NEWS_SEARCH_STATE_FILE` / `FEED_TIMEZONE_OFFSET` | `.state/news-search.json` / `+08:00` | persistent absolute path / fixed offset |
-| `NEWS_SEARCH_FALLBACK` / `NEWS_SEARCH_SUPPLEMENT` | unset (Grok auto-enables supplement if `DEEPSEEK_API_KEY` non-empty) | `deepseek` or empty (requires non-empty `DEEPSEEK_API_KEY`; mutually exclusive; empty fallback does not disable auto-supplement) |
-| `DEEPSEEK_SEARCH_DAILY_LIMIT` / `DEEPSEEK_SEARCH_MONTHLY_LIMIT` | `14` / `420` | `0..100000` / `0..1000000` (own ledger) |
-| `DEEPSEEK_SEARCH_TIMEOUT_MS` / `DEEPSEEK_SEARCH_STATE_FILE` | `15000` / sibling `deepseek-search.json` | `1000..60000` ms / path |
-
-Key rules:
+All budget, TTL, timeout, fallback, and supplement defaults and accepted ranges live in [Runtime Configuration Reference](configuration.md). Key rules:
 
 - A `0` daily or monthly limit blocks new provider requests while still allowing eligible cache hits; `DAILY_AI_NEWS_MAX_QUERIES` is obsolete.
 - Invalid values for `NEWS_SEARCH_FALLBACK` / `NEWS_SEARCH_SUPPLEMENT`, or setting both together, fail the run.

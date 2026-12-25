@@ -43,6 +43,7 @@ describe("package CLI metadata", () => {
     expect(pkg.files).toEqual([
       "dist",
       "docs/development/rivus-plugin.md",
+      "docs/reference/configuration.md",
       "docs/reference/glm-search.md",
       "docs/reference/glm-search-review.md",
       "docs/reference/news-search-best-practices.md",

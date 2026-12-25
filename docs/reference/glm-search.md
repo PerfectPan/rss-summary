@@ -10,7 +10,7 @@
 
 默认 `sourcePolicy=news` 不向 GLM 发送域名限制，也不按官网白名单丢弃媒体报道；`glm.sourceQueries` 用于组织单实体短查询与给已知一手来源加分。显式配置 `official` / `authoritative` 的自定义主题仍保留定向限制。
 
-每窗口 GLM 搜索与原文读取上限由 `NEWS_GLM_MAX_SEARCHES` / `NEWS_GLM_MAX_READS` 控制（均默认 `14`，范围 `1..64`；完整变量见[仓库配置参考](https://github.com/PerfectPan/rss-summary/blob/main/docs/reference/configuration.md)）。各主题预先分配份额并按名次交错进入 Reader，余数份额与官网顺序按本地日期午/晚轮次轮换，预留未用完的份额不被前面查询占走。预算内计划采样不等于故障；仅当主题无预算、搜索/Reader 失败或候选因读取预算未核验时提示覆盖不完整。豆包返回 `10406` 后同窗口停止请求豆包（429 保留有界重试）；GLM 不自动重试，原文读写结果在窗口内缓存。
+每窗口 GLM 搜索与原文读取上限由 `NEWS_GLM_MAX_SEARCHES` / `NEWS_GLM_MAX_READS` 控制（默认值与范围见 [配置参考](configuration.md)）。各主题预先分配份额并按名次交错进入 Reader，余数份额与官网顺序按本地日期午/晚轮次轮换，预留未用完的份额不被前面查询占走。预算内计划采样不等于故障；仅当主题无预算、搜索/Reader 失败或候选因读取预算未核验时提示覆盖不完整。豆包返回 `10406` 后同窗口停止请求豆包（429 保留有界重试）；GLM 不自动重试，原文读写结果在窗口内缓存。
 
 ## 核验与状态
 
