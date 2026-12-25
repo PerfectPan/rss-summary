@@ -6,7 +6,7 @@ Daily AI combines official RSS/websites with subscribed X accounts (always via G
 
 ## Request plan & provider pricing
 
-- **Grok default**: 8 default X accounts + 1 noon + 1 evening = 10 CLI attempts/day before cache hits or manual runs. Grok/account defaults are **12/day, 360/month** (CLI attempts, not native X calls or dollar caps; each extra account needs another attempt).
+- **Grok default**: 1 CLI attempt per configured X account (default list in [Runtime Configuration Reference](configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Grok/account defaults are **12/day, 360/month** (CLI attempts, not native X calls or dollar caps).
 - **Doubao / hybrid / combined**: up to 4 noon + 4 evening queries; defaults remain **14/day, 420/month** (aligned below Volcengine's [500 requests/month free allowance](https://docs.volcengine.com/docs/ark/agent-plan-personal-search?lang=zh); [paid pricing](https://docs.volcengine.com/docs/87772/2272951) is ¥0.020/request). Deployments mixing non-Grok news with Grok X accounts should set explicit shared `NEWS_SEARCH_*` limits so all callers enforce the same cap.
 - **DeepSeek**: separate ledger defaulting to **14/day, 420/month** ([pricing](https://api-docs.deepseek.com/guides/search/) $0.75 per 1,000 successful requests). Because the API may not bill failed calls while local accounting stays conservative, the ledger counts every reserved attempt.
 

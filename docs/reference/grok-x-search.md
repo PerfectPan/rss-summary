@@ -2,7 +2,7 @@
 
 午间、晚间新闻在未设置 `NEWS_SEARCH_MODE` 时默认使用已登录的 Grok CLI（显式 `doubao`、`hybrid`、`combined` 仍有效）。Grok 失败不会自动切换其他付费来源；配置 `DEEPSEEK_API_KEY` 且未显式配置 `NEWS_SEARCH_SUPPLEMENT`/`NEWS_SEARCH_FALLBACK` 时会自动启用 DeepSeek 并行补查（故障回退需显式设 `NEWS_SEARCH_FALLBACK=deepseek`，见 [搜索预算](news-search-budget.md)）。
 
-Daily AI 使用官方 RSS/官网与订阅 X 账号，**不调用宽泛新闻搜索**。默认账号为 `ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax`；`DAILY_AI_X_HANDLES` 接受逗号分隔 handle（可带 `@`），显式空字符串关闭 X。账号采集固定使用 Grok，不受 `NEWS_SEARCH_MODE`、`NEWS_GROK_MAX_QUERIES` 或新闻主题影响，也不修改 `feeds.json`。
+Daily AI 使用官方 RSS/官网与订阅 X 账号，**不调用宽泛新闻搜索**。`DAILY_AI_X_HANDLES` 的默认名单见 [配置参考](configuration.md)，接受逗号分隔 handle（可带 `@`），显式空字符串关闭 X。账号采集固定使用 Grok，不受 `NEWS_SEARCH_MODE`、`NEWS_GROK_MAX_QUERIES` 或新闻主题影响，也不修改 `feeds.json`。
 
 ## 账号订阅与多账号会话
 

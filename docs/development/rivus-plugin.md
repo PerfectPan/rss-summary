@@ -142,7 +142,7 @@ Scheduled runs use a three-phase contract with `occurrence`, `window: "previous-
 
 ### Daily AI (`generate-daily-ai-digest`)
 
-Covers `[occurrence - 24h, occurrence)` from official `industry-feeds.json` (excluding `arXiv` / `Papers` / `Academic` feeds) plus subscribed X accounts (`DAILY_AI_X_HANDLES`, default `ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax`; explicit empty disables X; always via Grok, never calls broad news search). `collect` returns normalized evidence without truncating excerpts; `render` validates structured `{category, headline, refs, reason?}` records per item against the cached snapshot without re-searching, and returns final Markdown + delivery receipt. Full snapshots are stored atomically under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (gitignored).
+Covers `[occurrence - 24h, occurrence)` from official `industry-feeds.json` (excluding `arXiv` / `Papers` / `Academic` feeds) plus subscribed X accounts (`DAILY_AI_X_HANDLES`, default list in [Runtime Configuration Reference](../reference/configuration.md); explicit empty disables X; always via Grok, never calls broad news search). `collect` returns normalized evidence without truncating excerpts; `render` validates structured `{category, headline, refs, reason?}` records per item against the cached snapshot without re-searching, and returns final Markdown + delivery receipt. Full snapshots are stored atomically under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (gitignored).
 
 ### Noon / Evening News (`generate-news-brief`)
 
