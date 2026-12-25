@@ -7,13 +7,13 @@ This repository is a local TypeScript CLI, portable Codex skills, and a Rivus pl
 - Do not push directly to `main`. Work on a short descriptive branch and open a pull request.
 - Keep changes scoped to the request and nearby code; prefer existing project patterns over new abstractions.
 - Never commit `.env`, `.state/`, `dist/`, local logs, tokens, temporary workspaces, or machine-specific paths; never add private tokens, internal hostnames, private repo names, or personal filesystem paths.
-- Run `pnpm verify` before claiming a change is ready (`test:layout` + `vp check` + `duplicates` + `knip` + `knip:production` + `test` + `build` + `package:check`). Prefer `vp` for lint/fmt/test (`pnpm exec vp …`). If any gate is skipped, state the concrete blocker.
+- Run `pnpm verify` before claiming a change is ready (scripts defined in `package.json`; prefer `pnpm exec vp …` for lint/fmt/test). If any gate is skipped, state the concrete blocker.
 - Update tests and current-state docs in the same PR when behavior, configuration, commands, APIs, or architecture change.
 - Update `feeds.json` via `rss-summary feeds ...` when possible and include intentional feed changes in the PR.
 - Prefer the linked `rss-summary` bin in docs and workflows (`pnpm exec rss-summary ...` only as a repo-root fallback).
 - Do not rewrite or discard user changes unless explicitly requested.
 
-## Verification & Repo Checks
+## Verification
 
 ```bash
 ./scripts/install-git-hooks.sh            # install local pre-commit hook (uses gh-repo-checks)
@@ -26,7 +26,7 @@ pnpm test:coverage                        # coverage gate
 
 ## Architecture Boundaries
 
-Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `editorial`, `delivery`), `src/integrations`, and `src/app`. Authoritative rules live in `scripts/architecture/boundaries.ts` (enforced with zero violations by `tests/repo/architecture.test.ts`); domain terminology is in `CONTEXT.md`; end-to-end flows are in `docs/architecture/architecture.md`.
+Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `editorial`, `delivery`), `src/integrations`, and `src/app`. Authoritative rules live in `scripts/architecture/boundaries.ts` (enforced with zero violations by `tests/repo/architecture.test.ts`); terminology in `CONTEXT.md`; flows in `docs/architecture/architecture.md`.
 
 - **`<module>/domain/<concept>/`**: pure TypeScript business rules (no IO, no Effect, no `node:*`, no implicit clock — pass time and randomness as arguments). Organize into `value-objects/`, `policies/`, `errors/`, `events/`, `aggregates/` (`SearchBudget` only), `entities/`, `factories/`, `services/`. Only `index.ts` and `*.test.ts` may sit directly in the concept folder; reference sibling concepts through their `index.ts`.
 - **`<module>/application/`**: use cases in `use-cases/` returning `Effect`, collaborator `Context.Service` ports in `ports.ts`, and `services/`. Only `ports.ts` (and `errors.ts` when present) may sit at the root. Ports are the module's only extension surface for external services.
@@ -41,17 +41,12 @@ Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `edi
 
 ## Workflow, Git & PR Evidence
 
-1. Follow the Change Design Gate in `CONTRIBUTING.md` before non-trivial work (`docs/specs/` for active behavior, `docs/plans/` for technical decisions/plans; migrate lasting constraints to `docs/{architecture,development,reference}/`).
-2. Before finishing: check `git status --short --branch`, verify no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass `pnpm verify` + `gh repo-checks`.
-3. Commit with concise English Conventional Commits. AI-assisted commits end with the producing agent's trailer (e.g., `Generated with <Tool>` + `Co-Authored-By: ...`). Put attribution trailers in commits, never in the PR description.
-4. Push the branch, verify the remote head, and open or update a PR:
-   - **Title**: English `type(scope): summary`, checked with `gh repo-checks pr-title`.
-   - **Body**: Summary (what changed and why), Validation (exact commands/results and skipped gates with reasons), and Risks (if any), checked with `gh repo-checks pr-body`. Keep the description updated after substantial revisions or reruns.
-   - Attach or link evidence when a claim depends on logs, package output, or generated artifacts.
+- Follow the Change Design Gate in `CONTRIBUTING.md` before non-trivial work (`docs/specs/` for active behavior, `docs/plans/` for technical plans; migrate lasting constraints to `docs/{architecture,development,reference}/`).
+- Before pushing: inspect `git status --short --branch`, confirm no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass the verification commands above.
+- Commit with concise English Conventional Commits. AI-assisted commits end with the producing agent's trailer (e.g., `Generated with <Tool>` + `Co-Authored-By: ...`). Put attribution trailers in commits, never in the PR description.
+- Open or update a PR with an English `type(scope): summary` title and a body containing **Summary** (what changed and why), **Validation** (exact commands/results and skipped gates with reasons), and **Risks** (if any); attach/link evidence when claims depend on logs or artifacts, and refresh after substantial revisions.
 
 ## Publish Safety Check
-
-Run before pushing public-facing changes:
 
 ```bash
 rg --hidden --no-ignore -n "private-token|secret|internal-domain.example|HOME_PATH_PLACEHOLDER" . \

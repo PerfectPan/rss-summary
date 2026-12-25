@@ -1,129 +1,70 @@
 # Architecture
 
-`rss-summary` is a local TypeScript CLI, a set of portable skills, and a Rivus integration (`rss-summary/rivus-schedules` for native v2 schedules and `rss-summary/rivus-plugin` for legacy plugin hosts). Scheduling belongs to cron, launchd, systemd, Codex automation, or Rivus; the repository is not a hosted service.
+`rss-summary` is a local TypeScript CLI, portable skills, and Rivus integration (`rss-summary/rivus-schedules` for native v2 schedules and `rss-summary/rivus-plugin` for legacy plugin hosts). Scheduling belongs to cron, launchd, systemd, Codex automation, or Rivus; there is no built-in daemon.
 
-## Module layout
-
-The code base is one package with a shared kernel, four business modules, the integrations tree for external services, and one application layer that composes them into products:
+## Module Layout & Boundaries
 
 ```text
 src/
-  kernel/         shared Result type, time windows, text helpers (pure TS)
-  acquisition/    where information comes from: the source-neutral Item model,
-                  source catalog rules, search budgets, collection use cases
-  reading/        what one URL says: the Document model, URL safety policy,
-                  the read-original use case behind the reader ports
-  editorial/      what is worth publishing: identity, subscription scoring,
-                  presentation depth, paper quota, news relevance and quotas,
-                  Daily AI categories, evidence validation, decisions
-                  (pure computation — no application/ or infra/)
-  delivery/       what was sent and what is remembered: the delivered/researched
-                  ledger, Daily AI receipts, notifier, run archive storage
-  integrations/   one anti-corruption layer per external service (rss, web-page,
-                  github, doubao, grok, glm, deepseek, article-http, browser, video) plus
-                  shared/ for the technical code several services need; each
-                  service owns its transport, DTO decoding, mapping, and the
-                  Layer implementing the owning module's port
-  app/            the consumer application: product flows (subscriptions,
-                  frontier, news, daily-ai, research), the Rivus plugin, the
-                  CLI, Markdown/Automation rendering, configuration, and the
-                  layer assembly in layers.ts that wires integrations to ports
+  kernel/         pure TS shared Result, time windows, text helpers
+  acquisition/    source-neutral Item, source catalog, SearchBudget, collection/search use cases
+  reading/        Document, URL safety policy, read-original use case & reader ports
+  editorial/      pure computation (no application/ or infra/): identity, scoring, presentation depth,
+                  paper quota, news funnel, Daily AI rules, evidence validation, reasoned decisions
+  delivery/       delivered/researched ledger, Daily AI receipts, notifier, run/diagnostics storage
+  integrations/   one ACL per external service (rss, web-page, github, doubao, grok, glm, deepseek,
+                  article-http, browser, video) + shared/ (HTTP plumbing, sole Playwright lifecycle,
+                  JSON helpers, shared activity-card projection)
+  app/            product flows (subscriptions, frontier, news, daily-ai, research), Rivus exports,
+                  CLI, View IR & rendering, env config, layer wiring (layers.ts)
 ```
 
-Each business module follows the same internal shape (only the directories it uses exist):
+Business modules follow one internal shape (`domain/<concept>/` with agent-kit building blocks `value-objects/`, `policies/`, `errors/`, `events/`, `aggregates/` [`SearchBudget` only], `entities/`, `factories/`, `services/`, plus `index.ts`; `application/` with `ports.ts`, optional `errors.ts`, `use-cases/`, `services/`; `infra/` with `repository/`, `models/`, `factories/`, `notifier/`, `platform/`; and module `index.ts`). Single-capability integrations stay flat (`client.ts`, `dto.ts`, `mapper.ts`, port layer); multi-capability services sharing one transport split into capability subdirs (`search/`, `reader/`). No `adapters/` directories exist anywhere (see [`CONTEXT.md`](../../CONTEXT.md)).
 
-```text
-<module>/
-  domain/<concept>/         the concept's pure model, split by building block
-    value-objects/          types and value objects
-    policies/               rules, thresholds, scoring, selection
-    errors/                 typed failure values
-    events/                 domain events emitted by transitions
-    aggregates/             aggregate roots (SearchBudget is the only one)
-    entities/               child entities inside an aggregate (SearchBudget's
-                            cache entries; read only through the root)
-    factories/              constructors assembling the model's inputs
-    services/               stateless computation over several value objects
-    index.ts                the concept facade; concepts reach each other through it
-  application/              ports.ts (Context.Service) + use-cases/ + services/;
-                            the root keeps only ports.ts and errors.ts
-  infra/                    repository/ (state files), models/ (storage and
-                            config schemas), factories/ (layer compositions),
-                            and purposeful platform directories (notifier/,
-                            platform/); no loose files at the root
-  index.ts                  the module's public boundary
-```
-
-`src/integrations/<service>/` is flat for single-capability services (`client.ts` transport, `dto.ts` schemas/decoding, `mapper.ts` DTO → module models, and the port implementation named after its port) and splits into capability subdirectories (`search/`, `reader/`) for multi-capability services sharing one transport. `src/integrations/shared/` holds the multi-service technical code: the HTTP client plumbing, the one Playwright browser lifecycle, JSON record helpers, and the historical activity-card projection. No `adapters/` directory exists anywhere: that name split one service's knowledge across module layers, so it was replaced by the integration (the whole service in one place) and by purposeful infra names for module-local plumbing.
-
-## Module boundaries
-
-| Module | Answers | Owns | Never does |
-| --- | --- | --- | --- |
-| **kernel** | shared vocabulary | `Result`, time windows, text helpers | know about any module |
-| **acquisition** | where information comes from | the source-neutral `Item`, source catalog rules, `SearchBudget`, the collection and search use cases, their ports | decide what is worth publishing |
-| **reading** | what this URL says | `Document`, URL safety, the read-original use case and reader ports | credibility or window judgments; depends only on kernel |
-| **editorial** | what is worth publishing and at what depth | identity/dedup, scoring, presentation depth, paper quota, news funnel, Daily AI rules, evidence validation, reasoned decisions | any IO or state |
-| **delivery** | what was sent and remembered | seen/researched ledger, only-new filtering, Daily AI receipts, notifier, run/diagnostics storage | content judgments |
-| **integrations** | what each external service's wire format means | one ACL per service: transport, DTO decoding, field-semantics mapping, port implementations | business rules, or knowledge of another service |
-| **app** | how products are assembled | product flows, Rivus protocol and session cache, CLI, rendering, env config, layer assembly (modules + integrations) | business rules that belong to a module |
-
-Cross-module orchestration — "collect → rank → top up → deliver" — lives in `app/products/`. Modules never call each other's use cases, and products never import each other: composition shared by products lives in `app/products/shared/`. Daily AI composes two existing paths: acquisition's `collectXAccountPosts` for X accounts and the shared industry pipeline's `buildIndustryDocument` (`app/products/shared/industry.ts`) for official sources.
-
-## Dependency rules
-
-The machine-readable list is `scripts/architecture/boundaries.ts`; `tests/repo/architecture.test.ts` enforces zero violations across all of `src/` (including the sibling `*.test.ts` files, which may use `node:*`, Effect, and substitute layers but may not import another module's internals — cross-module imports go through `index.ts`).
-
-Between modules:
-
-| Module | May import |
-| --- | --- |
-| kernel | nothing |
-| acquisition, reading, delivery | kernel |
-| editorial | kernel; acquisition and reading (types only) |
-| app | every module, through each module's `index.ts` only; `src/integrations/` freely |
-
-Inside a module:
-
-| Layer | May import | Never |
+| Module | Owns | Never does |
 | --- | --- | --- |
-| `domain/<concept>/` | sibling concepts, kernel, upstream module types | external packages (incl. Effect), `node:*`, IO, bare `Date.now()` / `new Date()`, source vocabulary (github, rss, doubao, grok, glm, arxiv, x.com) |
-| `application/` | the module's domain, kernel, Effect | the module's infra, `src/integrations/`, `node:*`, `process.env`, `console` |
-| `infra/` | the module's domain/application/infra, kernel, Effect, `node:*`, allow-listed packages | `src/integrations/`, other modules' internals |
-| any business module | — | `src/integrations/` (only `app` composes integrations) |
+| **kernel** | `Result`, time windows, text helpers | import any module |
+| **acquisition** | `Item`, source catalog, `SearchBudget`, collection/search ports & use cases | editorial judgments |
+| **reading** | `Document`, URL safety, `read-original` & reader ports | credibility or window judgments |
+| **editorial** | identity/dedup, scoring, presentation depth, quotas, news/Daily AI/evidence validation | any IO or state |
+| **delivery** | seen/researched ledger, receipts, notifier, run/diagnostics storage | content judgments |
+| **integrations** | per-service ACL: transport, DTO decoding, mapping, port layers | business rules or sibling-service imports |
+| **app** | cross-module orchestration (`products/`), Rivus/CLI hosts, rendering, env config, `layers.ts` | module business rules |
 
-Inside `src/integrations/`:
+Modules never call each other's use cases, and products under `src/app/products/` never import each other (shared composition lives in `products/shared/`). Daily AI composes `collectXAccountPosts` (acquisition) with `buildIndustryDocument` (`app/products/shared/industry.ts`).
 
-| Location | May import | Never |
+## Dependency Rules & Effect Usage
+
+Authoritative rules live in `scripts/architecture/boundaries.ts`, enforced with zero violations by `tests/repo/architecture.test.ts` (sibling `*.test.ts` may use `node:*`, Effect, and substitute layers, but cross-module imports still go through `index.ts`).
+
+| Scope | May import | Never |
 | --- | --- | --- |
-| `<service>/` | module `index.ts` facades, kernel, Effect, `node:*`, allow-listed parser packages, `integrations/shared/` | another service, `app`, module internals, `Effect.run*` |
-| `shared/` | module `index.ts` facades, kernel, Effect, `node:*` (playwright only here) | any concrete service |
+| `kernel` | nothing | any module |
+| `acquisition`, `reading`, `delivery` | `kernel` | other modules, `src/integrations/` |
+| `editorial` | `kernel`; `acquisition` & `reading` (`import type` only) | runtime module imports, `src/integrations/` |
+| `app` | all modules (via `index.ts` only), `src/integrations/` | module internals |
+| `domain/<concept>/` | sibling concepts (via `index.ts`), `kernel`, upstream module types | Effect/external packages, `node:*`, IO, implicit clock (`Date.now()`/`new Date()`), source vocabulary (`github`, `rss`, `doubao`, `grok`, `glm`, `deepseek`, `arxiv`, `x.com`) |
+| `application/` | own domain, `kernel`, Effect | own infra, `src/integrations/`, `node:*`, `process.env`, `console` |
+| `infra/` | own domain/application/infra, `kernel`, Effect, `node:*`, allow-listed packages | `src/integrations/`, other modules' internals |
+| `integrations/<service>/` | module `index.ts`, `kernel`, Effect, `node:*`, allow-listed parsers, `integrations/shared/` | another service, `app`, module internals, `Effect.run*` |
+| `integrations/shared/` | module `index.ts`, `kernel`, Effect, `node:*` (`playwright` only in `browser.ts`) | any concrete service |
 
-The source vocabulary (github, rss, doubao, grok, glm, arxiv, x.com, …) is banned in every business module layer — domain, application, infra, and the module `index.ts` — and free in `integrations/` and `app`. A narrow, documented allowlist in `scripts/architecture/boundaries.ts` keeps the occurrences that are themselves locked external surfaces (run-audit kind values, provider receipts, budget identities, persisted provider literals, the reader chain's method names).
+Source vocabulary is banned across all business-module layers except a narrow documented allowlist in `scripts/architecture/boundaries.ts` for locked external surfaces (run-audit kinds, receipts, budget keys, persisted literals, reader method names).
 
-## Effect usage
+- **`domain/`**: pure TypeScript; failures return kernel `Result` (or `_tag`-bearing `Error` subclasses for fixed validation messages). DTO decoding with `effect/Schema` stays in `integrations/` and `infra/models/`.
+- **`application/` & `infra/`**: use cases return `Effect`; ports are `Context.Service` keyed `rss-summary/<module>/<Port>/v1` implemented as `<Variant><Port>Live` layers. Acquisition HTTP runs over Effect `HttpClient` wrapping injected `fetch` (`integrations/shared/http.ts`); source catalog uses `@effect/platform-node` `FileSystem`; other state files use `node:fs` inside Effect (`acquireUseRelease` lock + `uninterruptible` writes); Playwright sessions use `acquireRelease` in `integrations/shared/browser.ts`.
+- **`app/`**: sole Effect runner — `Effect.run*` is permitted only in `src/app/runtime.ts` (tests excepted): `runPromiseExit` for CLI commands, `ManagedRuntime` over `AppLive` for Rivus executions.
 
-- `domain/` is pure TypeScript. Failures return kernel `Result` values; validation errors with fixed messages are `Error` subclasses carrying a `_tag`. Effect stays out of the domain entirely; DTO decoding with `effect/Schema` happens in the integrations.
-- `application/` use cases return `Effect`. Ports are `Context.Service` with keys like `rss-summary/<module>/<Port>/v1`; the domain's `Result` values enter the error channel at the boundary.
-- `infra/` implements module-local ports as `Layer`s named `<Variant><Port>Live`; service ports are implemented by `src/integrations/<service>/` layers of the same naming. Acquisition HTTP goes through Effect's `HttpClient` over an injected `fetch` (the plumbing lives in `integrations/shared/http.ts`); the source catalog repository reads through the platform `FileSystem` (`@effect/platform-node`). The other state files use `node:fs` inside Effect: the search budget lock is held with `acquireUseRelease` and state writes run `uninterruptible`. Playwright sessions are managed with `acquireRelease` in `integrations/shared/browser.ts`.
-- `app/` assembles `AppLive` from the module layers and is the only place that runs effects: `Effect.run*` may appear in `src/app/runtime.ts` alone (test files excepted; enforced by the `effect-run` boundary rule). The CLI runs one `runPromiseExit` per command; the Rivus plugin and schedule exports build a `ManagedRuntime` over `AppLive` for each execution (`src/app/layers.ts` assembles the layers).
+## Product Boundaries & End-to-End Flow
 
-## Product boundaries
+The user's relationship to a source determines the product (GitHub Home is personalized subscriptions; public GitHub Repository Search and Hacker News discovery are intentionally absent):
 
-The source type does not decide the product. The user's relationship to the source does:
-
-| Product | Question | Sources | State |
-| --- | --- | --- | --- |
-| My subscriptions | What did sources I deliberately follow publish? | GitHub Home + `feeds.json` personal blogs | `.state/feed-state.json` |
-| Industry frontier | What changed at companies and projects I should know about? | curated official RSS/Atom plus verified News / Changelog pages in `industry-feeds.json` | `.state/industry-state.json` |
-| Noon/evening news | What happened in the last hours? | rotating event-specific Doubao/Grok queries from `news-topics.json`, with official/authoritative source policy | operational request budget + raw search cache |
-| Daily AI Digest | What important AI events happened in the last 24 hours? | subscribed X accounts (Grok-compiled) + curated first-party `industry-feeds.json` sources with paper feeds excluded | delivery receipt + public evidence audit + shared news operational state |
-
-Daily AI does **not** run a broad news search. X posts come from account-scoped Grok collection (`acquisition`'s `collect-x-posts` use case); the official half reuses the shared industry pipeline with paper sources removed before fetching. News search state is shared only because the X collection goes through the same budgeted search adapter.
-
-GitHub Home belongs to subscriptions because it is already personalized. Public GitHub Repository Search and Hacker News discovery are intentionally not a product: they optimize for popularity and novelty rather than the user's explicit subscriptions or curated official sources.
-
-## End-to-end flow
+| Product | Sources | State |
+| --- | --- | --- |
+| **My subscriptions** | GitHub Home + `feeds.json` personal blogs | `.state/feed-state.json` |
+| **Industry frontier** | curated official RSS/Atom + verified pages in `industry-feeds.json` | `.state/industry-state.json` |
+| **Noon/evening news** | rotating event-intent queries in `news-topics.json` | operational search budget + raw cache |
+| **Daily AI Digest** | subscribed X accounts (Grok) + non-paper `industry-feeds.json` sources | delivery receipt + local diagnostics + shared search budget |
 
 ```mermaid
 flowchart LR
@@ -141,154 +82,62 @@ flowchart LR
   Delivery --> Audit["run artifact / Rivus trace + ledger"]
 ```
 
-Every Markdown-producing product first builds a **View IR** (`src/app/render/view.ts`): a channel-independent structured document. Product layouts in `app/render/layouts/` turn product documents into the IR, and `app/render/markdown.ts` renders it. The Automation Presentation (`app/render/automation.ts`) is also a projection of the IR. Rivus passes the presentation hook only the Agent's reply text, so `automationPresentationForText` first decodes that Markdown back into a View IR (`app/render/view-decode.ts`, the inverse of the Markdown grammar) and then projects it. `--json` output is serialized directly from the product documents and does not pass through the IR.
+Every Markdown product builds a **View IR** (`src/app/render/view.ts`) via `app/render/layouts/`, projected to canonical Markdown (`app/render/markdown.ts`) or Automation Presentation (`app/render/automation.ts`; Rivus replies decode back via `app/render/view-decode.ts` first). `--json` serializes product documents directly without the IR.
 
-The output depth is separate from ranking:
+Output depth (`src/editorial/domain/subscription/policies/presentation.ts`) is separate from ranking:
 
-- `link`: a trusted but ordinary update is one sentence plus its original link.
-- `summary`: RSS articles and pull requests always receive semantic space; other candidates expand for an explicit interest match or content-level importance marker (major/GA/breaking/deprecation/security). Repeated mentions, an announcement label, a score, or a release label alone never expands an item.
-- `research`: papers are withheld from direct Markdown until the research workflow verifies the original source.
+- `link`: ordinary update rendered as one sentence plus link.
+- `summary`: RSS articles and PRs always expand; other candidates expand only on explicit interest match or content-level importance marker (major/GA/breaking/deprecation/security) — never on score, release label, or repeated mentions alone.
+- `research`: papers stay hidden from direct Markdown until verified by the research workflow.
 
-`src/editorial/domain/subscription/policies/presentation.ts` owns this decision. Renderers do not reinterpret scores.
+Subscriptions and frontier share `src/app/render/layouts/candidate.ts`. `selectCandidatePresentationSections` keeps every selected category and caps compact links at 20, expanded summaries at 20 (subscriptions) or 8 (frontier default).
 
-Subscriptions and the frontier share one two-depth layout (`src/app/render/layouts/candidate.ts`); product layouts supply only labels and metadata. `selectCandidatePresentationSections` keeps every selected category instead of applying one global slice and caps each section: compact links at 20, expanded summaries at 20 for subscriptions and 8 (the default) for the frontier. Papers are counted but hidden from direct Markdown.
+## Product Workflows
 
-## Subscription workflow
+### Subscriptions (`digest` / `morning-feed-digest`)
 
-The `morning-feed-digest` automation remains the scheduled **My subscriptions** product, preserving its stable ID and state history. Daily AI Digest uses the separate `daily-ai-digest` automation so deployments can bind both products without one replacing the other.
+1. Load GitHub Home (`.state/github-home-storage.json`, `conduit` first with rendered-browser fallback; `events` REST fallback) and `feeds.json`, fetching each source independently.
+2. Apply calendar day or rolling window; enrich GitHub candidates with followed users, repo metadata, and bounded PR details (repos group by repository; PRs and publications keep distinct content identities).
+3. Rank candidates, cap the paper queue, filter delivered event IDs under `--only-new` (research cache never suppresses new subscription events), and assign presentation depth.
+4. CLI renders deterministically from source excerpts, delivers, writes run audit, and updates seen state after non-dry delivery. Scheduled Rivus runs execute the three-phase `collect` → `select` → `research-article` → `render` protocol (see [Rivus Agent Plugin](../development/rivus-plugin.md)); frontier, news, and Daily AI do not pass through this editor.
 
-`rss-summary digest` runs this sequence:
+### Industry Frontier (`industry` / `daily-industry-brief`)
 
-1. Load GitHub Home configuration and `feeds.json`.
-2. Fetch GitHub Home and every RSS feed independently. A failed source is recorded and does not erase successful sources.
-3. Filter the explicit calendar day or rolling window.
-4. Enrich GitHub candidates with followed users, repository metadata, and bounded PR details when credentials permit. Repository discovery remains grouped by repository; each PR and publication keeps a separate content identity.
-5. Rank candidates and bound the paper queue.
-6. Under `--only-new`, filter only previously delivered event IDs. Research cache entries do not suppress new subscription events.
-7. Assign `link`, `summary`, or `research` presentation depth.
-8. In Rivus, run the subscription Tool in three phases. `collect` returns typed evidence, `select` requires the model to decide whether every RSS/GitHub item is worth pushing with a reason, and the Agent uses the read-only `research-article` Tool for selected public URLs before writing per-item summaries. The RSS/GitHub collection, selection, deduplication and delivery path remains unchanged. `render` accepts those research results, filters to `selected=true`, and validates `Array<{ref, summary}>` plus grounded numeric claims. An empty selection is an auditable suppressed run rather than an empty card.
-9. Render, deliver, record an audit artifact, then update seen state after successful non-dry delivery.
+Never reads GitHub Home or `feeds.json` (personal blogs and secondary aggregators are deliberately excluded). Loads `industry-feeds.json` (or `INDUSTRY_SOURCES`), fetches official RSS/Atom and verified pages independently, applies window + ranking, requires paper abstracts to match configured interests capped by `FEED_MAX_PAPERS` (see [configuration.md](../reference/configuration.md)), filters delivered and researched identities via `.state/industry-state.json` under `--only-new`, and withholds unresearched papers from Markdown.
 
-The CLI remains deterministic and renders source excerpts directly. The scheduled Rivus path adds the model editorial and bounded source-research pass only for selected subscription items. The industry frontier, noon/evening news, and Daily AI products retain their existing workflows; an already edited frontier headline is not summarized again by the subscription pass.
+### Daily AI Digest (`daily-ai-digest`)
 
-GitHub Home uses the saved `.state/github-home-storage.json` session. `GITHUB_HOME_FETCH=conduit` first reads GitHub's conduit response and falls back to a rendered browser page. `GITHUB_FEED_SOURCE=events` is the REST fallback.
+Covers `[occurrence - 24h, occurrence)` without broad news search, merging two independent failure domains (fails overall only if no collector yields usable evidence; config/program errors never degrade):
 
-## Frontier workflow
+- **Subscribed X accounts**: `DAILY_AI_X_HANDLES` (default list in [configuration.md](../reference/configuration.md)) collected via account-scoped Grok search with "Grok 整理" provenance and `unverified` tier; shares the news search budget/cache (see [News search budget](../reference/news-search-budget.md)).
+- **Official first-party sources**: `industry-feeds.json` excluding paper sources.
 
-`rss-summary industry` never reads GitHub Home or `feeds.json`:
+Evidence normalizes exact UTC-midnight RSS/Atom stamps to `12:00:00Z` (matching web-page date-only handling under the `+08:00` 09:10 window) and merges exact URL/title duplicates. In Rivus `collect` → `render`, the Agent selects, translates/summarizes, and assigns one of six categories without a fixed item count (omitting version-only releases; an explicit empty array is valid); `render` validates `{category, headline, refs, reason?}` per item so a bad entry never discards valid siblings, triggering bounded retry against the cached snapshot if all entries fail (no title fallback or code-side keyword inference). Each event renders one primary inline source badge (`official` > `authoritative` > `aggregator` > `unverified`, then valid URL, then `refs` order) while keeping all cited `refs` in audit and receipts.
 
-1. Load only `industry-feeds.json` or the isolated `INDUSTRY_SOURCES` override.
-2. Fetch official RSS/Atom and configured listing pages independently and record source health.
-3. Apply the time window and rank updates.
-4. Require paper abstracts to match configured interests and cap the queue at `FEED_MAX_PAPERS` (hard maximum 8).
-5. Under `--only-new`, filter delivered and researched identities with `.state/industry-state.json`.
-6. Render ordinary updates as one line, expand high-quality updates, and withhold unresearched paper titles from Markdown.
+### Research (`research-article` & `$feed-research-digest`)
 
-The tracked frontier list deliberately excludes secondary daily aggregators and personal engineering blogs. A personal blog can still be excellent; it belongs in `feeds.json` because the user chose to follow it.
+CLI `--json --only-new --dry-run` emits candidates for `$feed-research-digest`; Rivus `research-article` fetches selected public URLs through `read-original` in a fixed fallback chain — video (captions/audio/key frames) → browser → HTTP → optional GLM — enforcing URL safety and an 80-character body minimum.
 
-## Daily AI Digest workflow
+### Noon / Evening News (`noon-news-brief` / `evening-news-brief`)
 
-The Daily AI Digest covers the rolling 24 hours before its scheduled occurrence and merges two evidence streams, both bounded by the exact half-open interval `[occurrence - 24h, occurrence)`:
+Uses structured event-intent queries (`news-topics.json`) rotating by local day and edition with query rewriting disabled; applies exact window, relevance, authority, topic quotas, and an 8-story cap. Ranking combines within-query position, authority, and freshness (multi-query URL hits earn only a bounded tie-break bonus).
 
-- **Subscribed X accounts.** Each configured handle (`DAILY_AI_X_HANDLES`; default list in [Runtime Configuration Reference](../reference/configuration.md)) is collected through the account-scoped Grok search with its own bounded instruction; no newsworthiness filter is imposed at collection. Posts carry the "Grok 整理" provenance and an unverified tier; per-handle audit (accepted counts, failures, Grok receipts, budget usage) is retained.
-- **Official first-party sources.** The frontier collectors run restricted to `industry-feeds.json` sources whose feeds are not paper sources, with the same `since`/`until` bounds.
+`SearchProvider` is the sole search plugin port (`NEWS_SEARCH_MODE`: `grok` default, `doubao`, `hybrid`, `combined`), composed with `withBudget`, `withRetry`, `withFallback` (`NEWS_SEARCH_FALLBACK=deepseek`), and `mergeSearches` (`NEWS_SEARCH_SUPPLEMENT=deepseek`, auto-enabled in Grok mode when `DEEPSEEK_API_KEY` is set and both supplement and fallback are unset; see [News search budget](../reference/news-search-budget.md)). In Rivus, `collect` returns up to 24 ranked `evidence` items plus `editorialContract`, and `render` validates the Agent's Simplified Chinese draft (`NEWS_DRAFT_VALIDATION_FAILED`, or `itemCount: 0` suppressed by the Automation prompt via `RIVUS_AUTOMATION_SUPPRESSED: no news updates`); omitting `phase` preserves the legacy single-phase response with full per-query `audit`.
 
-Evidence is normalized to public IDs, titles, canonical URLs, timestamps (exact UTC-midnight RSS/Atom stamps normalize to `12:00:00Z` to match web-page date-only handling under the `+08:00` 09:10 window), cleaned excerpts and source tiers. Exact URL/title duplicates merge their references; semantic deduplication remains Agent-owned. The production Tool first returns evidence in a `collect` phase. The Agent decides what is newsworthy, translates or summarizes it, and chooses one of the six categories. `render` accepts structured `{category, headline, refs, reason?}` records and validates only their schema, category, length and known evidence references. Each record is validated independently, so a bad record cannot discard valid siblings. If all records are invalid while evidence exists, a typed validation error triggers a bounded retry against the cached snapshot; there is no title fallback or code-side keyword inference. The digest has no fixed item count; CLI updates need concrete changes and one item per tool. Version-only releases are omitted and an explicit empty editorial array is valid. Only `render` returns deliverable Markdown. Each event renders one primary clickable inline source badge (preferring `official` > `authoritative` > `aggregator` > `unverified`, then valid URL, then `refs` order) while keeping all cited `refs` in audit and delivery receipts.
+## State, Audit & Extension Points
 
-X collection and official-source collection are separate failure domains. Account failures are recorded in the audit and official evidence still produces the digest; generation fails only when all collectors yield no usable evidence, and configuration or programming errors are never degraded.
-
-The shared news search adapter owns persistent request reservations and raw response caching for the X collection. Query selection, budget exhaustion and cache reuse remain visible in the public audit. Defaults, locking, fallback boundaries and deployment recovery are defined in [News search budget](../reference/news-search-budget.md).
-
-## Research workflow
-
-The deterministic CLI emits candidates; the portable `$feed-research-digest` skill and the scheduled Rivus `research-article` Tool perform source-based judgment:
-
-```bash
-rss-summary digest --json --only-new --dry-run
-rss-summary industry --json --only-new --dry-run
-```
-
-Normal subscription/frontier entries need no deep research. The skill or Agent Tool spends attention on selected `summary` candidates and papers, opens the original article/repository/release/arXiv page, and keeps the extracted body bounded before editorial validation. Personal research cache avoids repeated investigation but does not hide later subscription events; frontier research state also participates in only-new filtering.
-
-Reading implements a fixed fallback chain — video (captions/audio/key frames) → browser → HTTP → (when enabled) GLM — behind one `read-original` use case that enforces URL safety and the 80-character body minimum before any evidence is accepted.
-
-## News workflow
-
-The noon/evening news product keeps its own funnel because authority validation, topic quotas, time windows, and the eight-story cap differ materially from subscription ranking.
-
-Its search configuration contains structured event intents rather than umbrella topics: a stable query ID, required subjects, required event terms, an intent code, explicit noise exclusions, and an allowed source class. The enabled query IDs rotate by local day and edition within a per-run cap. Requests cover the local calendar dates touched by the requested window, automatic query rewriting is disabled, and the application then applies the exact window and relevance policy to each result. The time filter protects delivery boundaries; it is not used as a substitute for a precise query.
-
-News ranking uses within-query position, source authority, and freshness. A URL returned by multiple queries receives only a bounded tie-break bonus; it is not treated as independent corroboration. The Tool result carries a per-query audit with provider log ID, fetched/accepted counts, rejection reasons, canonical duplicate counts, semantic-title duplicate counts, quota filtering, and the eight-item cap.
-
-The only search plugin interface is `SearchProvider`: `NEWS_SEARCH_MODE` switches between `grok` (default), `doubao`, `hybrid`, and `combined`, composed with `withBudget`, `withRetry`, `withFallback` (`NEWS_SEARCH_FALLBACK=deepseek` for source outages), and `mergeSearches` (`NEWS_SEARCH_SUPPLEMENT=deepseek` for parallel keyword supplement and deferred-query coverage; auto-enabled in Grok mode when `DEEPSEEK_API_KEY` is set and both `NEWS_SEARCH_SUPPLEMENT` and `NEWS_SEARCH_FALLBACK` are unset). Budget caps, separate DeepSeek ledger rules, and cache semantics live in [News search budget](../reference/news-search-budget.md).
-
-In Rivus, the news Tool also supports a two-phase `collect`/`render` editorial protocol (`src/app/rivus/news-phase.ts`): `collect` returns up to 24 ranked candidate `evidence` items and `editorialContract`, and `render` validates the Agent's Simplified Chinese draft (`NEWS_DRAFT_VALIDATION_FAILED` on invalid draft; `itemCount: 0` on an empty draft, which the Automation prompt suppresses via `RIVUS_AUTOMATION_SUPPRESSED: no news updates`). Omitting `phase` preserves the legacy single-phase call with the full per-query `audit`. Other readers and notifiers are plain ports with explicit dispatch in the use cases.
-
-## Audit artifacts
-
-Every CLI `digest` or `industry` run writes a paired artifact under:
-
-```text
-.state/runs/YYYY-MM-DD/<subscriptions|frontier>-HHMMSS-<run-id>.json
-.state/runs/YYYY-MM-DD/<subscriptions|frontier>-HHMMSS-<run-id>.md
-```
-
-The JSON records:
-
-- every source's success/failure, error, and fetched item count;
-- fetched, in-window, ranked, selected, and research-pending counts;
-- every ranked candidate's score, output depth, typed presentation reason/evidence, and selected/filtered decision;
-- delivery status, channel, completion time, and failure message.
-
-Inspect it with:
-
-```bash
-rss-summary runs list
-rss-summary runs failures
-rss-summary runs show <run-label-or-json-path>
-```
-
-`FEED_RUN_LOG_DIR` changes the root. The directory remains under `.state/` by default and must not be committed. Rivus Tools do not send messages or write business seen state; the news search adapter does persist its operational budget and raw response cache. Their structured result includes the source/candidate audit, while Rivus records actual card delivery in its trace and delivery ledger.
-
-## State and storage
-
-No database. Single user, small data volumes; the only multi-writer file (the search budget) is protected by a lock and atomic writes. State files must round-trip byte for byte; `tests/golden/state-roundtrip.test.ts` locks the formats against `tests/fixtures/state/`:
+CLI `digest` / `industry` runs write paired `.state/runs/YYYY-MM-DD/<subscriptions|frontier>-HHMMSS-<run-id>.{json,md}` artifacts (`FEED_RUN_LOG_DIR`; inspect via `rss-summary runs ...`) recording source health, stage counts, per-candidate decisions, and delivery status. State files round-trip byte-for-byte (`tests/golden/state-roundtrip.test.ts`; no database):
 
 | File | Owner | Content |
 | --- | --- | --- |
 | `.state/feed-state.json` | delivery | subscription seen/researched ledger |
 | `.state/industry-state.json` | delivery | frontier delivery/research state |
-| `.state/news-search.json` | acquisition | primary news/X request budget + raw response cache (versioned, strict schema, sha256 cache keys); set a persistent absolute path in deployments, see [News search budget](../reference/news-search-budget.md) |
-| `.state/deepseek-search.json` | acquisition | independent DeepSeek fallback/supplement budget + raw cache (`DEEPSEEK_SEARCH_STATE_FILE`, defaults beside `NEWS_SEARCH_STATE_FILE`) |
-| `.state/runs/` | delivery | append-only run audits |
+| `.state/news-search.json` | acquisition | primary news/X request budget + raw response cache |
+| `.state/deepseek-search.json` | acquisition | independent DeepSeek budget + raw cache (`DEEPSEEK_SEARCH_STATE_FILE`) |
+| `.state/runs/` | delivery | append-only CLI run audits |
 | `.state/daily-ai/<sha256>-<phase>.json` | delivery | Daily AI phase snapshots for bounded retries |
 | `.state/video-research/` | reading | transcripts, key frames, vision records |
 
-- `--only-new --dry-run`: preview without changing seen/researched state; CLI still records a dry-run audit.
-- `--only-new`: record delivered event IDs after successful output.
-- `--json`: expose candidates plus audit for agent workflows.
-
-## Test layout
-
-Unit tests live next to the source file they exercise: `src/<module>/<path>/<name>.ts` pairs with `<name>.test.ts` in the same directory (`scripts/check-test-layout.mjs` enforces this; pure re-export and type-only modules are exempt). Package-level and cross-module tests stay under `tests/`: `golden/` (end-to-end snapshots and the plugin registration snapshot — the behavior lock), `fixtures/` (state files and documents), `repo/` (harness and repository contracts), and `support/` (suites shared by several adapters). Coverage excludes the sibling test files; the packed archive is asserted to contain no test code.
-
-## Extension points
-
-- Add a personal source with `rss-summary feeds add`; this changes `feeds.json`.
-- Add a frontier RSS/Atom source when it is first-party. A `page` source additionally requires a same-origin path prefix, explicit dates, policy review, fixture coverage, and a live dry-run; edit `industry-feeds.json` intentionally.
-- Adjust importance in `src/editorial/domain/subscription/policies/scoring.ts`; adjust display depth in `policies/presentation.ts` of the same concept.
-- Add a source: a new directory under `src/integrations/` owning the transport, DTO decoding, mapper, and the port implementation (`feed.ts`/`activity.ts`/…), then wire it in `app/layers.ts`.
-- Add a search provider: implement the `SearchProvider` port; `withBudget`, `withRetry`, `withFallback` and `mergeSearches` wrap it unchanged.
-- Add a delivery channel: route the output through the View IR first, then extend the `Notifier` port.
-- Add a host (CLI alternative, webhook service): a new directory under `app/` iterating the same product registry.
-- Add semantic duplicate detection before ranking if canonical URL/title identity becomes insufficient.
-
-## Known constraints
-
-- GitHub Home parsing depends on GitHub's internal conduit/DOM shape.
-- On machines that require `HTTP_PROXY`/`HTTPS_PROXY`, Node 24+ must start with `NODE_USE_ENV_PROXY=1` for native fetch to use those variables.
-- CLI summaries use feed/repository text unless the research skill has inspected the original source. Scheduled Rivus subscription summaries are model-edited from bounded PR/RSS evidence, and selected URLs can be upgraded with the Agent's bounded research result before validation; failed research falls back to source text only when the item remains explicitly selected.
-- RSS identity dedupe is deterministic, not semantic.
-- Official page ingestion depends on stable same-origin links and explicit date markup. Zero valid dated links is audited as parser failure instead of an empty day.
-- The generic webhook cannot confirm downstream rendering; Rivus provides the stronger delivery ledger.
-- The repository has no built-in daemon.
+- **Tests**: sibling `<name>.test.ts` unit tests (`scripts/check-test-layout.mjs`) + `tests/{golden,fixtures,repo,support}/`.
+- **Extension points**: personal feeds via `rss-summary feeds add`; frontier RSS/page sources in `industry-feeds.json` (pages require same-origin prefix, explicit dates, policy review, fixtures, live dry-run); scoring/depth in `src/editorial/domain/subscription/policies/{scoring,presentation}.ts`; new external service under `src/integrations/<service>/` wired in `app/layers.ts`; new search provider via `SearchProvider`; new channel via View IR + `Notifier`; new host under `src/app/` iterating `products`.
+- **Known constraints**: GitHub Home depends on conduit/DOM markup; Node 24+ requires `NODE_USE_ENV_PROXY=1` for `HTTP(S)_PROXY` with native `fetch`; RSS identity dedupe is deterministic, not semantic; zero dated links on a `page` source is audited as parser failure; generic webhooks cannot confirm downstream rendering.
