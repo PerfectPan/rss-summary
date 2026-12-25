@@ -467,13 +467,22 @@ describe("app/config/env daily-ai and video variables", () => {
     ]
   };
 
-  it("defaults DAILY_AI_X_HANDLES to the seven curated AI accounts and treats empty as disabled", async () => {
+  it("defaults DAILY_AI_X_HANDLES to the eight curated AI accounts and treats empty as disabled", async () => {
     const xAccounts = vi.fn<(_value: { handles: string[] }) => Promise<XAccountPosts>>(
       async (_value: { handles: string[] }): Promise<XAccountPosts> => ({ posts: [], audit: [] })
     );
     await generateDailyAiDigest({ occurrence }, { env: {}, industry: async () => official, xAccounts });
     expect(xAccounts.mock.calls[0]?.[0]).toMatchObject({
-      handles: ["ClaudeDevs", "OpenAIDevs", "thsottiaux", "bcherny", "Sam_McCandlish", "OfficialLoganK", "mitchellh"]
+      handles: [
+        "ClaudeDevs",
+        "OpenAIDevs",
+        "thsottiaux",
+        "bcherny",
+        "Sam_McCandlish",
+        "OfficialLoganK",
+        "mitchellh",
+        "Shijie_MiniMax"
+      ]
     });
 
     await generateDailyAiDigest(
