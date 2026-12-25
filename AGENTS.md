@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-This repository is a local TypeScript CLI, portable Codex skills, and a Rivus plugin — not a hosted service. Treat every change as user-reviewable. Follow `AGENTS.md` first; `CLAUDE.md` summarizes the same harness for Claude-based tools.
+This repository is a local TypeScript CLI, portable Codex skills, and a Rivus plugin — not a hosted service. Treat every change as user-reviewable.
 
 ## Working Rules
 
