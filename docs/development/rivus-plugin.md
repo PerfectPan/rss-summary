@@ -101,19 +101,13 @@ Bind Automations referencing the templates above so morning subscriptions (`prev
 
 ## Configure sources
 
-Use absolute paths for project-owned mutable state and overrides in the Host's private environment. Omit `INDUSTRY_SOURCES_FILE` to use the packaged `industry-feeds.json` regardless of working directory; when set, the file must exist. Full variable reference: [Runtime Configuration Reference](../reference/configuration.md).
+Use absolute paths for project-owned mutable state and overrides in the Host's private environment. Omit `INDUSTRY_SOURCES_FILE` to use the packaged `industry-feeds.json` regardless of working directory; when set, the file must exist. Defaults (`FEED_TIMEZONE_OFFSET`, `GITHUB_FEED_SOURCE`, `NEWS_SEARCH_MODE`, etc.) live in [Runtime Configuration Reference](../reference/configuration.md); Rivus-specific paths and targets:
 
 ```dotenv
-FEED_TIMEZONE_OFFSET=+08:00
-GITHUB_FEED_SOURCE=home
-GITHUB_HOME_FETCH=conduit
 GITHUB_HOME_STORAGE_STATE=/path/to/rss-summary/.state/github-home-storage.json
-GITHUB_USERNAME=PerfectPan
 RSS_FEEDS_FILE=/path/to/rss-summary/feeds.json
 FEED_STATE_FILE=/path/to/rss-summary/.state/feed-state.json
 INDUSTRY_STATE_FILE=/path/to/rss-summary/.state/industry-state.json
-FEED_MAX_PAPERS=8
-NEWS_SEARCH_MODE=grok
 NEWS_TOPICS_FILE=/path/to/rss-summary/news-topics.json
 NEWS_SEARCH_STATE_FILE=/path/to/persistent-state/news-search.json
 GH_FEED_TOKEN=replace-with-github-token

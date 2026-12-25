@@ -71,11 +71,7 @@ GITHUB_USERNAME=<your-username> FEED_DAY="$(TZ=Asia/Shanghai date +%F)" \
 
 ## Setup
 
-CLI 只读取进程环境变量，不会自动加载 `.env`。如需 `.env`，从 [配置参考](docs/reference/configuration.md) 的 `dotenv` 代码块选取所需变量（不要直接复制 Markdown 文档），构建后显式加载：
-
-```bash
-node --env-file=.env ./dist/app/cli/main.js digest --dry-run
-```
+CLI 只读取进程环境变量，不会自动加载 `.env`；如需通过 `.env` 显式启动或选取变量，见 [配置参考](docs/reference/configuration.md)。
 
 - **GitHub Home**：`rss-summary github-home login` 保存登录态到 `.state/github-home-storage.json`（不入 git）。默认使用本机 Chrome；无 Chrome 时执行 `pnpm exec playwright install chromium` 并取消 `GITHUB_HOME_BROWSER_CHANNEL`。
 - **可选 Token**：配置细粒度 `GH_FEED_TOKEN`（最小权限 `Events: Read-only`）用于 API 补全 PR 详情或 `GITHUB_FEED_SOURCE=events` 回退。

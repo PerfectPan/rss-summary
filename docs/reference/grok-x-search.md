@@ -12,7 +12,7 @@ Daily AI 使用官方 RSS/官网与订阅 X 账号，**不调用宽泛新闻搜�
 - **单会话顺序采集**：多账号先按单账号缓存键命中本地缓存并逐账号扣减预算（每个未命中账号占 1 次配额），再将未命中账号合并进**一次** Grok CLI 会话，要求按顺序为每个账号独立执行一次 `from:<handle>` 的 `x_keyword_search`（禁止 `OR` 合并），仅正文缺失时补一次 `x_thread_fetch`。
 - **调用与超时上限**：单次新闻或单账号限 `--max-turns 2` 与 2 次原生调用；多账号会话原生调用硬限为 `handles.length * 2`（超限立即终止进程记 `grok_call_limit`），`--max-turns` 缩放为 `clamp(handles.length * 2 + 2, 4, 40)`。未显式设置 `NEWS_GROK_TIMEOUT_MS` 时单次默认 120000 ms，多账号按账号数自动放宽至最高 300000 ms；显式设置范围为 `1000..180000` ms。事件到达时后端可能已开始执行，因此不是严格计费上限。
 - **审计与容错**：`X_ACCOUNT_POSTS_PER_FETCH` 默认 10（范围 1..50，对齐 `x_keyword_search` 10 条上限），不是日报筛选条数。`sourceAudit.xAccounts` 记录账号状态、接收数、`limitReached`（达 `min(count, 10)` 为 `true`）、错误码、Grok 用量与缓存来源；整次多账号 CLI 用量记在 `sourceAudit.xSession`。单账号失败/缺失/格式错误（`grok_account_failed` / `grok_account_missing` / `grok_account_invalid`）不写缓存，不阻塞其他账号与官方源。
-- **预算与缓存**：账号与新闻共用 `NEWS_GROK_*` 和 `NEWS_SEARCH_STATE_FILE`（默认 12/天、360/月；混用其他新闻模式时显式设共同额度）。账号缓存键将 `since` 向下、`until` 向上取整至整点，读取后仍按精确 `[since, until)` 过滤；新闻与账号缓存互不替代。详见 [搜索预算](news-search-budget.md)。
+- **预算与缓存**：账号与新闻共用 `NEWS_GROK_*` 和 `NEWS_SEARCH_STATE_FILE`（默认额度与跨模式混用规则见 [搜索预算](news-search-budget.md)）。账号缓存键将 `since` 向下、`until` 向上取整至整点，读取后仍按精确 `[since, until)` 过滤；新闻与账号缓存互不替代。
 
 ## 查询语言
 
@@ -21,17 +21,14 @@ Daily AI 使用官方 RSS/官网与订阅 X 账号，**不调用宽泛新闻搜�
 ## 准备与试用
 
 1. 在运行 rss-summary / Rivus Host 的同一系统用户下安装并登录 Grok CLI，确认 `grok --version` / `grok --help`。实现通过 `--disallowed-tools` 显式禁用其余 26 个客户端内置工具（shell、文件读写、`web_search`、`web_fetch` 等），仅保留原生 `x_search`；同时要求支持 `--single`、`--no-subagents`、`--no-plan`、`--reasoning-effort low`、`--max-turns`、`--permission-mode dontAsk`。
-2. 在 Host 进程环境配置以下变量并重载 Host（不会自动读取 `.env`）：
+2. 在 Host 进程环境配置持久化状态文件路径（必要时显式指定 `NEWS_SEARCH_MODE=grok`）并重载 Host（不会自动读取 `.env`）：
 
    ```sh
    NEWS_SEARCH_MODE=grok
-   NEWS_GROK_MAX_QUERIES=1            # 1..8，仅限制午/晚新闻查询数
-   NEWS_SEARCH_DAILY_LIMIT=12
-   NEWS_SEARCH_MONTHLY_LIMIT=360
    NEWS_SEARCH_STATE_FILE=/persistent/private/news-search.json
    ```
 
-   可选 `NEWS_GROK_EXECUTABLE`（默认 `grok`，不接受附加参数）和 `NEWS_GROK_MODEL`（省略沿用 CLI 默认）。旧变量 `DAILY_AI_NEWS_MAX_QUERIES` 已废弃。
+   查询数与日/月额度默认值见 [搜索预算](news-search-budget.md#configuration)，可选 `NEWS_GROK_EXECUTABLE`（不接受附加参数）与 `NEWS_GROK_MODEL` 见 [配置参考](configuration.md)。旧变量 `DAILY_AI_NEWS_MAX_QUERIES` 已废弃。
 3. **试跑新闻**：手动调用 `rss-summary/generate-news-brief`（传入带时区 `occurrence` 与 `edition: "noon"|"evening"`），检查 `audit.queries` 中的 `provider: "grok"`、`grok.nativeTools`、`searchUsage` 和 `warnings`。会消耗 1 次预算并写缓存，不发送消息。
 4. **试跑 Daily AI**：调用 `rss-summary/generate-daily-ai-digest` 的 `phase: "collect"` 检查 `sourceAudit.xAccounts` 与 `x:` 证据，再调用同一 `occurrence` 的 `phase: "render"`（复用快照，不重复搜索）。
 

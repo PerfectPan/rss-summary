@@ -6,9 +6,9 @@ Daily AI combines official RSS/websites with subscribed X accounts (always via G
 
 ## Request plan & provider pricing
 
-- **Grok default**: 1 CLI attempt per configured X account (default list in [Runtime Configuration Reference](configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Grok/account defaults are **12/day, 360/month** (CLI attempts, not native X calls or dollar caps).
-- **Doubao / hybrid / combined**: up to 4 noon + 4 evening queries; defaults remain **14/day, 420/month** (aligned below Volcengine's [500 requests/month free allowance](https://docs.volcengine.com/docs/ark/agent-plan-personal-search?lang=zh); [paid pricing](https://docs.volcengine.com/docs/87772/2272951) is ¥0.020/request). Deployments mixing non-Grok news with Grok X accounts should set explicit shared `NEWS_SEARCH_*` limits so all callers enforce the same cap.
-- **DeepSeek**: separate ledger defaulting to **14/day, 420/month** ([pricing](https://api-docs.deepseek.com/guides/search/) $0.75 per 1,000 successful requests). Because the API may not bill failed calls while local accounting stays conservative, the ledger counts every reserved attempt.
+- **Grok default**: 1 CLI attempt per configured X account (default list in [Runtime Configuration Reference](configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Limits in [Configuration](#configuration) count CLI attempts, not native X calls or dollar caps.
+- **Doubao / hybrid / combined**: up to `NEWS_SEARCH_MAX_QUERIES` per noon and evening run; non-Grok defaults stay below Volcengine's [500 requests/month free allowance](https://docs.volcengine.com/docs/ark/agent-plan-personal-search?lang=zh) ([paid pricing](https://docs.volcengine.com/docs/87772/2272951): ¥0.020/request). Deployments mixing non-Grok news with Grok X accounts should set explicit shared `NEWS_SEARCH_*` limits so all callers enforce the same cap.
+- **DeepSeek**: separate ledger (defaults in [Configuration](#configuration); [pricing](https://api-docs.deepseek.com/guides/search/) $0.75 per 1,000 successful requests). Because the API may not bill failed calls while local accounting stays conservative, the ledger counts every reserved attempt.
 
 `NEWS_SEARCH_COUNT_PER_QUERY` adjusts returned results per request and does not change request count. Other applications on the same provider account share the upstream allowance independently of this local cap.
 
