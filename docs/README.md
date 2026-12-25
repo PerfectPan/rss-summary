@@ -7,7 +7,7 @@ Use `docs/` for durable current-state project knowledge readable without replayi
 - `architecture/`: current system shape (module/trust boundaries, data flow, storage, integrations, major tradeoffs).
 - `development/`: local setup, development/debugging guides, Rivus integration, and test workflows.
 - `reference/`: stable factual references (configuration, CLI, protocols, search budgets, schemas).
-- `specs/` & `plans/`: active product Specs and technical Plans (lifecycle in [`CONTRIBUTING.md`](../CONTRIBUTING.md#change-design-gate)).
+- `specs/` & `plans/`: active product Specs and technical Plans (lifecycle in [`CONTRIBUTING.md`](https://github.com/PerfectPan/rss-summary/blob/main/CONTRIBUTING.md#change-design-gate)).
 - Add `operations/` or `tutorials/` only when real documents exist for those needs.
 
 ## Writing Standards

@@ -51,3 +51,5 @@ Rejected alternatives:
 Other trade-offs:
 - **Agent-owned editorial judgment**: Daily AI, subscriptions, and news keep selection and prose in the Agent while code validates schemas, lengths, categories, and known evidence refs.
 - **Type-only upstream access in `editorial`**: `editorial` imports `acquisition`/`reading` types only; runtime identity helpers are injected from `app` so `editorial` stays pure.
+- **Concurrent search failure isolation**: `settleSearches` (`src/acquisition/application/use-cases/search.ts`) wraps each request in `Effect.result` inside pull-index workers so a failing query never short-circuits or cancels a sibling request that already reserved the last budget slot.
+- **Grok CLI via `execFile`**: `src/integrations/grok/cli.ts` uses `node:child_process` `execFile` directly to preserve exact `SIGKILL` termination, `maxBuffer` limits, streaming call-cap kills, and temp-directory cleanup timing.

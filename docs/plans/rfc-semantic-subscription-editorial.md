@@ -31,6 +31,6 @@ The subscriptions pipeline grouped every GitHub event by repository and rendered
 - A repository star and two PRs for the same repository produce three candidates.
 - Repository presentation includes the upstream star count and language when present.
 - PR and RSS evidence request grounded summaries; repositories do not.
-- The render phase reuses the exact collected document and emits only validated or deterministic fallback copy.
-- One malformed draft item does not discard valid siblings; the 20-item section bound limits model work to visible candidates.
+- The render phase reuses the exact collected document, excludes selected required-summary items whose research is missing or failed, and emits only validated model copy (never silently falling back to RSS text).
+- Any invalid or missing required summary fails the entire `render` call with `SUBSCRIPTION_SUMMARY_VALIDATION_FAILED`, returning all item issues so the Agent fixes them and resubmits the complete draft; the 20-item section bound limits model work to visible candidates.
 - CLI JSON/dry-run behavior remains available without requiring a model.

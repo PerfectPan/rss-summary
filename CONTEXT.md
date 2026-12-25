@@ -28,7 +28,14 @@ Domain vocabulary used across the code base. Where a term is overloaded, the "Sa
 | `presentationEvidence` on `CandidateDecision`           | editorial (`src/editorial/domain/decision/value-objects/candidate-decision.ts`) | matched interest term or importance phrase that expanded an item to `summary` depth, stored in run audits |
 | `ActivityCardDto` (aliased `ActivityCard` in editorial) | acquisition                                                                     | not evidence: JSON activity card exposed by CLI `--json` and consumed by skills                           |
 
-- **Decision**: reasoned audit record for one candidate (`CandidateDecision`, `NewsHitDecision` / `NewsStoryDecision`, `DailyAiDecision`); stored directly in run audits, never recomputed from rendered output.
+- **Decision**: reasoned editorial/funnel record per candidate or item (never recomputed from rendered Markdown). Actual observable locations by product:
+
+| Type                                    | Product                  | Where observable                                                                                                                                                                                |
+| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CandidateDecision`                     | subscriptions / frontier | CLI `.state/runs/YYYY-MM-DD/*.json` and Rivus `generate-industry-brief` / single-phase `generate-digest` `audit.candidates` (Rivus subscriptions `render` also adds `audit.editorialSelection`) |
+| `NewsHitDecision` / `NewsStoryDecision` | noon / evening news      | aggregated in single-phase `audit.queries[].rejected` and `audit.counts`; `scoreBreakdown` lives on `stories[]`; two-phase `render` returns `editorialIssues` + `stories[]`                     |
+| `DailyAiDecision`                       | Daily AI                 | local diagnostics snapshot (`result.audit.decisions`); Rivus `render` returns only `audit.editorialIssues`                                                                                      |
+
 - **Edition**: scheduled news slot `NewsBriefEdition = "noon" | "evening"` (`src/editorial/domain/news/value-objects/news.ts`) selecting query rotation and labels (not a software version or output document). The run timestamp is its `occurrence`.
 
 ## Delivery

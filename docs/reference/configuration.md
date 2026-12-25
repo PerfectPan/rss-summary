@@ -70,8 +70,8 @@ FEED_RUN_LOG_DIR=.state/runs
 # NEWS_SEARCH_MODE=grok
 # NEWS_TOPICS_FILE=/absolute/path/to/rss-summary/news-topics.json
 # NEWS_SEARCH_MAX_QUERIES=4 # 1..32 per standalone noon/evening run.
-# NEWS_SEARCH_COUNT_PER_QUERY=10
-# NEWS_SEARCH_TIMEOUT_MS=15000
+# NEWS_SEARCH_COUNT_PER_QUERY=10 # 1..50 integer.
+# NEWS_SEARCH_TIMEOUT_MS=15000 # 1000..60000 ms integer (non-grok modes).
 # NEWS_SEARCH_DAILY_LIMIT=12 # 0..100000; Grok default 12, other modes 14.
 # NEWS_SEARCH_MONTHLY_LIMIT=360 # 0..1000000; Grok default 360, other modes 420.
 # NEWS_SEARCH_CACHE_TTL_MINUTES=360 # 0..43200; 0 disables cache reuse.
@@ -91,8 +91,10 @@ GLM_CODING_API_KEY=
 # NEWS_GLM_MAX_READS=14 # 1..64 per news window.
 
 # DeepSeek news fallback or parallel supplement (mutually exclusive; own ledger).
-# In grok mode, supplement auto-enables when DEEPSEEK_API_KEY is set and both vars are unset;
-# set NEWS_SEARCH_SUPPLEMENT= (empty) to opt out.
+# Enabling either mode requires a non-empty DEEPSEEK_API_KEY (values other than `deepseek` or empty fail).
+# In grok mode, supplement auto-enables when DEEPSEEK_API_KEY is non-empty, NEWS_SEARCH_SUPPLEMENT is unset,
+# and NEWS_SEARCH_FALLBACK is unset or empty; setting NEWS_SEARCH_FALLBACK= (empty) does NOT disable
+# auto-supplement — set NEWS_SEARCH_SUPPLEMENT= (empty) to opt out.
 # NEWS_SEARCH_FALLBACK=deepseek
 # NEWS_SEARCH_SUPPLEMENT=deepseek
 DEEPSEEK_API_KEY=

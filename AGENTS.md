@@ -42,7 +42,7 @@ Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `edi
 ## Workflow, Git & PR Evidence
 
 - Follow the Change Design Gate in `CONTRIBUTING.md` before non-trivial work (`docs/specs/` for active behavior, `docs/plans/` for technical plans; migrate lasting constraints to `docs/{architecture,development,reference}/`).
-- Before pushing: inspect `git status --short --branch`, confirm no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass the verification commands above.
+- Before pushing: inspect `git status --short --branch`, confirm no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass the verification commands above (install `PerfectPan/gh-repo-checks` per `CONTRIBUTING.md#runtime--setup` so the pre-commit hook runs repository checks). After pushing (when authorized), verify the remote head.
 - Commit with concise English Conventional Commits. AI-assisted commits end with the producing agent's trailer (e.g., `Generated with <Tool>` + `Co-Authored-By: ...`). Put attribution trailers in commits, never in the PR description.
 - Open or update a PR with an English `type(scope): summary` title and a body containing **Summary** (what changed and why), **Validation** (exact commands/results and skipped gates with reasons), and **Risks** (if any); attach/link evidence when claims depend on logs or artifacts, and refresh after substantial revisions.
 

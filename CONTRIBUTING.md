@@ -2,9 +2,18 @@
 
 ## Runtime & Setup
 
-Development and CI use Node.js `^26.13.1` (`>=26.13.1 <27`, `.node-version` `26`, `devEngines.runtime`) and pnpm 11.7.0 (`packageManager`). The packaged CLI and Rivus plugin support Node 24.11+ and 26.13.1+ (Node 24 types preserve that baseline); CI resolves the latest matching release with `check-latest: true`.
+Development and CI use Node.js `^26.13.1` (`>=26.13.1 <27`, `.node-version` `26`, `devEngines.runtime`) and pnpm 11.7.0 (`packageManager`). The packaged CLI and Rivus plugin support only Node `^24.11.0 || ^26.13.1` (Node 24.11+ `<25` or Node 26.13.1+ `<27`; Node 24 types preserve that baseline); CI resolves the latest matching release with `check-latest: true`.
 
-Quick start and CLI commands live in [`README.md`](README.md#quick-start); local verification and Git hook setup commands live in [`AGENTS.md`](AGENTS.md#verification) (focused scripts in `package.json`).
+Contributor setup (no global link or GitHub Home login required):
+
+```bash
+pnpm install --frozen-lockfile
+gh extension install PerfectPan/gh-repo-checks   # required so .githooks/pre-commit runs repo checks
+./scripts/install-git-hooks.sh
+pnpm verify
+```
+
+Run CLI help locally without linking via `pnpm exec rss-summary --help`; full CLI / GitHub Home login usage lives in [`README.md`](README.md#quick-start), and individual gate commands (`gh repo-checks ...`, `pnpm test:coverage`) live in [`AGENTS.md`](AGENTS.md#verification) (focused scripts in `package.json`).
 
 ## Contribution Flow & Checks
 
@@ -19,7 +28,7 @@ Quick start and CLI commands live in [`README.md`](README.md#quick-start); local
 - `.github/workflows/ci.yml` runs **Verify** (`pnpm verify`) and **Coverage** (`pnpm test:layout && pnpm test:coverage`) on PRs to `main` and pushes to `main`.
 - `.github/workflows/review.yml` runs repository hygiene, conventional PR title, and PR description checks on PRs (including Drafts) and pushes to `main`.
 - Confirm all jobs executed and passed for the current head before merging; a skipped or stale job is not safety evidence.
-- Shared checks (`PerfectPan/gh-repo-checks`) are configured in [`.github/repo-checks.conf`](.github/repo-checks.conf). `.githooks/pre-commit` runs `git diff --cached --check` and `gh repo-checks repository --staged` when installed. On new repos, apply branch protection via `gh repo-checks protect --apply` requiring `repository checks`, `conventional PR title`, `PR description`, **Verify**, and **Coverage**.
+- Shared checks (`PerfectPan/gh-repo-checks`) are configured in [`.github/repo-checks.conf`](.github/repo-checks.conf). `.githooks/pre-commit` runs `git diff --cached --check` and `gh repo-checks repository --staged` when the extension is installed (if missing, it warns and skips repository checks). On new repos, apply branch protection via `gh repo-checks protect --apply` requiring `repository checks`, `conventional PR title`, `PR description`, **Verify**, and **Coverage**.
 
 ## Change Design Gate
 
