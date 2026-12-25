@@ -2,7 +2,6 @@ import type { IndustryBriefDocument } from "../../products/shared/industry.js";
 import type { ViewDocument } from "../view.js";
 import { candidateBriefView } from "./candidate.js";
 
-/** Lay the frontier brief document out as a View IR brief. */
 export function industryView(document: IndustryBriefDocument): ViewDocument {
   const date = document.displayDate ?? document.generatedAt.slice(0, 10);
   const publishableCount = document.candidates.filter((candidate) => candidate.category !== "paper").length;

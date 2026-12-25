@@ -78,16 +78,13 @@ export type SearchUsage = {
 /** Why a query switched providers: the primary provider's failure code. */
 export type ProviderFallback = { readonly triggeredBy: string };
 
-/** One parallel source's contribution to a merged search page. */
 export type MergedSearchSource = {
-  /** Source label the composer chose when merging. */
   readonly source: string;
   readonly status: "ok" | "failed";
   /** Results the source returned before cross-source deduplication. */
   readonly fetched: number;
   /** Results the source contributed to the merged page. */
   readonly contributed: number;
-  /** Failure code, when the source failed. */
   readonly code?: string;
 };
 

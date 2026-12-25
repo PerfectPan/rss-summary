@@ -7,7 +7,6 @@ type Stderr = {
   write(chunk: string): unknown;
 };
 
-/** Run one plugin effect with a runtime assembled from the current environment. */
 export async function runPluginEffect<A, E, R = AppServices>(
   effect: Effect.Effect<A, E, R>,
   options: { layer?: Layer.Layer<R> } = {}

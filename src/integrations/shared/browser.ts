@@ -33,7 +33,6 @@ function asBrowserError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
 
-/** A launched Chromium inside the caller's scope. */
 export function launchBrowser(options: BrowserLaunchOptions) {
   return Effect.gen(function* () {
     const playwright = yield* Effect.promise(() => import("playwright"));
@@ -47,7 +46,6 @@ export function launchBrowser(options: BrowserLaunchOptions) {
   });
 }
 
-/** One page in a fresh context inside the caller's scope. */
 export function openPage(options: { browserChannel?: string; headless: boolean; context?: Record<string, unknown> }) {
   return Effect.gen(function* () {
     const browser = yield* launchBrowser(options);
@@ -68,7 +66,6 @@ export function openPage(options: { browserChannel?: string; headless: boolean; 
   });
 }
 
-/** An HTTP-only API request context inside the caller's scope. */
 export function openRequestContext(options: {
   baseURL: string;
   storageState?: string;
@@ -98,12 +95,10 @@ export type RenderPageOptions = {
   headless: boolean;
   timeoutMs: number;
   url: string;
-  /** Optional content selector to wait for before settling. */
   waitForSelector?: string;
   userAgent?: string;
 };
 
-/** Render one page in an isolated context and return its final HTML and URL. */
 export function renderPage(input: RenderPageOptions): Effect.Effect<RenderedPage, unknown> {
   return Effect.scoped(
     Effect.gen(function* () {

@@ -1,6 +1,6 @@
 # RFC: Source-grounded Daily AI Digest
 
-Status: accepted for implementation
+Status: implemented
 
 ## Decision
 

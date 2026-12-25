@@ -9,10 +9,9 @@ Domain vocabulary used across the code base. When a word is overloaded, the
 (ACL) under `src/integrations/<service>/`: its transport (`client.ts`), the
 response schemas and decoding (`dto.ts`), the translation into module models
 with that service's field semantics (`mapper.ts`), and the `Layer`
-implementing the owning module's port. Grouping by service — not by the
-module layer that used to host each half — keeps transport and format
-knowledge in one place; it is a deliberate departure from agent-kit's
-per-concept `adapters/` split (see plan 0001's 实施中的偏差).
+implementing the owning module's port. Grouping by service — not by the module layer that used to host each half —
+keeps transport and format knowledge in one place; it is a deliberate
+departure from agent-kit's per-concept `adapters/` split.
 
 **ACL (anti-corruption layer)** — the boundary that keeps an external
 format from leaking into the domain: DTOs are declared and decoded at the
@@ -59,9 +58,10 @@ authority level and GLM's source verification map into this; editorial's news
 funnel consumes the tier.
 
 **Acquired** — what a collection use case returns: `{ item, card }`
-(`src/acquisition/domain/item/adapters/activity-card.ts`). The `item` is the
-neutral record; the `card` is the `ActivityCardDto` projection of the same
-Item, kept because ranking, JSON output, and skills read its fields.
+(`src/acquisition/domain/item/value-objects/activity-card.ts` and
+`src/integrations/shared/activity-card.ts`). The `item` is the neutral
+record; the `card` is the `ActivityCardDto` projection of the same Item,
+kept because ranking, JSON output, and skills read its fields.
 
 **SearchBudget** — the aggregate over paid search requests
 (`src/acquisition/domain/budget/aggregates/search-budget.ts`): daily/monthly limits,
@@ -77,12 +77,12 @@ it can select and summarize. Two families: `SubscriptionEvidence` (PR / RSS
 facts with a `summaryPolicy`) and `DailyAiEvidence` (id / title / URL / tier).
 Same name, different meaning:
 
-| Term                                                                       | Owner                                                              | Meaning                                                                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `SubscriptionEvidence` / `DailyAiEvidence`                                 | editorial                                                          | the Agent-facing records above                                                                                   |
-| transcript / visual evidence (`transcriptEvidence`, `videoVisualEvidence`) | reading (`src/reading/domain/document/adapters/video-evidence.ts`) | text built from captions, audio transcripts, and key-frame analysis when a video is read                         |
-| `presentationEvidence` on `CandidateDecision`                              | editorial (`src/editorial/domain/decision/decision.ts`)            | the matched interest term or importance phrase that expanded an item to `summary` depth, stored in the run audit |
-| `ActivityCardDto` (aliased `ActivityCard` in editorial)                    | acquisition                                                        | not evidence: the JSON activity card the CLI `--json` output exposes and skills consume, a projection of an Item |
+| Term                                                                       | Owner                                                                           | Meaning                                                                                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `SubscriptionEvidence` / `DailyAiEvidence`                                 | editorial                                                                       | the Agent-facing records above                                                                                   |
+| transcript / visual evidence (`transcriptEvidence`, `videoVisualEvidence`) | reading / video (`src/integrations/video/evidence.ts`)                          | text built from captions, audio transcripts, and key-frame analysis when a video is read                         |
+| `presentationEvidence` on `CandidateDecision`                              | editorial (`src/editorial/domain/decision/value-objects/candidate-decision.ts`) | the matched interest term or importance phrase that expanded an item to `summary` depth, stored in the run audit |
+| `ActivityCardDto` (aliased `ActivityCard` in editorial)                    | acquisition                                                                     | not evidence: the JSON activity card the CLI `--json` output exposes and skills consume, a projection of an Item |
 
 **Decision** — a reasoned record of what happened to one candidate:
 `CandidateDecision` (subscriptions/frontier: selected / research-pending /

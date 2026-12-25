@@ -5,7 +5,6 @@ import type { AppConfig } from "../../config/env.js";
 import type { AppServices } from "../../layers.js";
 import { runProductFlow } from "../shared/flow.js";
 
-/** Full frontier workflow for the CLI. */
 export function runIndustryFlow(
   config: AppConfig,
   render: (document: IndustryBriefDocument, format: AppConfig["outputFormat"]) => string

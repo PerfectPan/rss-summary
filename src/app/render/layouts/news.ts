@@ -42,7 +42,6 @@ function shortTopicLabel(value: string): string {
   return value.replace(/新闻$/u, "");
 }
 
-/** Lay a noon/evening news brief out as a View IR document. */
 export function newsView(document: NewsBriefDocument): ViewDocument {
   const title = document.edition === "noon" ? "午间热点" : "晚间热点";
   const timezoneOffset = document.timezoneOffset ?? "+08:00";

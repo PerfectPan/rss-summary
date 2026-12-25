@@ -53,7 +53,6 @@ export type AppConfig = {
   industryStateFile: string;
   runLogDir: string;
   glmCodingApiKey: string;
-  /** Reading options for article research. */
   articleResearch: {
     browserChannel: string;
     browserHeadless: boolean;
@@ -82,7 +81,6 @@ const defaultInterests = [
   "skills"
 ];
 
-/** Read one variable as an optional string; missing keys resolve to undefined. */
 const envString = (name: string): Config.Config<string | undefined> =>
   Config.option(Config.String(name)).pipe(Config.map(Option.getOrUndefined));
 
@@ -170,7 +168,6 @@ function loadIndustrySources(inlineSources: string | undefined, configuredFile: 
  */
 export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): Effect.Effect<AppConfig, Error> {
   const config = Effect.gen(function* () {
-    // One Config pass reads every variable; empty strings are preserved.
     const value = yield* Config.all({
       githubUsername: envString("GITHUB_USERNAME"),
       ghUsername: envString("GH_USERNAME"),
@@ -332,7 +329,6 @@ function applyCliSources(args: CliArgs, env: NodeJS.ProcessEnv): Pick<AppConfig,
   };
 }
 
-/** Layer CLI arguments over the environment configuration. */
 export function applyCliArgs(config: AppConfig, args: CliArgs): AppConfig {
   const env = config.raw;
   return {

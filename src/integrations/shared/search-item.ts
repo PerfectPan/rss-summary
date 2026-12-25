@@ -1,12 +1,10 @@
 import type { CredibilityTier, Item, SearchResult } from "../../acquisition/index.js";
 import { omitUndefined } from "../../kernel/index.js";
 
-/** The excerpt a publication result carries: its summary, or its snippet when the summary is missing. */
 function searchResultExcerpt(result: SearchResult): string | undefined {
   return result.summary ?? result.snippet;
 }
 
-/** The `Item` shape every search provider maps a result into. */
 export function itemFromSearchResult(
   result: SearchResult,
   options: {
@@ -47,7 +45,6 @@ export function itemFromSearchResult(
   };
 }
 
-/** The publication `Item` a provider result maps into; the precision, provenance and credibility stay the provider's. */
 export function itemFromPublication(
   result: SearchResult,
   options: {

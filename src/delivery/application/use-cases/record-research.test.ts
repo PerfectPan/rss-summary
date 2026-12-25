@@ -44,7 +44,6 @@ describe("record research", () => {
       at: "2026-07-01T00:00:00Z",
       decision: "read"
     });
-    // The pre-existing record is preserved untouched.
     expect(written.researched["rss:https://example.com/old"]).toEqual({
       at: "2026-06-01T00:00:00Z"
     });

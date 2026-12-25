@@ -101,7 +101,6 @@ function bulletItem(candidate: CandidateProject): ViewItem {
   };
 }
 
-/** Lay a subscription/frontier candidate selection out as a View IR brief. */
 export function candidateBriefView(options: CandidateBriefLayoutOptions): ViewDocument {
   const publishable = options.candidates.filter((candidate) => candidate.category !== "paper");
   const sections = selectCandidatePresentationSections(options.candidates, {

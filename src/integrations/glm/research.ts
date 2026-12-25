@@ -18,7 +18,6 @@ export type GlmResearch = {
   read: (url: string) => Promise<ResearchPage>;
 };
 
-/** Compose the GLM research surface from acquisition search and reading. */
 export function createGlmResearch(options: { apiKey: string; fetch?: typeof fetch; timeoutMs?: number }): GlmResearch {
   if (!options.apiKey.trim()) {
     throw new Error("GLM_CODING_API_KEY is required.");

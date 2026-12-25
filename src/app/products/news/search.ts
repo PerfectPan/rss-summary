@@ -196,7 +196,6 @@ function createDeepSeekFallback(env: NodeJS.ProcessEnv, retry: SearchRetryOption
   return { sourcePolicies: deepSeekSourcePolicies, search: createDeepSeekSearch(env, retry) };
 }
 
-/** Build the per-topic query request objects for a brief run. */
 export function buildNewsRequests(
   topics: readonly NewsTopic[],
   options: {
@@ -233,7 +232,6 @@ export function buildNewsRequests(
   );
 }
 
-/** Construct the primary, fallback, hybrid, and supplement search executors for one brief run. */
 export function createNewsSearchRun(options: {
   config: NewsSearchConfig;
   env: NodeJS.ProcessEnv;

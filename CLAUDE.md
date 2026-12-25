@@ -1,46 +1,18 @@
 # Claude Instructions
 
-Follow `AGENTS.md` first. This file exists so Claude-based coding tools pick up the same repository workflow and runtime boundaries.
+Follow `AGENTS.md` first — it is the authoritative guide for repository workflow, architecture boundaries, and PR evidence. This file summarizes the core harness for Claude-based tools.
 
-## Workflow
+## Core Rules
 
-- Do not push directly to `main`.
-- Work on a short descriptive branch and open a pull request; `codex/...` stays welcome when Codex drives the change.
-- Open a pull request and wait for the `Verify` GitHub Actions check before merging.
-- Run `pnpm verify` locally before saying a change is ready.
+- This repository is a local TypeScript CLI, portable Codex skills, and a Rivus plugin — not a hosted service, daemon, or web app.
+- Do not push directly to `main`. Work on a short descriptive branch (`codex/...` is welcome when Codex drives the change).
+- Open a pull request and wait for `Verify` and `Coverage` GitHub Actions checks before merging.
+- Run `pnpm verify` locally before claiming a change is ready (full script list in `package.json`).
+- Prefer the linked `rss-summary` command in docs and workflows (`pnpm exec rss-summary ...` only as a repo-root fallback).
+- Do not commit `.env`, `.env.*`, `.state/`, `dist/`, `node_modules/`, local logs, tokens, or machine-specific paths.
 
-## Project Shape
+## Quick Reminders
 
-- This repository is a local TypeScript CLI plus portable Codex skills.
-- It is not a hosted service, daemon, or web app.
-- Prefer the linked `rss-summary` command in docs and examples. Use `pnpm exec rss-summary ...` only as the repository-root fallback.
-- Keep source adapters, domain ranking, local state, rendering, notification, and CLI entrypoints separate.
-
-## Commands
-
-```bash
-pnpm install --frozen-lockfile
-pnpm verify
-```
-
-Useful focused commands:
-
-```bash
-pnpm test
-pnpm typecheck
-pnpm duplicates        # Fails on any reported duplicate.
-pnpm duplicates:audit  # Reports duplicates without failing on findings.
-pnpm knip              # Fails CI on unused files, exports, or dependencies and on configuration or tag hints.
-pnpm build
-```
-
-## Local And Secret Files
-
-Do not commit `.env`, `.env.*`, `.state/`, `dist/`, `node_modules/`, local logs, tokens, or machine-specific paths.
-
-## Design Notes
-
-- GitHub visibility is controlled by `GH_FEED_TOKEN`, not by the machine running the CLI.
-- `received_events` is a practical API approximation of GitHub Home Feed, not guaranteed exact UI parity.
-- Deep research is currently a skill/model workflow, not a deterministic CLI command.
-- `feeds.json` is the repository-maintained RSS subscription list. Update it intentionally and include those changes in the pull request.
+- Keep `acquisition`, `reading`, `editorial`, `delivery`, `integrations`, and `app` boundaries intact (`scripts/architecture/boundaries.ts`).
+- Default GitHub visibility comes from the saved GitHub Home browser session (`.state/github-home-storage.json`), not the machine identity; `GH_FEED_TOKEN` is optional for API enrichment and the `events` fallback.
+- `feeds.json` is the repository-maintained RSS subscription list; update it via `rss-summary feeds ...` and include intentional changes in the PR.

@@ -138,7 +138,6 @@ const coveredElsewhere = new Map([
   ],
 ]);
 
-/** Directories allowed under tests/. */
 const testTreeAllowlist = ["fixtures", "golden", "repo", "support"];
 
 function listTs(dir) {
@@ -197,7 +196,6 @@ for (const name of readdirSync(join(root, "tests"))) {
   if (!testTreeAllowlist.includes(name)) unexpected.push(`tests/${name}/ (not in allowlist)`);
 }
 
-// Repo harness must exist
 const repoTests = listTs(join(root, "tests", "repo")).filter((p) => p.endsWith(".test.ts"));
 if (repoTests.length === 0) missing.push("tests/repo/*.test.ts (repo harness missing)");
 

@@ -49,8 +49,8 @@ export class RunArchive extends Context.Service<
 
 /**
  * Structurally equivalent to the Daily AI digest result persisted by the
- * diagnostics file. Defined here so delivery does not depend on the legacy
- * application layer; the search provider usage fields stay opaque.
+ * diagnostics file. Defined here so delivery does not depend on the app layer;
+ * the search provider usage fields stay opaque.
  */
 export type DailyAiDiagnosticSnapshot = {
   occurrence: string;

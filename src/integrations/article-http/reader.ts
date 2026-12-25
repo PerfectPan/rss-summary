@@ -30,7 +30,6 @@ async function readResponseBody(response: Response, maxBytes: number): Promise<s
   return new TextDecoder().decode(bytes);
 }
 
-/** Fetch and extract the readable body of one article selected by the Agent. */
 export class ArticleResearchClient {
   private readonly extract: ArticleExtract;
   private readonly fetchImpl: typeof fetch;

@@ -60,7 +60,6 @@ function fetchHtml(url: string, maxAttempts: number): Effect.Effect<string, Erro
   });
 }
 
-/** Fetch one listing page and map its dated links into activity cards. */
 export function readWebPageEvents(
   source: WebPageSubscription,
   options: WebPageOptions = {}
