@@ -34,8 +34,6 @@ function clientWith(payload: unknown, { sse = true, isError = false } = {}) {
   };
 }
 
-// The GLM research composition (acquisition search + reading) preserves the
-// contract the deleted infrastructure facade carried.
 describe("GLM research composition", () => {
   it("filters ignored upstream domain restrictions locally and deduplicates results", async () => {
     const { client, fetchMock } = clientWith([

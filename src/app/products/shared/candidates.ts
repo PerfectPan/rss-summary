@@ -2,10 +2,6 @@ import { applyScoringContext, refreshRouting } from "../../../integrations/share
 import { scoreAcquired, selectResearchCandidates, type CandidateProject } from "../../../editorial/index.js";
 import { candidateDecision } from "./candidate-decision.js";
 
-/**
- * Window-filtered entries scored against the interests and capped by the paper quota — the candidate pipeline both
- * products share.
- */
 export function scoreAcquiredCandidates(
   acquired: Parameters<typeof scoreAcquired>[0],
   context: Parameters<typeof applyScoringContext>[1],
@@ -18,7 +14,6 @@ export function scoreAcquiredCandidates(
   return { rankedCandidates, allCandidates: selectResearchCandidates(rankedCandidates, config.maxPapers) };
 }
 
-/** The run audit's candidate counts, as every product reports them. */
 export function runAuditCounts(input: {
   fetched: number;
   inWindow: number;
@@ -34,7 +29,6 @@ export function runAuditCounts(input: {
   };
 }
 
-/** The reason a ranked candidate was filtered: the shared research-pending branch, then the product's own. */
 export function auditReasonWhenFiltered(
   researchSet: Set<CandidateProject>,
   own: (value: CandidateProject) => string | undefined
@@ -47,7 +41,6 @@ export function auditReasonWhenFiltered(
   };
 }
 
-/** The run audit's per-candidate decisions, over the product's filtered-candidate reason. */
 export function runAuditDecisions(
   rankedCandidates: CandidateProject[],
   candidates: CandidateProject[],

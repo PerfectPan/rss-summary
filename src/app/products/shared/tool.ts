@@ -1,7 +1,6 @@
 import type { RunAudit } from "../../../delivery/index.js";
 import { calendarDayAtOffset } from "../../../kernel/index.js";
 
-/** The Tool result both brief products return. */
 export type RivusToolResult = {
   candidateCount: number;
   generatedAt: string;
@@ -39,7 +38,6 @@ export function optionalBoolean(value: unknown, name: string): boolean | undefin
   return optionalField(value, name, (candidate): candidate is boolean => typeof candidate === "boolean", "a boolean");
 }
 
-/** The Tool input object guard: absent → `{}`, anything unobject-like is an error naming the tool. */
 export function optionalToolInput(value: unknown, tool: string): Record<string, unknown> {
   if (value === undefined) {
     return {};
@@ -50,7 +48,6 @@ export function optionalToolInput(value: unknown, tool: string): Record<string, 
   return value as Record<string, unknown>;
 }
 
-/** The day/occurrence/onlyNew fields both brief Tools parse. */
 export function briefBaseInput(input: Record<string, unknown>) {
   return {
     day: optionalString(input.day, "day"),
@@ -59,14 +56,12 @@ export function briefBaseInput(input: Record<string, unknown>) {
   };
 }
 
-/** The brief Tools take a day or an occurrence, never both. */
 export function assertNotBothDayAndOccurrence(input: { day?: string; occurrence?: string }): void {
   if (input.day && input.occurrence) {
     throw new Error("day and occurrence cannot be used together.");
   }
 }
 
-/** The occurrence's local calendar day, when an occurrence names one. */
 export function occurrenceDayOf(input: { occurrence?: string }, timezoneOffset: string): string | undefined {
   return input.occurrence ? calendarDayAtOffset(input.occurrence, timezoneOffset) : undefined;
 }
@@ -77,7 +72,6 @@ export function assertCalendarDay(day: string | undefined): void {
   }
 }
 
-/** The result block both brief Tools build from their document and rendered markdown. */
 export function rivusToolResult(
   document: {
     candidates: { category: string }[];

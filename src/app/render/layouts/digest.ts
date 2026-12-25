@@ -2,7 +2,6 @@ import type { DigestDocument } from "../../products/subscriptions/output.js";
 import type { ViewDocument } from "../view.js";
 import { candidateBriefView } from "./candidate.js";
 
-/** Lay the subscription digest document out as a View IR brief. */
 export function digestView(
   document: DigestDocument,
   options: { summaries?: ReadonlyMap<string, string> } = {}

@@ -7,7 +7,6 @@ const countSchema = Schema.Int.check(
   Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
 );
 
-/** Stored pages keep this field order. Optional fields that are absent stay absent. */
 /**
  * Mirrors `rawPageSchema`'s provider literals: the persisted cache can only
  * represent pages from the providers the state format knows, so the budget
@@ -22,6 +21,7 @@ export function pageRepresentable(page: { provider?: string }): boolean {
   );
 }
 
+/** Stored pages keep this field order. Optional fields that are absent stay absent. */
 export const rawPageSchema = Schema.Struct({
   provider: Schema.optional(Schema.Literals(["doubao", "grok", "deepseek"])),
   grok: Schema.optional(

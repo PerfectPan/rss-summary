@@ -48,7 +48,6 @@ export type DeliveryOptions = NotifierOptions & {
   readonly env?: NodeJS.ProcessEnv;
 };
 
-/** Assembles every delivery port implementation into one layer. */
 export const DeliveryLive = (
   options: DeliveryOptions = {}
 ): Layer.Layer<Notifier | FeedStateStore | RunArchive | DiagnosticsStore> =>

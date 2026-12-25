@@ -88,6 +88,7 @@ try {
   requireFile(join(installed, "dist", "app", "rivus", "plugin.d.ts"));
   requireFile(join(installed, "dist", "app", "rivus", "schedules.d.ts"));
   requireFile(join(installed, "docs", "development", "rivus-plugin.md"));
+  requireFile(join(installed, "docs", "reference", "configuration.md"));
   requireFile(join(installed, "industry-feeds.json"));
   requireFile(join(installed, "news-topics.json"));
   run(

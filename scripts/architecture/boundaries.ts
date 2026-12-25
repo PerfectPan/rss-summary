@@ -1,5 +1,6 @@
 /**
- * Dependency rules from docs/plans/0001-ddd-layered-refactor.md section 3.5.
+ * Authoritative module, layer, and integration dependency rules
+ * (enforced by tests/repo/architecture.test.ts).
  * Modules are the six top-level directories under src/.
  */
 
@@ -74,11 +75,10 @@ export const layerDependencies: Readonly<Record<LayerName, readonly LayerName[]>
 };
 
 /**
- * Products under src/app/products/ never import each other (plan section 3.2:
- * composition shared by products is product-agnostic code in `shared/`, which
- * every product may import but which may not import any product back). Files
- * directly under products/ (the registry) are exempt. Sibling tests are exempt
- * along with their layer's other rules.
+ * Products under src/app/products/ never import each other: shared composition
+ * stays product-agnostic in `shared/`, which every product may import but which
+ * may not import any product back. Files directly under products/ (the registry)
+ * are exempt. Sibling tests are exempt along with their layer's other rules.
  */
 export const productsRoot = "src/app/products";
 

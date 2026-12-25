@@ -11,7 +11,6 @@ import { applyCliArgs, loadEnvConfig } from "../../config/env.js";
 import { AppLive, appLiveOptions } from "../../layers.js";
 import { requestUrl } from "../../../../tests/support/request-url.js";
 
-// The notifier writes to stdout; capture it instead of mocking the old module.
 let restoreStdout: (() => void) | undefined;
 const sentOutputs: string[] = [];
 

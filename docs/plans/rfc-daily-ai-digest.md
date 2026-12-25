@@ -1,6 +1,6 @@
 # RFC: Source-grounded Daily AI Digest
 
-Status: accepted for implementation
+Status: implemented
 
 ## Decision
 
@@ -13,7 +13,7 @@ The daily product excludes arXiv and sources tagged `Papers` or `Academic` befor
 because paper candidates are not publishable in this product. Official research announcements
 remain eligible; standalone industry collection and the shared source list are unchanged.
 It combines the remaining curated first-party sources from `industry-feeds.json` with subscribed
-X accounts (`DAILY_AI_X_HANDLES`; default `ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax`) for its complete rolling window. Broad news search remains a
+X accounts (`DAILY_AI_X_HANDLES`; default list in [Runtime Configuration Reference](../reference/configuration.md)) for its complete rolling window. Broad news search remains a
 separate product. The reusable account collector accepts caller-owned windows and shares native
 Grok transport, request budgets and caching with news; see [X collection](../reference/grok-x-search.md).
 Every publishable item is backed by public

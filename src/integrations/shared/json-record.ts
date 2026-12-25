@@ -18,12 +18,10 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   );
 }
 
-/** Soft cast: plain object → record, anything else → `{}`. */
 export function asRecord(value: unknown): Record<string, unknown> {
   return isPlainObject(value) ? value : {};
 }
 
-/** Soft cast: plain object → record, anything else → `null`. */
 export function asRecordOrNull(value: unknown): Record<string, unknown> | null {
   return isPlainObject(value) ? value : null;
 }
@@ -45,7 +43,6 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/** A finite primitive number, or `undefined`. */
 export function number(value: unknown): number | undefined {
   return isFiniteNumber(value) ? value : undefined;
 }

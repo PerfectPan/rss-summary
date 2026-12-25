@@ -36,7 +36,6 @@ export function markDelivered(state: FeedState, ids: readonly string[], at: stri
   return { ...state, seen };
 }
 
-/** Return a new state with the research decision recorded under `key`. */
 export function markResearched(state: FeedState, key: string, record: ResearchRecord): FeedState {
   return { ...state, researched: { ...state.researched, [key]: record } };
 }

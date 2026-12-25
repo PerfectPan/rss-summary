@@ -7,7 +7,6 @@ import {
   type SearchSourcePolicy
 } from "../../domain/search/index.js";
 
-/** A provider's search entry, matching the SearchProvider port. */
 export type ProviderSearch = (input: SearchInput) => Effect.Effect<SearchPage, unknown>;
 
 export type FallbackSearchProvider = {
@@ -60,7 +59,6 @@ function isTriggerCode(code: string): boolean {
   );
 }
 
-/** Whether a primary failure is a source outage a fallback may recover from. */
 export function shouldFallbackOnSourceOutage(error: unknown): boolean {
   return isSearchFailure(error) && isTriggerCode(error.code);
 }

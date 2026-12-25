@@ -35,7 +35,6 @@ export type ResolvedSearchClientConfig = {
   timeoutMs: number;
 };
 
-/** Normalizes constructor options shared by HTTP search clients. */
 export function resolveSearchClientConfig(
   options: SearchClientOptions,
   defaults: { apiKeyEnv: string; baseUrl: string; timeoutMs?: number }

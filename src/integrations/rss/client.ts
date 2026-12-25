@@ -17,7 +17,6 @@ export type RssFeedOptions = {
   timeoutMs?: number;
 };
 
-/** Fetch one configured feed and parse it into activity cards. */
 export function readFeedEvents(
   feed: FeedSubscription,
   options: RssFeedOptions = {}

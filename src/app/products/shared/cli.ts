@@ -10,12 +10,10 @@ export type Writable = {
   write(chunk: string): unknown;
 };
 
-/** Write standard CLI usage text from indented command lines. */
 export function writeUsage(stdout: Writable, lines: readonly string[]): void {
   stdout.write(`Usage:\n${lines.map((line) => `  ${line}`).join("\n")}\n`);
 }
 
-/** The product CLI skeleton: load the env config, apply the parsed argv, and run the product's flow with it. */
 export async function runProductCommand(
   argv: string[],
   deps: { stderr?: Writable } = {},
@@ -30,7 +28,6 @@ function camelCase(value: string): string {
   return value.replace(/-([a-z])/gu, (_, char: string) => char.toUpperCase());
 }
 
-/** The simple product-command grammar: `command --option value …`; an option without a value is an error. */
 export function parseCommandOptions(argv: string[]): { command: string; options: Record<string, string> } {
   const command = argv[0] ?? "help";
   const options: Record<string, string> = {};
@@ -51,7 +48,6 @@ export function parseCommandOptions(argv: string[]): { command: string; options:
   return { command, options };
 }
 
-/** The error tail the product commands share: run the body, report a failure on stderr, exit 1. */
 export async function runCliCommand(
   deps: { stdout?: Writable; stderr?: Writable },
   run: (stdout: Writable, stderr: Writable) => Promise<number>

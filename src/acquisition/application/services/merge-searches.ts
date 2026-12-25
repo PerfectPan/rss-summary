@@ -9,7 +9,6 @@ import {
 } from "../../domain/search/index.js";
 import type { ProviderSearch } from "./with-fallback.js";
 
-/** One source feeding a merged search. */
 export type SearchSource = {
   /**
    * Label recorded per source on the merged page. Naming a concrete service is

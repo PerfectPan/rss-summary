@@ -191,7 +191,6 @@ export class VideoResearchClient {
         { timeout: this.timeoutMs, maxBuffer: 4_000_000, env: this.env }
       );
     } catch (error) {
-      // One property read; nullish receivers yield undefined.
       const code: unknown = error == null ? undefined : (error as { code?: unknown }).code;
       if (code === "ENOENT") {
         throw new Error("Install the Summarize CLI to research videos.");
