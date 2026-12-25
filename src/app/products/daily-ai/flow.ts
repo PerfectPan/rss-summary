@@ -83,7 +83,8 @@ async function defaultIndustry(window: DailyAiWindow, env: NodeJS.ProcessEnv): P
   );
 }
 
-const defaultDailyAiXHandles = "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh";
+const defaultDailyAiXHandles =
+  "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax";
 
 function parseInput(value: unknown): { occurrence: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) {

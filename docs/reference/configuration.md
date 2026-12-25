@@ -119,7 +119,7 @@ GLM_CODING_API_KEY=
 # NEWS_SEARCH_STATE_FILE=/persistent/private/news-search.json
 
 # Daily AI: official RSS/websites plus selected X accounts; no broad news search.
-# DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh # Comma-separated handles; explicit empty disables X.
+# DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax # Comma-separated handles; explicit empty disables X.
 # X_ACCOUNT_POSTS_PER_FETCH=10 # 1..50 per account fetch (aligned with x_keyword_search's 10-post cap); not an editorial item limit.
 # Account collection always uses Grok and shares NEWS_GROK_* CLI settings and NEWS_SEARCH_* ledger.
 # Set explicit shared daily/monthly limits when mixing Grok accounts with other news modes.

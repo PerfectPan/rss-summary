@@ -133,7 +133,16 @@ describe("Daily AI subscriptions", () => {
     expect(xAccounts).toHaveBeenCalledExactlyOnceWith(
       {
         ...window,
-        handles: ["ClaudeDevs", "OpenAIDevs", "thsottiaux", "bcherny", "Sam_McCandlish", "OfficialLoganK", "mitchellh"]
+        handles: [
+          "ClaudeDevs",
+          "OpenAIDevs",
+          "thsottiaux",
+          "bcherny",
+          "Sam_McCandlish",
+          "OfficialLoganK",
+          "mitchellh",
+          "Shijie_MiniMax"
+        ]
       },
       { env, now: undefined }
     );

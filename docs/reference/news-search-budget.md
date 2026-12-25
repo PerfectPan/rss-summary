@@ -10,8 +10,8 @@ existing schedules.
 
 ## Request plan and account allowance
 
-With the default seven subscribed accounts and default Grok news query caps, the nominal plan is seven account
-requests plus one noon and one evening request: nine CLI attempts per day before cache hits or
+With the default eight subscribed accounts and default Grok news query caps, the nominal plan is eight account
+requests plus one noon and one evening request: ten CLI attempts per day before cache hits or
 manual runs. Grok/account callers default to 12 attempts per day and 360 per month. Each extra
 account needs another attempt. These are CLI attempts, not native X tool calls or dollar limits.
 
@@ -166,7 +166,7 @@ ledger and remove only Grok cache entries while callers are stopped if a rollbac
 
 One reserved Grok attempt corresponds to one standalone news CLI query or one uncached X account
 search. When Daily AI collects multiple uncached X accounts in a single Grok CLI session, it still
-reserves one budget slot per uncached account before launching the session (never counting seven
+reserves one budget slot per uncached account before launching the session (never counting eight
 account searches as one) and caches each validated account page under its own per-account key.
 A process can perform up to two native X calls per query/account (`x_keyword_search` plus an
 optional `x_thread_fetch`). There is no automatic retry or paid fallback after a Grok failure.
