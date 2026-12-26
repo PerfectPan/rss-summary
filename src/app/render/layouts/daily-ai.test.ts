@@ -42,8 +42,8 @@ describe("Daily AI digest renderer", () => {
     `);
   });
 
-  it("keeps a full six-section briefing scannable with source-named badges", () => {
-    const categories = ["概览/要闻", "模型发布", "开发生态", "产品应用", "行业动态", "技术与洞察"] as const;
+  it("keeps a full seven-section briefing scannable with source-named badges", () => {
+    const categories = ["概览/要闻", "额度重置", "模型发布", "开发生态", "产品应用", "行业动态", "技术与洞察"] as const;
     const items = categories.flatMap((category, categoryIndex) =>
       [0, 1].map((itemIndex) => ({
         category,
@@ -71,10 +71,12 @@ describe("Daily AI digest renderer", () => {
       })
     );
 
-    expect(markdown).toContain("12 条 AI 动态");
+    expect(markdown).toContain("14 条 AI 动态");
     categories.forEach((category) => expect(markdown).toContain(`## ${category}`));
-    expect(markdown.match(/^\d+\. /gmu)).toHaveLength(12);
-    expect(markdown.match(/\[↗ OpenAI\]\(https:\/\/openai\.com\/news\/\d+\)/gu)).toHaveLength(12);
+    expect(markdown.indexOf("## 概览/要闻")).toBeLessThan(markdown.indexOf("## 额度重置"));
+    expect(markdown.indexOf("## 额度重置")).toBeLessThan(markdown.indexOf("## 模型发布"));
+    expect(markdown.match(/^\d+\. /gmu)).toHaveLength(14);
+    expect(markdown.match(/\[↗ OpenAI\]\(https:\/\/openai\.com\/news\/\d+\)/gu)).toHaveLength(14);
     expect(markdown).not.toContain("## 来源");
   });
 

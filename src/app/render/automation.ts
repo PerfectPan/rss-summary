@@ -64,7 +64,8 @@ function sectionId(title: string, index: number): string {
     模型发布: "models",
     行业动态: "industry",
     要闻: "top-stories",
-    重点摘要: "featured"
+    重点摘要: "featured",
+    额度重置: "quota-reset"
   };
   return `${index + 1}-${known[title] ?? "section"}`;
 }

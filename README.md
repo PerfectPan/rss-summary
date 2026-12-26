@@ -6,7 +6,7 @@
 
 - **我的订阅（`digest` / `morning-feed-digest`）**：合并 GitHub Home 与 `feeds.json` 个人博客。区分仓库（保留 stars/语言等确定性事实）、PR 与文章；Rivus 定时任务先由 AI 二次精选并按需研究原文/视频，再只为入选的 PR/文章生成有来源依据的中文摘要（长度与校验规则见 [Rivus 插件文档](docs/development/rivus-plugin.md)）。空选不推送，渲染失败只记内部错误。
 - **行业前沿（`industry` / `daily-industry-brief`）**：只跟踪 `industry-feeds.json` 中的官方 RSS/Atom 与已验证列表页；论文只进入研究队列，不直接推送未研究标题。
-- **Daily AI Digest（`daily-ai-digest`）**：覆盖运行前 24 小时，合并官方 RSS/官网（排除论文源）与订阅 X 账号（默认名单见 [配置参考](docs/reference/configuration.md) 的 `DAILY_AI_X_HANDLES`），不调用宽泛新闻搜索。Agent 筛选归纳至六个栏目，代码校验结构与证据引用，不设固定条数；每条展示一个主来源链接，X 内容标为“Grok 整理”。
+- **Daily AI Digest（`daily-ai-digest`）**：覆盖运行前 24 小时，合并官方 RSS/官网（排除论文源）与订阅 X 账号（默认名单见 [配置参考](docs/reference/configuration.md) 的 `DAILY_AI_X_HANDLES`），不调用宽泛新闻搜索。Agent 筛选归纳至七个栏目，代码校验结构与证据引用，不设固定条数；每条展示一个主来源链接，X 内容标为“Grok 整理”。
 - **午/晚间新闻（`noon-news-brief` / `evening-news-brief`）**：按 `news-topics.json` 主题广搜（支持两阶段 `collect`/`render` 编辑校验），默认使用已登录的 Grok CLI 原生 X 搜索；显式设置 `NEWS_SEARCH_MODE=doubao|hybrid|combined` 仍有效，Grok 失败不会自动切换付费源。详见 [搜索预算](docs/reference/news-search-budget.md)、[Grok X 搜索](docs/reference/grok-x-search.md) 与 [豆包/GLM 混合搜索](docs/reference/glm-search.md)。
 
 CLI 可挂 webhook，也可通过 `rss-summary/rivus-schedules`（推荐，Rivus v2 原生调度）或 `rss-summary/rivus-plugin` 接入 Rivus；每个 Automation 同时输出 Markdown 兼容视图与渠道无关的展示 IR。

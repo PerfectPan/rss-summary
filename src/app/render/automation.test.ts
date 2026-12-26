@@ -94,6 +94,25 @@ describe("app/render/automation presentation", () => {
     });
   });
 
+  it("assigns a semantic section id to 额度重置 in Daily AI presentations", () => {
+    const presentation = automationPresentationForText(
+      "# Daily AI Digest · 2026-12-26\n\n1 条 AI 动态 · 24h\n\n## 额度重置\n\n1. @thsottiaux 称当天重置将于太平洋时间下午 1 点前落地 [↗ X @thsottiaux](https://x.com/thsottiaux/status/2136547424890200433)\n",
+      "daily-ai"
+    );
+    expect(presentation.sections).toEqual([
+      {
+        id: "1-quota-reset",
+        items: [
+          {
+            headline: "@thsottiaux 称当天重置将于太平洋时间下午 1 点前落地",
+            sources: [{ label: "X @thsottiaux", url: "https://x.com/thsottiaux/status/2136547424890200433" }]
+          }
+        ],
+        title: "额度重置"
+      }
+    ]);
+  });
+
   it("normalizes strong topic headings and joins card notes", () => {
     const view: ViewDocument = {
       title: "午间热点 · 2026-08-13",

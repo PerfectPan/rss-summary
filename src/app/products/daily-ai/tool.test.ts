@@ -5,10 +5,11 @@ import { dailyAiAutomation } from "./automation.js";
 import { dailyAiEditorialPolicy, dailyAiToolDescriptor } from "./tool.js";
 
 describe("Daily AI editorial policy and tool contract", () => {
-  it("embeds all six category definitions, negative examples, merge guidance, and optional reason", () => {
+  it("embeds all seven category definitions, negative examples, merge guidance, and optional reason", () => {
     for (const category of dailyAiCategories) {
       expect(dailyAiEditorialPolicy).toContain(`- ${category}：${dailyAiCategoryDefinitions[category]}`);
     }
+    expect(dailyAiEditorialPolicy).toContain("七大栏目准入与边界");
     expect(dailyAiEditorialPolicy).toContain("「模型发布」写作与合并要求");
     expect(dailyAiEditorialPolicy).toContain("headline 仍须以模型为主语");
     expect(dailyAiEditorialPolicy).toContain(
@@ -21,17 +22,18 @@ describe("Daily AI editorial policy and tool contract", () => {
     expect(dailyAiEditorialPolicy).toContain(
       "仅涉及已有模型的客户端默认切换、第三方平台接入或配额调整 → 开发生态，非模型发布"
     );
+    expect(dailyAiEditorialPolicy).toContain("用量/额度重置或二次重置通知 → 额度重置，非产品应用或开发生态");
     expect(dailyAiEditorialPolicy).toContain("同一份 release notes 或同一条 evidence 必须合并为一条");
     expect(dailyAiEditorialPolicy).toContain(`reason（${dailyAiReasonMaxLength} 字以内`);
   });
 
-  it("declares optional reason in tool inputSchema without changing required draft fields", () => {
+  it("declares optional reason and quota-reset category in tool inputSchema without changing required draft fields", () => {
     const draftSchema = (
       dailyAiToolDescriptor.inputSchema as {
         properties: {
           draft: {
             items: {
-              properties: Record<string, { maxLength?: number; type?: string }>;
+              properties: Record<string, { enum?: string[]; maxLength?: number; type?: string }>;
               required: string[];
             };
           };
@@ -40,6 +42,8 @@ describe("Daily AI editorial policy and tool contract", () => {
     ).properties.draft;
 
     expect(draftSchema.items.required).toEqual(["category", "headline", "refs"]);
+    expect(draftSchema.items.properties.category?.enum).toEqual([...dailyAiCategories]);
+    expect(draftSchema.items.properties.category?.enum).toContain("额度重置");
     expect(draftSchema.items.properties.reason).toEqual({
       description: expect.stringContaining(`${dailyAiReasonMaxLength}`),
       type: "string"
@@ -47,7 +51,7 @@ describe("Daily AI editorial policy and tool contract", () => {
     expect(draftSchema.items.properties.reason?.maxLength).toBeUndefined();
   });
 
-  it("guides concise headlines, DevOps changelog filtering, and clean X attribution", () => {
+  it("guides concise headlines, DevOps changelog filtering, clean X attribution, and @thsottiaux reset priority", () => {
     expect(dailyAiEditorialPolicy).toContain("「主语 + 做了什么 + 一个关键数字或影响」");
     expect(dailyAiEditorialPolicy).toContain("20–35 字");
     expect(dailyAiEditorialPolicy).toContain("避免用「并」「同时」堆砌次要从句");
@@ -55,6 +59,9 @@ describe("Daily AI editorial policy and tool contract", () => {
     expect(dailyAiEditorialPolicy).toContain("「@handle 称」");
     expect(dailyAiEditorialPolicy).toContain("不要在标题末尾重复标注「未独立核验」或「未经独立核验」");
     expect(dailyAiEditorialPolicy).not.toContain("X 内容经 Grok 整理，未独立核验");
+    expect(dailyAiEditorialPolicy).toContain("重点关注 @thsottiaux（OpenAI Codex 负责人）关于额度/用量重置的发言");
+    expect(dailyAiEditorialPolicy).toContain("归入「额度重置」");
+    expect(dailyAiEditorialPolicy).toContain("该账号的节日问候、日常寒暄或与重置无关的普通短回复仍应跳过");
   });
 
   it("propagates the updated editorial policy and optional reason shape into the Rivus automation prompt", () => {
