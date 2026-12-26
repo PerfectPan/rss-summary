@@ -33,13 +33,18 @@ describe("Daily AI editorial domain", () => {
           category: "模型发布",
           headline: "Astra 全面可用，默认要求采用更严格的安全措施",
           refs: ["source-1"]
+        },
+        {
+          category: "额度重置",
+          headline: "@thsottiaux 称当天重置将于太平洋时间下午 1 点前完成",
+          refs: ["source-1"]
         }
       ],
       [evidence()]
     );
 
     expect(result).toMatchObject({ issues: [], items: expect.any(Array) });
-    expect(result.items).toHaveLength(2);
+    expect(result.items).toHaveLength(3);
   });
 
   it("rejects malformed items independently and deduplicates accepted headlines", () => {
@@ -100,17 +105,22 @@ describe("Daily AI editorial domain", () => {
     expect(result.items[2]?.reason).toBeUndefined();
   });
 
-  it("defines all six Daily AI categories with mutually exclusive criteria", () => {
+  it("defines all seven Daily AI categories with mutually exclusive criteria", () => {
     expect(Object.keys(dailyAiCategoryDefinitions)).toEqual([...dailyAiCategories]);
     expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("1–3 条最具影响力的头条级动态");
     expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("重要新模型发布");
     expect(dailyAiCategoryDefinitions["概览/要闻"]).toContain("留空");
+    expect(dailyAiCategoryDefinitions["额度重置"]).toContain("用量/额度重置");
+    expect(dailyAiCategoryDefinitions["额度重置"]).toContain("@thsottiaux");
+    expect(dailyAiCategoryDefinitions["额度重置"]).toContain("不含常规订阅方案");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("新模型出现或开放即归本栏");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("预览须标明预览");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("headline 必须以模型为主语");
     expect(dailyAiCategoryDefinitions["模型发布"]).toContain("不含已有模型的客户端默认变更或平台接入");
     expect(dailyAiCategoryDefinitions["开发生态"]).toContain("仅涉及已有模型的客户端默认切换");
+    expect(dailyAiCategoryDefinitions["开发生态"]).toContain("不含用量/额度重置公告");
     expect(dailyAiCategoryDefinitions["产品应用"]).toContain("终端用户或企业业务场景");
+    expect(dailyAiCategoryDefinitions["产品应用"]).toContain("不含用量/额度重置公告");
     expect(dailyAiCategoryDefinitions["行业动态"]).toContain("不含单品订阅促销");
     expect(dailyAiCategoryDefinitions["技术与洞察"]).toContain("不含一般云基础设施");
   });
