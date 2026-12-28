@@ -102,10 +102,35 @@ const integrationContexts: Record<string, ContextRule> = {
 
 const appExternals = [...effectPackages, ...rivusPackages] as const;
 
+const appNonProductAreaDefs = [
+  ["app-cli", "src/app/cli"],
+  ["app-config", "src/app/config"],
+  ["app-render", "src/app/render"],
+  ["app-rivus", "src/app/rivus"],
+  ["app-layers", "src/app/layers.ts"],
+  ["app-runtime", "src/app/runtime.ts"],
+  ["app-products-index", "src/app/products/index.ts"],
+] as const;
+
+const appNonProductAreaNames = appNonProductAreaDefs.map(([name]) => name);
+
+const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
+  appNonProductAreaDefs.map(([name, path]): [string, AreaRule] => [
+    name,
+    {
+      path,
+      imports: [...appNonProductAreaNames, "app-products-shared", ...productAreaNames, ...allContextRefs],
+      external: appExternals,
+      workspace: "none",
+      nodeBuiltins: true,
+    },
+  ]),
+);
+
 const productAreas: Record<string, AreaRule> = {
   "app-products-shared": {
     path: "src/app/products/shared",
-    imports: ["app", "app-products-shared", ...allContextRefs],
+    imports: [...appNonProductAreaNames, "app-products-shared", ...allContextRefs],
     external: appExternals,
     workspace: "none",
     nodeBuiltins: true,
@@ -115,7 +140,7 @@ const productAreas: Record<string, AreaRule> = {
       `app-products-${product}`,
       {
         path: `src/app/products/${product}`,
-        imports: ["app", "app-products-shared", `app-products-${product}`, ...allContextRefs],
+        imports: [...appNonProductAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
         external: appExternals,
         workspace: "none",
         nodeBuiltins: true,
@@ -165,13 +190,7 @@ export const boundaries: BoundaryManifest = {
         ...integrationContexts,
       },
       areas: {
-        app: {
-          path: "src/app",
-          imports: ["app", "app-products-shared", ...productAreaNames, ...allContextRefs],
-          external: appExternals,
-          workspace: "none",
-          nodeBuiltins: true,
-        },
+        ...appNonProductAreas,
         ...productAreas,
       },
     },

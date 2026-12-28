@@ -136,8 +136,16 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "products registry under app/products/ composes products",
     PKG,
-    fresh("src/app/products/index.ts"),
-    'import { generateRivusIndustryBrief } from "./frontier/tool.js";\nexport const descriptor = generateRivusIndustryBrief;\n'
+    "src/app/products/index.ts",
+    'import { generateRivusIndustryBrief as industryBriefProbe } from "./frontier/tool.js";\nexport const descriptorProbe = industryBriefProbe;\n'
+  ),
+  rejects(
+    "undeclared product directory under app/products/ is rejected",
+    PKG,
+    fresh("src/app/products/podcasts/flow.ts"),
+    'import { runFrontierFlow } from "../frontier/flow.js";\nexport const flow = runFrontierFlow;\n',
+    "layer",
+    "undeclared-source"
   ),
   allowed(
     "product sibling test is exempt from product isolation",
@@ -324,8 +332,8 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "app/layers imports integration service",
     PKG,
-    fresh("src/app/layers.ts"),
-    'import { GlmSearchLive } from "../integrations/glm/index.js";\nexport const live = GlmSearchLive;\n'
+    "src/app/layers.ts",
+    'import { GlmSearchLive as glmSearchLiveProbe } from "../integrations/glm/index.js";\nexport const liveProbe = glmSearchLiveProbe;\n'
   ),
   allowed(
     "integrations/shared/browser.ts allows playwright",
@@ -754,11 +762,49 @@ describe("architecture boundaries", () => {
           "const end = 'x';",
           "export const value = [s, lazy, end];"
         ].join("\n")
+      },
+      {
+        path: "src/kernel/paren-regex.test.ts",
+        source: [
+          "declare const ok: boolean; declare const s: string;",
+          "if (ok) /don't/.test(s);",
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          `const end = "'";`,
+          "export const value = [lazy, end];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/non-null-division.test.ts",
+        source: [
+          "declare const value: number | undefined; declare const format: (a: number, b: string) => unknown;",
+          'const x = format(value! / 2, "a/b");',
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          `const end = '"';`,
+          "export const out = [x, lazy, end];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/postfix-division.test.ts",
+        source: [
+          "let count = 1; declare const format: (a: number, b: string) => unknown;",
+          'const x = format(count++ / 2, "a/b");',
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          `const end = '"';`,
+          "export const out = [x, lazy, end];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/import-type.test.ts",
+        source: ['export type Live = typeof import("../acquisition/infra/factories/live.js");'].join("\n")
       }
     ]);
 
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
+      "src/kernel/import-type.test.ts deep-import",
+      "src/kernel/non-null-division.test.ts deep-import",
       "src/kernel/numeric-division.test.ts deep-import",
+      "src/kernel/paren-regex.test.ts deep-import",
+      "src/kernel/postfix-division.test.ts deep-import",
       "src/kernel/regex-comment.test.ts deep-import",
       "src/kernel/regex-quote.test.ts deep-import",
       "src/kernel/template-division.test.ts deep-import",

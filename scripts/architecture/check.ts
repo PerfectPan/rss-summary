@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 
 import { checkManifest, missingBoundaryRules } from "@perfectpan/lint-config/boundaries";
+import { parseSync, Visitor } from "vite-plus";
 import type { OxlintConfig } from "vite-plus/lint";
 
 import {
@@ -197,7 +198,7 @@ function checkSourceVocabulary(file: SourceInput, location: Location): Violation
  */
 function checkTestImports(file: SourceInput, location: Location): Violation[] {
   const violations: Violation[] = [];
-  for (const specifier of readImportSpecifiers(file.source)) {
+  for (const specifier of readImportSpecifiers(file.path, file.source)) {
     if (!specifier.startsWith(".")) continue;
     const resolved = resolveRelative(file.path, specifier);
     const targetPath = stripRootEscape(resolved);
@@ -225,219 +226,38 @@ function checkTestImports(file: SourceInput, location: Location): Violation[] {
   return violations;
 }
 
-type Token =
-  | { kind: "ident"; value: string }
-  | { kind: "string"; value: string }
-  | { kind: "punct"; value: string }
-  | { kind: "literal" };
-
-/**
- * Minimal comment- and string-aware scanner for static/re-export/dynamic import
- * specifiers in TypeScript test files without needing the TS 6 compiler API.
- */
-function readImportSpecifiers(source: string): string[] {
-  const tokens = tokenize(source);
+/** Extracts static, re-export, dynamic, and type-level import specifiers via vite-plus's Oxc parser. */
+function readImportSpecifiers(filePath: string, source: string): string[] {
+  const parsed = parseSync(filePath, source);
   const specifiers: string[] = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i]!;
-    const prev = i > 0 ? tokens[i - 1] : undefined;
-    const next = tokens[i + 1];
-    if (token.kind !== "ident") continue;
-    if (prev?.kind === "punct" && prev.value === ".") continue;
-    if (token.value === "from" && next?.kind === "string") {
-      specifiers.push(next.value);
-      continue;
-    }
-    if (token.value === "import" && next?.kind === "string") {
-      specifiers.push(next.value);
-      continue;
-    }
-    if (
-      token.value === "import" &&
-      next?.kind === "punct" &&
-      next.value === "(" &&
-      tokens[i + 2]?.kind === "string"
-    ) {
-      specifiers.push(tokens[i + 2]!.value);
+  for (const entry of parsed.module.staticImports) {
+    specifiers.push(entry.moduleRequest.value);
+  }
+  for (const entry of parsed.module.staticExports) {
+    for (const item of entry.entries) {
+      if (item.moduleRequest !== undefined && item.moduleRequest !== null) {
+        specifiers.push(item.moduleRequest.value);
+      }
     }
   }
+  new Visitor({
+    ImportExpression(node) {
+      if (node.source.type === "Literal" && typeof node.source.value === "string") {
+        specifiers.push(node.source.value);
+      }
+    },
+    TSImportType(node) {
+      if (node.source.type === "Literal" && typeof node.source.value === "string") {
+        specifiers.push(node.source.value);
+      }
+    },
+    TSExternalModuleReference(node) {
+      if (node.expression.type === "Literal" && typeof node.expression.value === "string") {
+        specifiers.push(node.expression.value);
+      }
+    }
+  }).visit(parsed.program);
   return specifiers;
-}
-
-const REGEX_PRECEDING_KEYWORDS = new Set([
-  "await",
-  "case",
-  "default",
-  "delete",
-  "do",
-  "else",
-  "in",
-  "instanceof",
-  "new",
-  "of",
-  "return",
-  "throw",
-  "typeof",
-  "void",
-  "yield"
-]);
-
-function allowsRegexLiteral(prev: Token | undefined): boolean {
-  if (prev === undefined) {
-    return true;
-  }
-  if (prev.kind === "ident") {
-    return REGEX_PRECEDING_KEYWORDS.has(prev.value);
-  }
-  if (prev.kind === "string" || prev.kind === "literal") {
-    return false;
-  }
-  return !")]`0123456789".includes(prev.value);
-}
-
-function skipRegexLiteral(source: string, start: number): number {
-  let inCharClass = false;
-  return scanEscaped(source, start, (ch, i) => {
-    if (ch === "\n") {
-      return i;
-    }
-    if (ch === "[") {
-      inCharClass = true;
-    } else if (ch === "]") {
-      inCharClass = false;
-    } else if (ch === "/" && !inCharClass) {
-      let end = i + 1;
-      while (end < source.length && /[A-Za-z]/u.test(source[end]!)) {
-        end += 1;
-      }
-      return end;
-    }
-    return undefined;
-  });
-}
-
-function tokenize(source: string): Token[] {
-  const tokens: Token[] = [];
-  let i = 0;
-  const len = source.length;
-  const templateBraceDepths: number[] = [];
-
-  while (i < len) {
-    const ch = source[i]!;
-    if (/\s/u.test(ch)) {
-      i += 1;
-      continue;
-    }
-    if (ch === "/" && source[i + 1] === "/") {
-      i += 2;
-      while (i < len && source[i] !== "\n") i += 1;
-      continue;
-    }
-    if (ch === "/" && source[i + 1] === "*") {
-      i += 2;
-      while (i + 1 < len && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
-      i += 2;
-      continue;
-    }
-    if (ch === "/" && allowsRegexLiteral(tokens.at(-1))) {
-      i = skipRegexLiteral(source, i + 1);
-      tokens.push({ kind: "literal" });
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      const quote = ch;
-      i += 1;
-      let value = "";
-      while (i < len && source[i] !== quote) {
-        if (source[i] === "\\" && i + 1 < len) {
-          value += source[i + 1]!;
-          i += 2;
-        } else {
-          value += source[i]!;
-          i += 1;
-        }
-      }
-      i += 1;
-      tokens.push({ kind: "string", value });
-      continue;
-    }
-    if (ch === "`") {
-      i = consumeTemplateSegment(source, i + 1, templateBraceDepths, tokens);
-      continue;
-    }
-    if (ch === "{" && templateBraceDepths.length > 0) {
-      templateBraceDepths[templateBraceDepths.length - 1]! += 1;
-      tokens.push({ kind: "punct", value: ch });
-      i += 1;
-      continue;
-    }
-    if (ch === "}" && templateBraceDepths.length > 0) {
-      const top = templateBraceDepths[templateBraceDepths.length - 1]!;
-      if (top === 0) {
-        templateBraceDepths.pop();
-        i = consumeTemplateSegment(source, i + 1, templateBraceDepths, tokens);
-        continue;
-      }
-      templateBraceDepths[templateBraceDepths.length - 1] = top - 1;
-      tokens.push({ kind: "punct", value: ch });
-      i += 1;
-      continue;
-    }
-    if (/[A-Za-z_$]/u.test(ch)) {
-      const start = i;
-      i += 1;
-      while (i < len && /[A-Za-z0-9_$]/u.test(source[i]!)) i += 1;
-      tokens.push({ kind: "ident", value: source.slice(start, i) });
-      continue;
-    }
-    tokens.push({ kind: "punct", value: ch });
-    i += 1;
-  }
-  return tokens;
-}
-
-function scanEscaped(
-  source: string,
-  start: number,
-  onChar: (ch: string, index: number) => number | undefined
-): number {
-  let i = start;
-  while (i < source.length) {
-    const ch = source[i]!;
-    if (ch === "\\" && i + 1 < source.length) {
-      i += 2;
-      continue;
-    }
-    const stop = onChar(ch, i);
-    if (stop !== undefined) {
-      return stop;
-    }
-    i += 1;
-  }
-  return i;
-}
-
-function consumeTemplateSegment(
-  source: string,
-  start: number,
-  templateBraceDepths: number[],
-  tokens: Token[]
-): number {
-  const depthBefore = templateBraceDepths.length;
-  const end = scanEscaped(source, start, (ch, i) => {
-    if (ch === "`") {
-      return i + 1;
-    }
-    if (ch === "$" && source[i + 1] === "{") {
-      templateBraceDepths.push(0);
-      return i + 2;
-    }
-    return undefined;
-  });
-  tokens.push(
-    templateBraceDepths.length > depthBefore ? { kind: "punct", value: "${" } : { kind: "literal" }
-  );
-  return end;
 }
 
 /** Drop leading "../" run when it exactly reaches the repository root. */
