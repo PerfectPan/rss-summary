@@ -30,9 +30,9 @@ export {
 } from "./application/use-cases/inspect-runs.js";
 /** @internal */
 export { NotifierLive } from "./infra/notifier/notifier.js";
-export { loadFeedState } from "./infra/repository/feed-state-file.js";
+export { loadFeedState, saveFeedState } from "./infra/repository/feed-state-file.js";
 /** @internal */
-export { saveFeedState, FeedStateFileLive } from "./infra/repository/feed-state-file.js";
+export { FeedStateFileLive } from "./infra/repository/feed-state-file.js";
 /** @internal */
 export {
   listRunArtifacts,

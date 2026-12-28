@@ -132,6 +132,7 @@ CLI `digest` / `industry` runs write paired `.state/runs/YYYY-MM-DD/<subscriptio
 | --- | --- | --- |
 | `.state/feed-state.json` | delivery | subscription seen/researched ledger |
 | `.state/industry-state.json` | delivery | frontier delivery/research state |
+| `.state/codex-reset.json` | delivery | confirmed [Codex reset notifications](../development/rivus-plugin.md#codex-reset-watch) by post ID |
 | `.state/news-search.json` | acquisition | primary news/X request budget + raw response cache |
 | `.state/deepseek-search.json` | acquisition | independent DeepSeek budget + raw cache (`DEEPSEEK_SEARCH_STATE_FILE`) |
 | `.state/runs/` | delivery | append-only CLI run audits |

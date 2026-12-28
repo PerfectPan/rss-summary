@@ -42,6 +42,8 @@ import {
   type RssAutomationPresentationKind
 } from "../render/automation.js";
 
+export { createCodexResetSchedule } from "./codex-reset.js";
+
 /** Native Rivus v2 ToolDefinition contract (structurally compatible with `@rivus/agent` v2). */
 export interface RivusScheduleToolDefinition {
   readonly name: string;

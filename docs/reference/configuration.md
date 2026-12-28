@@ -116,10 +116,16 @@ DEEPSEEK_API_KEY=
 # RSS_VIDEO_RESEARCH_DIR=.state/video-research
 
 # --- Rivus Integration ---
-# Redirects Daily AI diagnostics snapshots to <dir>/rss-summary/daily-ai (fallback .state/daily-ai).
+# Redirects Daily AI diagnostics and Codex reset state to <dir>/rss-summary/ (fallback .state/).
 # RIVUS_DEPLOYMENT_STATE_DIR=/path/to/rivus-state
 # Native v2 schedules (`rss-summary/rivus-schedules`) delivery targets:
 # RIVUS_SCHEDULE_FEISHU_CHAT_ID=oc_xxx
 # RIVUS_SCHEDULE_CHANNEL_ID=feishu
 # RIVUS_SCHEDULE_TARGET_JSON={"chatId":"oc_xxx"}
+
+# Optional Codex reset handler. Register the host rule and WeChat sender before enabling.
+# CODEX_RESET_ENABLED=false
+# CODEX_RESET_INTERVAL_MINUTES=60 # 2..1440. Two primary GETs per check, 60 per hour allowed.
+# CODEX_RESET_STATUS_URL=https://didcodexreset.com/openapi/v1/status
+# CODEX_RESET_FALLBACK_URL=https://codex-resets.com/api/v1/status
 ```

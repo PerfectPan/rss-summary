@@ -111,6 +111,16 @@ RIVUS_SCHEDULE_FEISHU_CHAT_ID=replace-with-chat-id
 - Keep `NEWS_SEARCH_STATE_FILE` outside replaceable package directories and share one file across Daily AI, noon/evening news, and CLI callers (`DEEPSEEK_SEARCH_STATE_FILE` keeps its own sibling ledger; see [News search budget](../reference/news-search-budget.md)).
 - If the Rivus CLI's `--env-file` only configures the Host, also load it into Node (`node --env-file=... ./node_modules/@rivus/agent/dist/cli.js ...`) because the news Tool reads `process.env`. Changing env vars does not reinstall the plugin or reload a running Host.
 
+## Codex reset watch
+
+`createCodexResetSchedule()` from `rss-summary/rivus-schedules` exposes a separate deterministic handler. The five digest jobs and legacy plugin stay unchanged. Register one host rule with the returned `id`, `cron` (default `0 * * * *`) and `timeZone` (`Asia/Shanghai`). Call `run({ occurrence, signal, deliver })` with the scheduled ISO slot and the digest's WeChat sender. The sender takes `(postId, text)`, uses a stable idempotency key per post, and returns `{ status: "sent" }` only on confirmed delivery. Keep one active handler per ledger.
+
+Before enabling, ensure the state directory is writable and persistent. Set `CODEX_RESET_ENABLED=true` and reload the host. When changing the [interval](../reference/configuration.md), update the host rule to match the returned cron. For intervals such as 90 minutes, the handler skips intermediate ticks without any HTTP requests. Disable the switch and keep the ledger to pause without replaying posts.
+
+On the first check, the latest global post and pending announcements among the five most recent scheduled records are eligible. Each confirmed post ID is saved in `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/codex-reset.json` (fallback `.state/codex-reset.json`). A check with no unseen IDs sends nothing.
+
+The [primary API](https://didcodexreset.com/openapi/v1/openapi.json) supplies the status and sibling `records?kind=reset_scheduled&pageSize=5` endpoint. A failed request or 10-second timeout uses [Codex Resets](https://codex-resets.com/) with attribution. A records-only failure preserves the primary status. If both sources fail, the handler logs the failure and waits for the next check.
+
 ## Tool Protocols & Audit Evidence
 
 Actual delivery is verified in Rivus's run trace and Feishu delivery ledger, not by Tool output.
