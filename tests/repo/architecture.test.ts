@@ -692,4 +692,48 @@ describe("architecture boundaries", () => {
       )
     ).toEqual([]);
   });
+
+  it("handles regex literals and template literals when scanning sibling-test imports", () => {
+    const violations = checkLocalBoundaries([
+      {
+        path: "src/kernel/regex-quote.test.ts",
+        source: [
+          "const re = /don't/;",
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          `const end = "'";`,
+          "export const value = [re, lazy, end];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/regex-comment.test.ts",
+        source: [
+          "const re = /[/*]/;",
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          "export const value = [re, lazy];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/regex-snippet.test.ts",
+        source: [
+          "const re = /'/;",
+          `const snippet = 'import { x } from "../acquisition/infra/factories/live.js"';`,
+          "export const value = [re, snippet];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/template-adjacent.test.ts",
+        source: [
+          "const from = (s: TemplateStringsArray) => s[0];",
+          "const x = from`hello`",
+          '"../outside.js";',
+          "export const value = x;"
+        ].join("\n")
+      }
+    ]);
+
+    expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
+      "src/kernel/regex-comment.test.ts deep-import",
+      "src/kernel/regex-quote.test.ts deep-import"
+    ]);
+  });
 });

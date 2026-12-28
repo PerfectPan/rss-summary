@@ -263,6 +263,57 @@ function readImportSpecifiers(source: string): string[] {
   return specifiers;
 }
 
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  "await",
+  "case",
+  "delete",
+  "do",
+  "else",
+  "in",
+  "instanceof",
+  "new",
+  "of",
+  "return",
+  "throw",
+  "typeof",
+  "void",
+  "yield"
+]);
+
+function allowsRegexLiteral(prev: Token | undefined): boolean {
+  if (prev === undefined) {
+    return true;
+  }
+  if (prev.kind === "ident") {
+    return REGEX_PRECEDING_KEYWORDS.has(prev.value);
+  }
+  if (prev.kind === "string") {
+    return false;
+  }
+  return !")]`".includes(prev.value);
+}
+
+function skipRegexLiteral(source: string, start: number): number {
+  let inCharClass = false;
+  return scanEscaped(source, start, (ch, i) => {
+    if (ch === "\n") {
+      return i;
+    }
+    if (ch === "[") {
+      inCharClass = true;
+    } else if (ch === "]") {
+      inCharClass = false;
+    } else if (ch === "/" && !inCharClass) {
+      let end = i + 1;
+      while (end < source.length && /[A-Za-z]/u.test(source[end]!)) {
+        end += 1;
+      }
+      return end;
+    }
+    return undefined;
+  });
+}
+
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -286,6 +337,11 @@ function tokenize(source: string): Token[] {
       i += 2;
       continue;
     }
+    if (ch === "/" && allowsRegexLiteral(tokens.at(-1))) {
+      i = skipRegexLiteral(source, i + 1);
+      tokens.push({ kind: "punct", value: "/" });
+      continue;
+    }
     if (ch === "'" || ch === '"') {
       const quote = ch;
       i += 1;
@@ -305,6 +361,7 @@ function tokenize(source: string): Token[] {
     }
     if (ch === "`") {
       i = skipTemplateSegment(source, i + 1, templateBraceDepths);
+      tokens.push({ kind: "punct", value: "`" });
       continue;
     }
     if (ch === "{" && templateBraceDepths.length > 0) {
@@ -318,6 +375,7 @@ function tokenize(source: string): Token[] {
       if (top === 0) {
         templateBraceDepths.pop();
         i = skipTemplateSegment(source, i + 1, templateBraceDepths);
+        tokens.push({ kind: "punct", value: "`" });
         continue;
       }
       templateBraceDepths[templateBraceDepths.length - 1] = top - 1;
@@ -338,15 +396,29 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
-function skipTemplateSegment(source: string, start: number, templateBraceDepths: number[]): number {
+function scanEscaped(
+  source: string,
+  start: number,
+  onChar: (ch: string, index: number) => number | undefined
+): number {
   let i = start;
-  const len = source.length;
-  while (i < len) {
+  while (i < source.length) {
     const ch = source[i]!;
-    if (ch === "\\" && i + 1 < len) {
+    if (ch === "\\" && i + 1 < source.length) {
       i += 2;
       continue;
     }
+    const stop = onChar(ch, i);
+    if (stop !== undefined) {
+      return stop;
+    }
+    i += 1;
+  }
+  return i;
+}
+
+function skipTemplateSegment(source: string, start: number, templateBraceDepths: number[]): number {
+  return scanEscaped(source, start, (ch, i) => {
     if (ch === "`") {
       return i + 1;
     }
@@ -354,9 +426,8 @@ function skipTemplateSegment(source: string, start: number, templateBraceDepths:
       templateBraceDepths.push(0);
       return i + 2;
     }
-    i += 1;
-  }
-  return i;
+    return undefined;
+  });
 }
 
 /** Drop leading "../" run when it exactly reaches the repository root. */
