@@ -113,13 +113,13 @@ RIVUS_SCHEDULE_FEISHU_CHAT_ID=replace-with-chat-id
 
 ## Codex reset watch
 
-`createCodexResetSchedule()` from `rss-summary/rivus-schedules` exposes a separate deterministic handler. The five digest jobs and legacy plugin stay unchanged. Register one host rule with the returned `id`, `cron` (default `0 * * * *`) and `timeZone` (`Asia/Shanghai`). Call `run({ occurrence, signal, deliver })` with the scheduled ISO slot and the digest's WeChat sender. The sender takes `(postId, text)`, uses a stable idempotency key per post, and returns `{ status: "sent" }` only on confirmed delivery. Keep one active handler per ledger.
+`createCodexResetSchedule()` from `rss-summary/rivus-schedules` exposes a separate deterministic handler. The five digest jobs and legacy plugin stay unchanged. Register one host rule with the returned `id`, `cron` (default `0 * * * *`) and `timeZone` (`Asia/Shanghai`). Call `run({ occurrence, signal, deliver })` with the scheduled ISO slot and the digest sender. The schedule binding selects the channel and recipient. The sender takes `(postId, text)`, uses a stable idempotency key per post, and returns `{ status: "sent" }` only on confirmed delivery. Keep one active handler per ledger.
 
 Before enabling, ensure the state directory is writable and persistent. Set `CODEX_RESET_ENABLED=true` and reload the host. When changing the [interval](../reference/configuration.md), update the host rule to match the returned cron. For intervals such as 90 minutes, the handler skips intermediate ticks without any HTTP requests. Disable the switch and keep the ledger to pause without replaying posts.
 
 On the first check, the latest global post and pending announcements among the five most recent scheduled records are eligible. Each confirmed post ID is saved in `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/codex-reset.json` (fallback `.state/codex-reset.json`). A check with no unseen IDs sends nothing.
 
-The [primary API](https://didcodexreset.com/openapi/v1/openapi.json) supplies the status and sibling `records?kind=reset_scheduled&pageSize=5` endpoint. A failed request or 10-second timeout uses [Codex Resets](https://codex-resets.com/) with attribution. A records-only failure preserves the primary status. If both sources fail, the handler logs the failure and waits for the next check.
+If a primary request fails or times out after 10 seconds, the handler uses the configured fallback. A records-only failure preserves the primary status. If both sources fail, the handler logs the failure and waits for the next check. See [default data sources and overrides](../reference/configuration.md#default-data-sources).
 
 ## Tool Protocols & Audit Evidence
 

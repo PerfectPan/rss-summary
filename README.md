@@ -11,7 +11,7 @@
 
 CLI 可挂 webhook，也可通过 `rss-summary/rivus-schedules`（推荐，Rivus v2 原生调度）或 `rss-summary/rivus-plugin` 接入 Rivus；每个 Automation 同时输出 Markdown 兼容视图与渠道无关的展示 IR。
 
-Rivus 还可单独启用 [Codex 额度重置提醒](docs/development/rivus-plugin.md#codex-reset-watch)。默认关闭，启用后每小时检查一次，发现新的重置帖或待兑现的预告时通过日报的微信渠道逐条通知。
+Rivus 的 [Codex 额度重置提醒](docs/development/rivus-plugin.md#codex-reset-watch) 默认关闭。启用后每小时检查一次，间隔可配置。新发现的重置帖和仍有效的预告会逐条发送到定时任务绑定的渠道。
 
 ## 示例输出
 
