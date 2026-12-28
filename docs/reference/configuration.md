@@ -116,10 +116,22 @@ DEEPSEEK_API_KEY=
 # RSS_VIDEO_RESEARCH_DIR=.state/video-research
 
 # --- Rivus Integration ---
-# Redirects Daily AI diagnostics snapshots to <dir>/rss-summary/daily-ai (fallback .state/daily-ai).
+# Redirects Daily AI diagnostics and Codex reset state to <dir>/rss-summary/ (fallback .state/).
 # RIVUS_DEPLOYMENT_STATE_DIR=/path/to/rivus-state
 # Native v2 schedules (`rss-summary/rivus-schedules`) delivery targets:
 # RIVUS_SCHEDULE_FEISHU_CHAT_ID=oc_xxx
 # RIVUS_SCHEDULE_CHANNEL_ID=feishu
 # RIVUS_SCHEDULE_TARGET_JSON={"chatId":"oc_xxx"}
+
+# Optional Codex reset handler. Register the rule and its delivery binding before enabling.
+# CODEX_RESET_ENABLED=false
+# CODEX_RESET_INTERVAL_MINUTES=60 # 2..1440. Two primary GETs per check, 60 per hour allowed.
+# CODEX_RESET_STATUS_URL=https://didcodexreset.com/openapi/v1/status
+# CODEX_RESET_FALLBACK_URL=https://codex-resets.com/api/v1/status
 ```
+
+## Default data sources
+
+The Codex reset watch uses [Did Codex Reset](https://didcodexreset.com/openapi/v1/openapi.json) for post IDs, affected plans and pending announcements. [Codex Resets](https://codex-resets.com/api/docs) covers both resets and announcements in one fallback request and requires a link back when its data is displayed. Neither requires an API key.
+
+To change either source, set its status URL to a compatible endpoint and reload the host. The primary must also serve `records?kind=reset_scheduled&pageSize=5` alongside `status`.

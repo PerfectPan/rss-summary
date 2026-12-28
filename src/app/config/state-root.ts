@@ -3,8 +3,7 @@ import { join } from "node:path";
 /**
  * State-directory policy. Defaults are the literal relative `.state/…` paths,
  * independent of the working directory. `RIVUS_DEPLOYMENT_STATE_DIR` redirects
- * only the Rivus-owned diagnostics store (delivery keeps the same formula:
- * `<root>/rss-summary/daily-ai` when the override is set).
+ * Rivus-owned state only, leaving CLI feed and industry ledgers alone.
  */
 const defaultStateDir = ".state";
 
@@ -20,10 +19,18 @@ export function deploymentStateRoot(env: NodeJS.ProcessEnv): string | undefined 
   return env.RIVUS_DEPLOYMENT_STATE_DIR || undefined;
 }
 
+function rivusStateDir(env: NodeJS.ProcessEnv): string {
+  const root = deploymentStateRoot(env);
+  return root ? join(root, "rss-summary") : defaultStateDir;
+}
+
+export function codexResetStateFile(env: NodeJS.ProcessEnv): string {
+  return join(rivusStateDir(env), "codex-reset.json");
+}
+
 /** Diagnostics directory for the Daily AI tool, matching delivery's layout.
  * @internal
  */
 export function dailyAiDiagnosticsDir(env: NodeJS.ProcessEnv): string {
-  const root = deploymentStateRoot(env);
-  return root ? join(root, "rss-summary", "daily-ai") : join(defaultStateDir, "daily-ai");
+  return join(rivusStateDir(env), "daily-ai");
 }
