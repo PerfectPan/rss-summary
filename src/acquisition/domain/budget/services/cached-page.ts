@@ -1,6 +1,6 @@
 import type { CacheEntry } from "../entities/cache-entry.js";
 import type { BudgetUsage } from "../index.js";
-import type { SearchPage } from "../../search/index.js";
+import type { SearchPage, SearchUsage } from "../../search/index.js";
 
 /**
  * The structural cache rule: a page is storable only when nothing about it is
@@ -15,11 +15,11 @@ export function cacheablePage(page: SearchPage): boolean {
 
 /**
  * Cache hits return a detached copy so a caller cannot mutate the stored page.
- * Cached pages are JSON-safe, so a JSON round-trip clones any provider
- * receipt and every result without naming a provider's fields.
+ * `structuredClone` clones any provider receipt and every result without naming
+ * a provider's fields.
  */
-export function presentCachedPage(entry: CacheEntry, usage: BudgetUsage): SearchPage {
-  const page = JSON.parse(JSON.stringify(entry.page)) as SearchPage;
+export function presentCachedPage(entry: CacheEntry, usage: BudgetUsage): SearchPage & { searchUsage: SearchUsage } {
+  const page = structuredClone(entry.page);
   return {
     ...page,
     searchUsage: { ...usage, source: "cache", fetchedAt: entry.fetchedAt }

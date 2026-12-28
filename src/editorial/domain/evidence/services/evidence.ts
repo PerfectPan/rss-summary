@@ -92,11 +92,10 @@ function validateSubscriptionEditorialItemsForRender(
   const issues: Array<{ ref: string; message: string }> = [];
   const seen = new Set<string>();
   const providedRefs = new Set<string>();
-  for (const entry of value) {
-    const ref =
-      entry && typeof entry === "object" && typeof (entry as Record<string, unknown>).ref === "string"
-        ? ((entry as Record<string, unknown>).ref as string)
-        : "<missing-ref>";
+  const entries: readonly unknown[] = value;
+  for (const entry of entries) {
+    const rawRef = entry !== null && typeof entry === "object" && "ref" in entry ? entry.ref : undefined;
+    const ref = typeof rawRef === "string" ? rawRef : "<missing-ref>";
     if (providedRefs.has(ref)) {
       issues.push({ message: "duplicate reference", ref });
       continue;

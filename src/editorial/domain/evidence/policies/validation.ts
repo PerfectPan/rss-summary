@@ -7,22 +7,6 @@ import type {
   SubscriptionSelectionDecision
 } from "../value-objects/evidence.js";
 
-/** Shared collection check. Callers keep their own throw-or-issue control flow. */
-export function invalidEditorialCollectionMessage(value: unknown): string | undefined {
-  if (!Array.isArray(value)) {
-    return "editorial output must be an array";
-  }
-  return undefined;
-}
-
-/** Shared per-item check. Callers keep their own throw-or-issue control flow. */
-export function invalidEditorialItemMessage(entry: unknown): string | undefined {
-  if (!entry || typeof entry !== "object") {
-    return "editorial item must be an object";
-  }
-  return undefined;
-}
-
 export const subscriptionSummaryMaxLength = 360;
 
 function cleanSummary(value: unknown): string {
@@ -54,19 +38,17 @@ export function validateSubscriptionEditorialDraft(
   value: unknown,
   evidence: SubscriptionEvidence[]
 ): SubscriptionEditorialItem[] {
-  const invalidCollection = invalidEditorialCollectionMessage(value);
-  if (invalidCollection) {
-    throw new Error(invalidCollection);
+  if (!Array.isArray(value)) {
+    throw new Error("editorial output must be an array");
   }
   const byId = new Map(evidence.map((item) => [item.id, item]));
   const seen = new Set<string>();
-  return (value as unknown[]).map((entry) => {
-    const invalidItem = invalidEditorialItemMessage(entry);
-    if (invalidItem) {
-      throw new Error(invalidItem);
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== "object") {
+      throw new Error("editorial item must be an object");
     }
-    const record = entry as Record<string, unknown>;
-    const ref = typeof record.ref === "string" ? record.ref : "";
+    const rawRef = "ref" in entry ? entry.ref : undefined;
+    const ref = typeof rawRef === "string" ? rawRef : "";
     const source = byId.get(ref);
     if (!source) {
       throw new Error(`unknown reference: ${ref}`);
@@ -79,7 +61,7 @@ export function validateSubscriptionEditorialDraft(
     }
     seen.add(ref);
 
-    const summary = cleanSummary(record.summary);
+    const summary = cleanSummary("summary" in entry ? entry.summary : undefined);
     const claims = numericClaims(summary);
     const groundedClaims = new Set(numericClaims([source.title, source.rawText, ...source.facts].join(" ")));
     const missing = claims.find((claim) => !groundedClaims.has(claim));
@@ -88,6 +70,21 @@ export function validateSubscriptionEditorialDraft(
     }
     return { ref, summary };
   });
+}
+
+function optionalResearchFields(entry: object): {
+  content?: string;
+  fetchedUrl?: string;
+  title?: string;
+} {
+  const content = "content" in entry ? entry.content : undefined;
+  const fetchedUrl = "fetchedUrl" in entry ? entry.fetchedUrl : undefined;
+  const title = "title" in entry ? entry.title : undefined;
+  return {
+    ...(typeof content === "string" ? { content } : {}),
+    ...(typeof fetchedUrl === "string" ? { fetchedUrl } : {}),
+    ...(typeof title === "string" ? { title } : {})
+  };
 }
 
 export function validateSubscriptionResearch(value: unknown, evidence: SubscriptionEvidence[]): SubscriptionResearch[] {
@@ -99,12 +96,12 @@ export function validateSubscriptionResearch(value: unknown, evidence: Subscript
   }
   const byRef = new Map(evidence.map((item) => [item.id, item]));
   const seen = new Set<string>();
-  return value.map((entry) => {
-    if (!entry || typeof entry !== "object") {
+  return value.map((entry: unknown) => {
+    if (entry === null || typeof entry !== "object") {
       throw new Error("research item must be an object");
     }
-    const record = entry as Record<string, unknown>;
-    const ref = typeof record.ref === "string" ? record.ref : "";
+    const rawRef = "ref" in entry ? entry.ref : undefined;
+    const ref = typeof rawRef === "string" ? rawRef : "";
     const source = byRef.get(ref);
     if (!source) {
       throw new Error(`unknown research reference: ${ref}`);
@@ -113,26 +110,20 @@ export function validateSubscriptionResearch(value: unknown, evidence: Subscript
       throw new Error(`duplicate research reference: ${ref}`);
     }
     seen.add(ref);
-    const url = typeof record.url === "string" ? record.url : "";
+    const rawUrl = "url" in entry ? entry.url : undefined;
+    const url = typeof rawUrl === "string" ? rawUrl : "";
     if (canonicalizeUrl(url) !== canonicalizeUrl(source.url)) {
       throw new Error(`research URL does not match evidence: ${ref}`);
     }
-    const status = record.status;
+    const status = "status" in entry ? entry.status : undefined;
     if (status !== "ok" && status !== "failed") {
       throw new Error(`invalid research status: ${ref}`);
     }
-    const content = record.content;
-    if (status === "ok" && (typeof content !== "string" || content.trim().length < 80)) {
+    const optional = optionalResearchFields(entry);
+    if (status === "ok" && (optional.content === undefined || optional.content.trim().length < 80)) {
       throw new Error(`research content is too short: ${ref}`);
     }
-    return {
-      ...(typeof content === "string" ? { content } : {}),
-      ...(typeof record.fetchedUrl === "string" ? { fetchedUrl: record.fetchedUrl } : {}),
-      ref,
-      status,
-      ...(typeof record.title === "string" ? { title: record.title } : {}),
-      url
-    };
+    return { ...optional, ref, status, url };
   });
 }
 
@@ -166,24 +157,26 @@ export function validateSubscriptionSelectionDraft(
   const seen = new Set<string>();
   const decisions: SubscriptionSelectionDecision[] = [];
 
-  for (const entry of value) {
-    if (!entry || typeof entry !== "object") {
+  const entries: readonly unknown[] = value;
+  for (const entry of entries) {
+    if (entry === null || typeof entry !== "object") {
       throw new Error("selection item must be an object");
     }
-    const record = entry as Record<string, unknown>;
-    const ref = typeof record.ref === "string" ? record.ref : "";
+    const rawRef = "ref" in entry ? entry.ref : undefined;
+    const ref = typeof rawRef === "string" ? rawRef : "";
     if (!byId.has(ref)) {
       throw new Error(`unknown selection reference: ${ref}`);
     }
     if (seen.has(ref)) {
       throw new Error(`duplicate selection reference: ${ref}`);
     }
-    if (typeof record.selected !== "boolean") {
+    const selected = "selected" in entry ? entry.selected : undefined;
+    if (typeof selected !== "boolean") {
       throw new Error(`selection must specify selected: ${ref}`);
     }
-    const reason = boundedSelectionReason(record.reason);
+    const reason = boundedSelectionReason("reason" in entry ? entry.reason : undefined);
     seen.add(ref);
-    decisions.push({ ref, selected: record.selected, reason });
+    decisions.push({ ref, selected, reason });
   }
 
   for (const item of evidence) {

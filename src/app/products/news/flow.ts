@@ -21,6 +21,8 @@ import {
 } from "../../../editorial/index.js";
 import type { GlmResearch } from "../../../integrations/glm/index.js";
 import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
+import { Option, Schema } from "effect";
+
 import {
   calendarDayAtOffset,
   canonicalizeUrl,
@@ -147,11 +149,14 @@ function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
 function parseInput(value: unknown): RivusNewsBriefInput {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
     throw new Error("Rivus news brief input must be an object.");
   }
-  const input = value as Record<string, unknown>;
+  const input = decoded.value;
   if (input.edition !== "noon" && input.edition !== "evening") {
     throw new Error("edition must be noon or evening.");
   }
@@ -171,14 +176,16 @@ function parseInput(value: unknown): RivusNewsBriefInput {
   }
   let reportedUrls: string[] | undefined;
   if (input.reportedUrls !== undefined) {
-    if (
-      !Array.isArray(input.reportedUrls) ||
-      input.reportedUrls.length > 1000 ||
-      input.reportedUrls.some((url) => typeof url !== "string" || !canonicalizeUrl(url))
-    ) {
+    if (!Array.isArray(input.reportedUrls) || input.reportedUrls.length > 1000) {
       throw new Error("reportedUrls must contain at most 1000 valid URLs.");
     }
-    reportedUrls = input.reportedUrls.map((url) => canonicalizeUrl(url as string)!);
+    reportedUrls = input.reportedUrls.map((url: unknown) => {
+      const canonical = typeof url === "string" ? canonicalizeUrl(url) : undefined;
+      if (!canonical) {
+        throw new Error("reportedUrls must contain at most 1000 valid URLs.");
+      }
+      return canonical;
+    });
   }
   return { edition: input.edition, occurrence: input.occurrence, since, reportedUrls };
 }

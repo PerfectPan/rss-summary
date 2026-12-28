@@ -133,7 +133,7 @@ describe("withBudget", () => {
     await Effect.runPromise(search.remember({ ...input, query: "first" }, page, "2026-09-29T03:00:00.000Z"));
 
     const hit = await Effect.runPromise(search.reserve({ ...input, query: "first" }));
-    expect(hit.cached?.searchUsage?.source).toBe("cache");
+    expect(hit.cached?.searchUsage.source).toBe("cache");
     expect(hit.usage.dailyUsed).toBe(1);
 
     const second = await Effect.runPromise(search.reserve({ ...input, query: "second" }));

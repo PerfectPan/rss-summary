@@ -1,6 +1,8 @@
+import { asRecord } from "../../shared/json-record.js";
+
 /** The webReader tool returns `{ title, url, content, metadata }`. */
 export function readerPayload(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return asRecord(value);
 }
 
 export function text(value: unknown): string {

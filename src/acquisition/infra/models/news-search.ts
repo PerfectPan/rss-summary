@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 import { cacheRequestSchema, calendarDaySchema as daySchema } from "../../application/services/cache-request.js";
+import type { CachedPage } from "../../domain/budget/index.js";
 
 const countSchema = Schema.Int.check(
   Schema.isGreaterThanOrEqualTo(0),
@@ -76,3 +77,9 @@ export const newsSearchStateSchema = Schema.Struct({
   daily: Schema.Record(daySchema, countSchema),
   cache: Schema.Record(Schema.String, cacheEntrySchema)
 });
+
+/** Copies readonly Schema-decoded arrays into the mutable CachedPage shape while preserving extra receipt fields and key order. */
+export function toCachedPage(decoded: typeof rawPageSchema.Type): CachedPage {
+  const page = { ...decoded, results: decoded.results.map((result) => ({ ...result })) };
+  return page;
+}

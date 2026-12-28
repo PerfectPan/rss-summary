@@ -41,11 +41,11 @@ importers:
         version: 1.61.1
     devDependencies:
       '@perfectpan/lint-config':
-        specifier: github:PerfectPan/lint-config#8beb10edf59ed302c4cfc1a4202c2025aabbff48
-        version: https://codeload.github.com/PerfectPan/lint-config/tar.gz/8beb10edf59ed302c4cfc1a4202c2025aabbff48(89d8db3d6ad82b7b7b5622dd4225d118)
+        specifier: github:PerfectPan/lint-config#v0.13.0
+        version: https://codeload.github.com/PerfectPan/lint-config/tar.gz/58e31ef280baab4eee6e81164c02292aaa422e6d(89d8db3d6ad82b7b7b5622dd4225d118)
       '@rivus/agent':
         specifier: 0.18.0
-        version: 0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
+        version: 0.18.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
       '@types/he':
         specifier: ^1.2.3
         version: 1.2.3
@@ -87,7 +87,7 @@ importers:
         version: 1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
 
 packages:
 
@@ -1180,9 +1180,9 @@ packages:
     resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
-  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/8beb10edf59ed302c4cfc1a4202c2025aabbff48':
-    resolution: {gitHosted: true, integrity: sha512-3YSTIlWhQGJKj929SrAgNvFhBkpWf7DIdJM4p9pr/CbFa0IlPAgxftE1ha+TJF0f2+P7JGT/F+kgpsuOW8HLZQ==, tarball: https://codeload.github.com/PerfectPan/lint-config/tar.gz/8beb10edf59ed302c4cfc1a4202c2025aabbff48}
-    version: 0.12.0
+  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/58e31ef280baab4eee6e81164c02292aaa422e6d':
+    resolution: {gitHosted: true, integrity: sha512-3z8fjxia/fcA5haVsvHKqldyf4tpzQAGIWxFmcwlpJNlp/gwBYHVAAffdRrYRAIrdENZd2rKQEd2PbebZNFn4w==, tarball: https://codeload.github.com/PerfectPan/lint-config/tar.gz/58e31ef280baab4eee6e81164c02292aaa422e6d}
+    version: 0.13.0
     peerDependencies:
       eslint: '>=10.0.0'
       eslint-import-resolver-typescript: '>=4.4.5'
@@ -3616,9 +3616,9 @@ snapshots:
       hashery: 3.0.6
       keyv: 5.6.0
 
-  '@earendil-works/pi-agent-core@0.84.4(ws@8.23.4)(zod@4.6.7)':
+  '@earendil-works/pi-agent-core@0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@earendil-works/pi-ai': 0.84.4(ws@8.23.4)(zod@4.6.7)
+      '@earendil-works/pi-ai': 0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
       '@earendil-works/pi-telemetry': 0.84.4
       diff: 8.0.4
       ignore: 7.0.5
@@ -3632,15 +3632,15 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@0.84.4(ws@8.23.4)(zod@4.6.7)':
+  '@earendil-works/pi-ai@0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 0.91.1(zod@4.6.7)
       '@aws-sdk/client-bedrock-runtime': 3.1048.0
       '@earendil-works/pi-telemetry': 0.84.4
-      '@google/genai': 1.52.0
+      '@google/genai': 1.52.0(supports-color@7.2.0)
       '@smithy/node-http-handler': 4.7.3
-      http-proxy-agent: 7.0.2
-      https-proxy-agent: 7.0.6
+      http-proxy-agent: 7.0.2(supports-color@7.2.0)
+      https-proxy-agent: 7.0.6(supports-color@7.2.0)
       openai: 6.40.0(ws@8.23.4)(zod@4.6.7)
       partial-json: 0.1.7
       typebox: 1.3.7
@@ -3656,10 +3656,10 @@ snapshots:
     dependencies:
       '@earendil-works/pi-protocol': 0.84.4
 
-  '@earendil-works/pi-coding-agent@0.84.4(ws@8.23.4)(zod@4.6.7)':
+  '@earendil-works/pi-coding-agent@0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@earendil-works/pi-agent-core': 0.84.4(ws@8.23.4)(zod@4.6.7)
-      '@earendil-works/pi-ai': 0.84.4(ws@8.23.4)(zod@4.6.7)
+      '@earendil-works/pi-agent-core': 0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
+      '@earendil-works/pi-ai': 0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
       '@earendil-works/pi-client': 0.84.4
       '@earendil-works/pi-protocol': 0.84.4
       '@earendil-works/pi-tui': 0.84.4
@@ -3842,9 +3842,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@google/genai@1.52.0':
+  '@google/genai@1.52.0(supports-color@7.2.0)':
     dependencies:
-      google-auth-library: 10.9.1
+      google-auth-library: 10.9.1(supports-color@7.2.0)
       p-retry: 4.6.2
       protobufjs: 7.6.6
       ws: 8.21.1
@@ -3888,9 +3888,9 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@larksuiteoapi/node-sdk@1.74.0':
+  '@larksuiteoapi/node-sdk@1.74.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      axios: 1.20.0(supports-color@7.2.0)
+      axios: 1.20.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       lodash.identity: 3.0.0
       lodash.merge: 4.6.2
       lodash.pickby: 4.6.0
@@ -4278,7 +4278,7 @@ snapshots:
 
   '@oxlint/plugins@1.97.0': {}
 
-  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/8beb10edf59ed302c4cfc1a4202c2025aabbff48(89d8db3d6ad82b7b7b5622dd4225d118)':
+  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/58e31ef280baab4eee6e81164c02292aaa422e6d(89d8db3d6ad82b7b7b5622dd4225d118)':
     optionalDependencies:
       eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-import-resolver-typescript: 4.4.6(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
@@ -4384,10 +4384,10 @@ snapshots:
       '@resvg/resvg-js-win32-ia32-msvc': 2.6.2
       '@resvg/resvg-js-win32-x64-msvc': 2.6.2
 
-  '@rivus/agent@0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
+  '@rivus/agent@0.18.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@rivus/gateway': 0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
-      '@rivus/runtime': 0.18.0(ws@8.23.4)(zod@4.6.7)
+      '@rivus/gateway': 0.18.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
+      '@rivus/runtime': 0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
       effect: 4.0.0
     transitivePeerDependencies:
       - '@agentclientprotocol/sdk'
@@ -4399,13 +4399,13 @@ snapshots:
       - ws
       - zod
 
-  '@rivus/gateway@0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
+  '@rivus/gateway@0.18.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@larksuiteoapi/node-sdk': 1.74.0
+      '@larksuiteoapi/node-sdk': 1.74.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@resvg/resvg-js': 2.6.2
       '@rivus/platform': 0.18.0
-      '@rivus/runtime': 0.18.0(ws@8.23.4)(zod@4.6.7)
-      axios: 1.20.0(supports-color@7.2.0)
+      '@rivus/runtime': 0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
+      axios: 1.20.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       effect: 4.0.0
       marked: 18.0.14
     transitivePeerDependencies:
@@ -4422,9 +4422,9 @@ snapshots:
     dependencies:
       effect: 4.0.0
 
-  '@rivus/runtime@0.18.0(ws@8.23.4)(zod@4.6.7)':
+  '@rivus/runtime@0.18.0(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@earendil-works/pi-coding-agent': 0.84.4(ws@8.23.4)(zod@4.6.7)
+      '@earendil-works/pi-coding-agent': 0.84.4(supports-color@7.2.0)(ws@8.23.4)(zod@4.6.7)
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/exporter-trace-otlp-proto': 0.222.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/resources': 2.11.0(@opentelemetry/api@1.9.1)
@@ -4695,7 +4695,7 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.15(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))(vitest@5.1.2)
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -4712,7 +4712,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
@@ -4730,7 +4730,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
     optionalDependencies:
       '@vitest/browser': 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))(vitest@5.1.2)
 
@@ -4770,7 +4770,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -4900,9 +4900,9 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.20.0(supports-color@7.2.0):
+  axios@1.20.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
-      follow-redirects: 1.16.1
+      follow-redirects: 1.16.1(debug@4.4.3(supports-color@7.2.0))
       form-data: 4.0.6
       https-proxy-agent: 5.0.1(supports-color@7.2.0)
       proxy-from-env: 2.1.0
@@ -5297,7 +5297,9 @@ snapshots:
 
   flatted@3.6.1: {}
 
-  follow-redirects@1.16.1: {}
+  follow-redirects@1.16.1(debug@4.4.3(supports-color@7.2.0)):
+    optionalDependencies:
+      debug: 4.4.3(supports-color@7.2.0)
 
   form-data@4.0.6:
     dependencies:
@@ -5329,17 +5331,17 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  gaxios@7.3.1:
+  gaxios@7.3.1(supports-color@7.2.0):
     dependencies:
       extend: 3.0.2
-      https-proxy-agent: 7.0.6
+      https-proxy-agent: 7.0.6(supports-color@7.2.0)
       node-fetch: 3.3.2
     transitivePeerDependencies:
       - supports-color
 
-  gcp-metadata@8.1.2:
+  gcp-metadata@8.1.2(supports-color@7.2.0):
     dependencies:
-      gaxios: 7.3.1
+      gaxios: 7.3.1(supports-color@7.2.0)
       google-logging-utils: 1.1.3
       json-bigint: 1.0.0
     transitivePeerDependencies:
@@ -5377,12 +5379,12 @@ snapshots:
     dependencies:
       picomatch: 4.0.7
 
-  google-auth-library@10.9.1:
+  google-auth-library@10.9.1(supports-color@7.2.0):
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
-      gaxios: 7.3.1
-      gcp-metadata: 8.1.2
+      gaxios: 7.3.1(supports-color@7.2.0)
+      gcp-metadata: 8.1.2(supports-color@7.2.0)
       google-logging-utils: 1.1.3
       jws: 4.0.1
     transitivePeerDependencies:
@@ -5444,7 +5446,7 @@ snapshots:
       domutils: 3.2.2
       entities: 7.0.1
 
-  http-proxy-agent@7.0.2:
+  http-proxy-agent@7.0.2(supports-color@7.2.0):
     dependencies:
       agent-base: 7.1.4
       debug: 4.4.3(supports-color@7.2.0)
@@ -5458,7 +5460,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  https-proxy-agent@7.0.6:
+  https-proxy-agent@7.0.6(supports-color@7.2.0):
     dependencies:
       agent-base: 7.1.4
       debug: 4.4.3(supports-color@7.2.0)
@@ -6155,7 +6157,7 @@ snapshots:
       oxlint: 1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
       tsrs: 7.1.0-rc.1
       vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)'
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
     optionalDependencies:
       '@voidzero-dev/vite-plus-darwin-arm64': 1.10.0
       '@voidzero-dev/vite-plus-darwin-x64': 1.10.0
@@ -6202,7 +6204,7 @@ snapshots:
       - vue-tsc
       - yaml
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))

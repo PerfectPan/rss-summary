@@ -8,14 +8,14 @@ import { omitUndefined } from "../../../kernel/index.js";
 const topicIdPattern = /^[a-z][a-z0-9-]*$/u;
 const queryIdPattern = /^[a-z][a-z0-9-]*$/u;
 const maxSearchQueryLength = 100;
-const queryIntents = new Set<NewsQueryIntent>([
+const queryIntents = [
   "model-release",
   "developer-change",
   "service-incident",
   "security-advisory",
   "policy-action",
   "capital-event"
-]);
+] as const satisfies readonly NewsQueryIntent[];
 const newsTopicLimits = {
   maxItemsPerTopic: 10,
   maxQueriesPerTopic: 8,
@@ -41,8 +41,9 @@ function parseDeepSeekQuery(value: unknown, context: string): { queries: string[
 }
 
 function parseQueryIntent(value: unknown, id: string): NewsQueryIntent {
-  if (typeof value === "string" && queryIntents.has(value as NewsQueryIntent)) {
-    return value as NewsQueryIntent;
+  const matched = queryIntents.find((intent) => intent === value);
+  if (matched) {
+    return matched;
   }
   throw new Error(`News query ${id} has an unsupported intent.`);
 }

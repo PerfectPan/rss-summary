@@ -1,4 +1,6 @@
 import type { RunAudit } from "../../../delivery/index.js";
+import { Option, Schema } from "effect";
+
 import { calendarDayAtOffset } from "../../../kernel/index.js";
 
 export type RivusToolResult = {
@@ -38,14 +40,17 @@ export function optionalBoolean(value: unknown, name: string): boolean | undefin
   return optionalField(value, name, (candidate): candidate is boolean => typeof candidate === "boolean", "a boolean");
 }
 
+const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
 export function optionalToolInput(value: unknown, tool: string): Record<string, unknown> {
   if (value === undefined) {
     return {};
   }
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
     throw new Error(`${tool} input must be an object.`);
   }
-  return value as Record<string, unknown>;
+  return decoded.value;
 }
 
 export function briefBaseInput(input: Record<string, unknown>) {

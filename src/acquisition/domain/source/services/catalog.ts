@@ -41,13 +41,13 @@ function optionalName(value: unknown, url: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : hostnameOf(url);
 }
 
-function parseFeedSubscriptionRecord(record: Record<string, unknown>): FeedSubscription {
-  const url = requireString(record.url, "RSS feed url");
+function parseFeedSubscriptionRecord(record: object): FeedSubscription {
+  const url = requireString("url" in record ? record.url : undefined, "RSS feed url");
   ensureHttpUrl(url, "RSS feed url");
   return {
-    name: optionalName(record.name, url),
+    name: optionalName("name" in record ? record.name : undefined, url),
     url,
-    tags: parseStringArray(record.tags, "RSS feed tags", false)
+    tags: parseStringArray("tags" in record ? record.tags : undefined, "RSS feed tags", false)
   };
 }
 
@@ -89,25 +89,30 @@ export function formatFeedSubscriptions(feeds: readonly FeedSubscription[]): str
 }
 
 /** The sources-file grammar both catalogs speak: a JSON array of URL strings or typed objects. */
+function parseUrlShorthand(url: string): FeedSubscription {
+  return { name: hostnameOf(url), url, tags: [] };
+}
+
 function parseSourceList<T>(
   value: string,
   messages: { array: string; item: string },
-  parseRecord: (record: Record<string, unknown>) => T
+  parseUrl: (url: string) => T,
+  parseRecord: (record: object) => T
 ): T[] {
   const parsed: unknown = JSON.parse(value);
   if (!Array.isArray(parsed)) {
     throw new Error(messages.array);
   }
 
-  return parsed.map((item): T => {
+  return parsed.map((item: unknown): T => {
     // The URL-string shorthand builds the shape both domains give their entries.
     if (typeof item === "string") {
-      return { name: hostnameOf(item), url: item, tags: [] } as T;
+      return parseUrl(item);
     }
-    if (!item || typeof item !== "object") {
+    if (item === null || typeof item !== "object") {
       throw new Error(messages.item);
     }
-    return parseRecord(item as Record<string, unknown>);
+    return parseRecord(item);
   });
 }
 
@@ -115,8 +120,10 @@ export function parseFeedSubscriptions(value: string): FeedSubscription[] {
   return parseSourceList(
     value,
     { array: "RSS feed configuration must be a JSON array.", item: "Each RSS feed must be a URL string or an object." },
+    parseUrlShorthand,
     (record) => {
-      if (record.type !== undefined && record.type !== "rss") {
+      const type = "type" in record ? record.type : undefined;
+      if (type !== undefined && type !== "rss") {
         throw new Error("Personal feed configuration only supports RSS or Atom sources.");
       }
       return parseFeedSubscriptionRecord(record);
@@ -131,27 +138,32 @@ export function parseIndustrySources(value: string): IndustrySource[] {
       array: "Industry source configuration must be a JSON array.",
       item: "Each industry source must be a URL string or an object."
     },
+    parseUrlShorthand,
     (record) => {
-      if (record.type === undefined || record.type === "rss") {
+      const type = "type" in record ? record.type : undefined;
+      if (type === undefined || type === "rss") {
         return parseFeedSubscriptionRecord(record);
       }
-      if (record.type !== "page") {
+      if (type !== "page") {
         throw new Error("Industry source type must be either 'rss' or 'page'.");
       }
 
-      const url = requireString(record.url, "Web page source url");
+      const url = requireString("url" in record ? record.url : undefined, "Web page source url");
       ensureHttpUrl(url, "Web page source url");
-      const pathPrefixes = parseStringArray(record.pathPrefixes, "Web page source pathPrefixes");
+      const pathPrefixes = parseStringArray(
+        "pathPrefixes" in record ? record.pathPrefixes : undefined,
+        "Web page source pathPrefixes"
+      );
       if (pathPrefixes.length === 0 || pathPrefixes.some((prefix) => !prefix.startsWith("/"))) {
         throw new Error("Web page source pathPrefixes must contain absolute path prefixes.");
       }
 
       return {
         type: "page",
-        name: optionalName(record.name, url),
+        name: optionalName("name" in record ? record.name : undefined, url),
         url,
         pathPrefixes,
-        tags: parseStringArray(record.tags, "Web page source tags", false)
+        tags: parseStringArray("tags" in record ? record.tags : undefined, "Web page source tags", false)
       };
     }
   );

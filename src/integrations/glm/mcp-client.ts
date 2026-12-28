@@ -1,3 +1,5 @@
+import { asRecord } from "../shared/json-record.js";
+
 /**
  * The single MCP transport for GLM's endpoints: session initialization, the
  * protocol-version handshake, JSON-RPC tools/call, SSE/JSON parsing, timeout,
@@ -12,10 +14,6 @@ export type McpToolOptions = {
   /** Wording of the tool-level failure, e.g. "GLM search tool failed." */
   toolFailedMessage: string;
 };
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 function consumeSseEvents(buffer: string, id: number): { message: Record<string, unknown> | undefined; rest: string } {
   let rest = buffer;

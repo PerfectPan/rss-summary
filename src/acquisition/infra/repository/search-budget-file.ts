@@ -8,7 +8,7 @@ import { SearchBudget, type BudgetLimits, type BudgetState, type HashText } from
 import { NewsSearchError } from "../../domain/search/index.js";
 import { isErr } from "../../../kernel/result.js";
 import { SearchBudgetRepository } from "../../application/ports.js";
-import { newsSearchStateSchema } from "../models/news-search.js";
+import { newsSearchStateSchema, toCachedPage } from "../models/news-search.js";
 
 const lockTimeoutMs = 2_000;
 const lockRetryMs = 20;
@@ -49,7 +49,18 @@ export function loadSearchBudget(
         const decoded = Schema.decodeUnknownSync(newsSearchStateSchema)(JSON.parse(read.success), {
           onExcessProperty: "error"
         });
-        const restored = SearchBudget.restore(decoded as BudgetState, limits, { hash, normalize });
+        const state: BudgetState = {
+          version: decoded.version,
+          timezoneOffset: decoded.timezoneOffset,
+          daily: { ...decoded.daily },
+          cache: Object.fromEntries(
+            Object.entries(decoded.cache).map(([key, entry]) => [
+              key,
+              { request: entry.request, fetchedAt: entry.fetchedAt, page: toCachedPage(entry.page) }
+            ])
+          )
+        };
+        const restored = SearchBudget.restore(state, limits, { hash, normalize });
         if (isErr(restored)) {
           throw restored.error;
         }

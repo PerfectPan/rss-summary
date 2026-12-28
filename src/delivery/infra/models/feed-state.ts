@@ -9,6 +9,7 @@ import type { FeedState } from "../../domain/ledger/index.js";
  * this only as an explicit, separately reviewed change.
  */
 export function decodeFeedState(raw: unknown): FeedState {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Deliberately preserves historical pass-through decoding without Schema validation.
   const parsed = raw as Partial<FeedState>;
   return {
     seen: parsed.seen ?? {},

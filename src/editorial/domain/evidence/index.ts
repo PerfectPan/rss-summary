@@ -1,6 +1,4 @@
 export {
-  invalidEditorialCollectionMessage,
-  invalidEditorialItemMessage,
   subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft
