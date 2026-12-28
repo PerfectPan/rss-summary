@@ -728,12 +728,41 @@ describe("architecture boundaries", () => {
           '"../outside.js";',
           "export const value = x;"
         ].join("\n")
+      },
+      {
+        path: "src/kernel/numeric-division.test.ts",
+        source: [
+          'const x = format(1 / 2, "a/b");',
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          `const end = '"';`,
+          "export const value = [x, lazy, end];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/template-division.test.ts",
+        source: [
+          "const label = `${1 / 2}/items`;",
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          "export const value = [label, lazy];"
+        ].join("\n")
+      },
+      {
+        path: "src/kernel/template-regex.test.ts",
+        source: [
+          "const s = `prefix ${/don't/.source}`;",
+          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          "const end = 'x';",
+          "export const value = [s, lazy, end];"
+        ].join("\n")
       }
     ]);
 
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
+      "src/kernel/numeric-division.test.ts deep-import",
       "src/kernel/regex-comment.test.ts deep-import",
-      "src/kernel/regex-quote.test.ts deep-import"
+      "src/kernel/regex-quote.test.ts deep-import",
+      "src/kernel/template-division.test.ts deep-import",
+      "src/kernel/template-regex.test.ts deep-import"
     ]);
   });
 });

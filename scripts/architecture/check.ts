@@ -228,7 +228,8 @@ function checkTestImports(file: SourceInput, location: Location): Violation[] {
 type Token =
   | { kind: "ident"; value: string }
   | { kind: "string"; value: string }
-  | { kind: "punct"; value: string };
+  | { kind: "punct"; value: string }
+  | { kind: "literal" };
 
 /**
  * Minimal comment- and string-aware scanner for static/re-export/dynamic import
@@ -266,6 +267,7 @@ function readImportSpecifiers(source: string): string[] {
 const REGEX_PRECEDING_KEYWORDS = new Set([
   "await",
   "case",
+  "default",
   "delete",
   "do",
   "else",
@@ -287,10 +289,10 @@ function allowsRegexLiteral(prev: Token | undefined): boolean {
   if (prev.kind === "ident") {
     return REGEX_PRECEDING_KEYWORDS.has(prev.value);
   }
-  if (prev.kind === "string") {
+  if (prev.kind === "string" || prev.kind === "literal") {
     return false;
   }
-  return !")]`".includes(prev.value);
+  return !")]`0123456789".includes(prev.value);
 }
 
 function skipRegexLiteral(source: string, start: number): number {
@@ -339,7 +341,7 @@ function tokenize(source: string): Token[] {
     }
     if (ch === "/" && allowsRegexLiteral(tokens.at(-1))) {
       i = skipRegexLiteral(source, i + 1);
-      tokens.push({ kind: "punct", value: "/" });
+      tokens.push({ kind: "literal" });
       continue;
     }
     if (ch === "'" || ch === '"') {
@@ -360,8 +362,7 @@ function tokenize(source: string): Token[] {
       continue;
     }
     if (ch === "`") {
-      i = skipTemplateSegment(source, i + 1, templateBraceDepths);
-      tokens.push({ kind: "punct", value: "`" });
+      i = consumeTemplateSegment(source, i + 1, templateBraceDepths, tokens);
       continue;
     }
     if (ch === "{" && templateBraceDepths.length > 0) {
@@ -374,8 +375,7 @@ function tokenize(source: string): Token[] {
       const top = templateBraceDepths[templateBraceDepths.length - 1]!;
       if (top === 0) {
         templateBraceDepths.pop();
-        i = skipTemplateSegment(source, i + 1, templateBraceDepths);
-        tokens.push({ kind: "punct", value: "`" });
+        i = consumeTemplateSegment(source, i + 1, templateBraceDepths, tokens);
         continue;
       }
       templateBraceDepths[templateBraceDepths.length - 1] = top - 1;
@@ -417,8 +417,14 @@ function scanEscaped(
   return i;
 }
 
-function skipTemplateSegment(source: string, start: number, templateBraceDepths: number[]): number {
-  return scanEscaped(source, start, (ch, i) => {
+function consumeTemplateSegment(
+  source: string,
+  start: number,
+  templateBraceDepths: number[],
+  tokens: Token[]
+): number {
+  const depthBefore = templateBraceDepths.length;
+  const end = scanEscaped(source, start, (ch, i) => {
     if (ch === "`") {
       return i + 1;
     }
@@ -428,6 +434,10 @@ function skipTemplateSegment(source: string, start: number, templateBraceDepths:
     }
     return undefined;
   });
+  tokens.push(
+    templateBraceDepths.length > depthBefore ? { kind: "punct", value: "${" } : { kind: "literal" }
+  );
+  return end;
 }
 
 /** Drop leading "../" run when it exactly reaches the repository root. */
