@@ -55,7 +55,7 @@
     "verify": "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test && pnpm build && pnpm package:check"
   },
   "devDependencies": {
-    "@perfectpan/lint-config": "github:PerfectPan/lint-config#518e0bf13d0bd54232afd2003ac77ed3777d46b0",
+    "@perfectpan/lint-config": "github:PerfectPan/lint-config#85b2e77aa9b6c9322d71b26469f76135abe4b9e4",
     "@rivus/agent": "0.18.0",
     "@types/he": "^1.2.3",
     "@types/node": "^24.0.0",

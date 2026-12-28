@@ -41,8 +41,8 @@ importers:
         version: 1.61.1
     devDependencies:
       '@perfectpan/lint-config':
-        specifier: github:PerfectPan/lint-config#518e0bf13d0bd54232afd2003ac77ed3777d46b0
-        version: https://codeload.github.com/PerfectPan/lint-config/tar.gz/518e0bf13d0bd54232afd2003ac77ed3777d46b0(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-boundaries@7.4.5(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(jscpd@5.4.3)(knip@6.55.0)(oxfmt@0.82.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-plugin-eslint@1.99.0)(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(typescript@7.0.2)(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
+        specifier: github:PerfectPan/lint-config#85b2e77aa9b6c9322d71b26469f76135abe4b9e4
+        version: https://codeload.github.com/PerfectPan/lint-config/tar.gz/85b2e77aa9b6c9322d71b26469f76135abe4b9e4(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-boundaries@7.4.5(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(jscpd@5.4.3)(knip@6.55.0)(oxfmt@0.82.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-plugin-eslint@1.99.0)(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(typescript@7.0.2)(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
       '@rivus/agent':
         specifier: 0.18.0
         version: 0.18.0(ws@8.23.4)(zod@4.6.7)
@@ -1180,8 +1180,8 @@ packages:
     resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
-  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/518e0bf13d0bd54232afd2003ac77ed3777d46b0':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/PerfectPan/lint-config/tar.gz/518e0bf13d0bd54232afd2003ac77ed3777d46b0}
+  '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/85b2e77aa9b6c9322d71b26469f76135abe4b9e4':
+    resolution: {gitHosted: true, integrity: sha512-mVz8zBGx4DaKN/WPe7jW3fyDW7THFP9KijFHJfEnK/q3ZrGGDKILSRjMG4UBA3F4LlHiqF4y36rOzScKWzZPFg==, tarball: https://codeload.github.com/PerfectPan/lint-config/tar.gz/85b2e77aa9b6c9322d71b26469f76135abe4b9e4}
     version: 0.12.0
     peerDependencies:
       eslint: '>=10.0.0'
@@ -4278,7 +4278,7 @@ snapshots:
 
   '@oxlint/plugins@1.97.0': {}
 
-  ? '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/518e0bf13d0bd54232afd2003ac77ed3777d46b0(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-boundaries@7.4.5(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(jscpd@5.4.3)(knip@6.55.0)(oxfmt@0.82.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-plugin-eslint@1.99.0)(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(typescript@7.0.2)(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))'
+  ? '@perfectpan/lint-config@https://codeload.github.com/PerfectPan/lint-config/tar.gz/85b2e77aa9b6c9322d71b26469f76135abe4b9e4(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-boundaries@7.4.5(eslint-import-resolver-typescript@4.4.6(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(jscpd@5.4.3)(knip@6.55.0)(oxfmt@0.82.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-plugin-eslint@1.99.0)(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0)))(typescript@7.0.2)(vite-plus@1.10.0(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.61.1)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))'
   : optionalDependencies:
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-typescript: 4.4.6(eslint@10.17.0(jiti@2.7.0))
