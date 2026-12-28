@@ -1,6 +1,6 @@
 # Runtime Configuration Reference
 
-`rss-summary` reads the process environment and does not auto-load `.env`. Set variables in your shell or process manager, or copy only the entries you need from the `dotenv` blocks below into a local `.env` (gitignored). Never copy this Markdown file directly.
+`rss-summary` reads the process environment and does not auto-load `.env`. Set variables in your shell or process manager, or pick only the entries you need from the `dotenv` block below into a local `.env` (gitignored; never copy this Markdown file directly).
 
 Load `.env` explicitly from the repository root after `pnpm build` (existing process env vars override `.env`):
 
@@ -126,6 +126,8 @@ DEEPSEEK_API_KEY=
 # Optional Codex reset handler. Register the rule and its delivery binding before enabling.
 # CODEX_RESET_ENABLED=false
 # CODEX_RESET_INTERVAL_MINUTES=60 # 2..1440. Two primary GETs per check, 60 per hour allowed.
+# CODEX_RESET_STATUS_URL=https://didcodexreset.com/openapi/v1/status
+# CODEX_RESET_FALLBACK_URL=https://codex-resets.com/api/v1/status
 ```
 
 ## Default data sources
@@ -133,8 +135,3 @@ DEEPSEEK_API_KEY=
 The Codex reset watch uses [Did Codex Reset](https://didcodexreset.com/openapi/v1/openapi.json) for post IDs, affected plans and pending announcements. [Codex Resets](https://codex-resets.com/api/docs) covers both resets and announcements in one fallback request and requires a link back when its data is displayed. Neither requires an API key.
 
 To change either source, set its status URL to a compatible endpoint and reload the host. The primary must also serve `records?kind=reset_scheduled&pageSize=5` alongside `status`.
-
-```dotenv
-# CODEX_RESET_STATUS_URL=https://didcodexreset.com/openapi/v1/status
-# CODEX_RESET_FALLBACK_URL=https://codex-resets.com/api/v1/status
-```

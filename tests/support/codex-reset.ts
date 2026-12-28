@@ -16,3 +16,12 @@ export const preview = {
   scope: { plans: ["plus"] },
   source: { origin: "x", url: "https://x.com/thsottiaux/status/2136995950824673692" }
 };
+
+export const backupPost = (post: typeof latest, author?: string) => ({
+  id: post.id,
+  reset_type: "regular",
+  announced_at: post.announcedAt,
+  text: post.text,
+  source: { type: "x_post", ...(author ? { author } : {}), url: post.source.url }
+});
+export const backupPreview = { ...backupPost(preview), status: "scheduled", scheduled_for: preview.effectiveAt };

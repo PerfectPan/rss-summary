@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { latest, preview } from "../../../tests/support/codex-reset.js";
+import { backupPost, backupPreview, latest, preview } from "../../../tests/support/codex-reset.js";
 import { createCodexResetSchedule } from "./schedules.js";
 
 const statusUrl = "https://didcodexreset.com/openapi/v1/status";
@@ -15,18 +15,7 @@ const nextHour = "2026-12-28T10:00:00+08:00";
 
 const status = { ok: true, data: { latestGlobal: latest } };
 const emptyPage = { ok: true, data: { items: [] } };
-const backup = {
-  data: {
-    latest_reset: {
-      id: latest.id,
-      reset_type: "regular",
-      announced_at: latest.announcedAt,
-      text: latest.text,
-      source: { type: "x_post", author: "thsottiaux", url: latest.source.url }
-    },
-    scheduled_reset: null
-  }
-};
+const backup = { data: { latest_reset: backupPost(latest, "thsottiaux"), scheduled_reset: null } };
 
 let root: string;
 beforeEach(() => {
@@ -136,7 +125,12 @@ describe("Codex reset schedule", () => {
     expect(deliver).toHaveBeenCalledTimes(1);
   });
 
-  it("honors the configured cadence and keeps the global post if the preview request fails", async () => {
+  const otherReset = { ...latest, id: "42", source: { origin: "x", url: "https://x.com/thsottiaux/status/42" } };
+  const mixedBackup = { data: { latest_reset: backupPost(otherReset), scheduled_reset: backupPreview } };
+  it.each([
+    ["offline", () => Promise.reject(new Error("offline")), [latest.id]],
+    ["online", () => Promise.resolve(Response.json(mixedBackup)), [latest.id, preview.id]]
+  ])("keeps the primary post and cadence when records fail (backup %s)", async (_, backupReply, expectedIds) => {
     const { build, fetchImpl, deliver } = setup({
       CODEX_RESET_INTERVAL_MINUTES: "90",
       CODEX_RESET_STATUS_URL: "https://example.com/api/status"
@@ -145,7 +139,7 @@ describe("Codex reset schedule", () => {
     fetchImpl
       .mockResolvedValueOnce(Response.json(status))
       .mockRejectedValueOnce(new Error("offline"))
-      .mockRejectedValueOnce(new Error("offline"));
+      .mockImplementationOnce(backupReply);
     const job = build();
     expect(job.cron).toBe("*/30 * * * *");
     await job.run({ occurrence, deliver });
@@ -155,6 +149,6 @@ describe("Codex reset schedule", () => {
       "https://example.com/api/records?kind=reset_scheduled&pageSize=5",
       fallbackUrl
     ]);
-    expect(deliver.mock.calls[0]?.[0]).toBe(latest.id);
+    expect(deliver.mock.calls.map(([id]) => id)).toEqual(expectedIds);
   });
 });
