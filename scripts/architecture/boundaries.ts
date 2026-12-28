@@ -113,6 +113,7 @@ const appNonProductAreaDefs = [
 ] as const;
 
 const appNonProductAreaNames = appNonProductAreaDefs.map(([name]) => name);
+const appBaseAreaNames = appNonProductAreaNames.filter((name) => name !== "app-products-index");
 
 const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
   appNonProductAreaDefs.map(([name, path]): [string, AreaRule] => [
@@ -130,7 +131,7 @@ const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
 const productAreas: Record<string, AreaRule> = {
   "app-products-shared": {
     path: "src/app/products/shared",
-    imports: [...appNonProductAreaNames, "app-products-shared", ...allContextRefs],
+    imports: [...appBaseAreaNames, "app-products-shared", ...allContextRefs],
     external: appExternals,
     workspace: "none",
     nodeBuiltins: true,
@@ -140,7 +141,7 @@ const productAreas: Record<string, AreaRule> = {
       `app-products-${product}`,
       {
         path: `src/app/products/${product}`,
-        imports: [...appNonProductAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
+        imports: [...appBaseAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
         external: appExternals,
         workspace: "none",
         nodeBuiltins: true,

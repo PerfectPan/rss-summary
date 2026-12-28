@@ -226,16 +226,21 @@ function checkTestImports(file: SourceInput, location: Location): Violation[] {
   return violations;
 }
 
-/** Extracts static, re-export, dynamic, and type-level import specifiers via vite-plus's Oxc parser. */
+/** Extracts static, re-export, dynamic, require, and type-level import specifiers via vite-plus's Oxc parser. */
 function readImportSpecifiers(filePath: string, source: string): string[] {
   const parsed = parseSync(filePath, source);
+  if (parsed.errors.length > 0) {
+    throw new Error(`failed to parse ${filePath}: ${parsed.errors.map((error) => error.message).join("; ")}`);
+  }
   const specifiers: string[] = [];
   for (const entry of parsed.module.staticImports) {
     specifiers.push(entry.moduleRequest.value);
   }
   for (const entry of parsed.module.staticExports) {
+    const seen = new Set<string>();
     for (const item of entry.entries) {
-      if (item.moduleRequest !== undefined && item.moduleRequest !== null) {
+      if (item.moduleRequest !== undefined && item.moduleRequest !== null && !seen.has(item.moduleRequest.value)) {
+        seen.add(item.moduleRequest.value);
         specifiers.push(item.moduleRequest.value);
       }
     }
@@ -244,6 +249,23 @@ function readImportSpecifiers(filePath: string, source: string): string[] {
     ImportExpression(node) {
       if (node.source.type === "Literal" && typeof node.source.value === "string") {
         specifiers.push(node.source.value);
+      } else if (
+        node.source.type === "TemplateLiteral" &&
+        node.source.expressions.length === 0 &&
+        node.source.quasis.length === 1 &&
+        typeof node.source.quasis[0]?.value.cooked === "string"
+      ) {
+        specifiers.push(node.source.quasis[0].value.cooked);
+      }
+    },
+    CallExpression(node) {
+      if (
+        node.callee.type === "Identifier" &&
+        node.callee.name === "require" &&
+        node.arguments[0]?.type === "Literal" &&
+        typeof node.arguments[0].value === "string"
+      ) {
+        specifiers.push(node.arguments[0].value);
       }
     },
     TSImportType(node) {
@@ -255,7 +277,7 @@ function readImportSpecifiers(filePath: string, source: string): string[] {
       if (node.expression.type === "Literal" && typeof node.expression.value === "string") {
         specifiers.push(node.expression.value);
       }
-    }
+    },
   }).visit(parsed.program);
   return specifiers;
 }
