@@ -2,14 +2,6 @@
  * Delivery module: the delivered/researched ledger, Daily AI receipts, run
  * records, notification, and the repositories persisting them.
  */
-import { Layer } from "effect";
-
-import { DiagnosticsStore, Notifier, FeedStateStore, RunArchive } from "./application/ports.js";
-import { NotifierLive, type NotifierOptions } from "./infra/notifier/notifier.js";
-import { FeedStateFileLive } from "./infra/repository/feed-state-file.js";
-import { RunArchiveFilesLive } from "./infra/repository/run-archive-files.js";
-import { DiagnosticsFileLive } from "./infra/repository/diagnostics-file.js";
-
 export { filterUndelivered, filterUnresearched, markDelivered, type FeedState } from "./domain/ledger/index.js";
 /** @internal */
 export { createEmptyFeedState } from "./domain/ledger/index.js";
@@ -42,18 +34,4 @@ export {
   RunArchiveFilesLive
 } from "./infra/repository/run-archive-files.js";
 export { saveDailyAiDiagnostics } from "./infra/repository/diagnostics-file.js";
-
-export type DeliveryOptions = NotifierOptions & {
-  /** Environment used to resolve the diagnostics directory. */
-  readonly env?: NodeJS.ProcessEnv;
-};
-
-export const DeliveryLive = (
-  options: DeliveryOptions = {}
-): Layer.Layer<Notifier | FeedStateStore | RunArchive | DiagnosticsStore> =>
-  Layer.mergeAll(
-    NotifierLive(options),
-    FeedStateFileLive,
-    RunArchiveFilesLive,
-    DiagnosticsFileLive(options.env ?? process.env)
-  );
+export { DeliveryLive, type DeliveryOptions } from "./infra/factories/live.js";

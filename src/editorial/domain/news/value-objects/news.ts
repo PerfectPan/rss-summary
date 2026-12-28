@@ -1,5 +1,4 @@
-import type { CredibilityMethod, CredibilityTier } from "../../../../acquisition/index.js";
-import type { SearchHitFields } from "../../../../acquisition/domain/search/index.js";
+import type { CredibilityMethod, CredibilityTier, SearchHitFields } from "../../../../acquisition/index.js";
 
 export type NewsSourcePolicy = "authoritative" | "official" | "news";
 

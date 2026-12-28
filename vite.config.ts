@@ -1,6 +1,8 @@
 import { defineLint, fmt } from "@perfectpan/lint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
+import { boundaries } from "./scripts/architecture/boundaries.js";
+
 /**
  * Vite+ unified config: Vitest + Oxlint (+ optional Oxfmt via `vp check` / `vp fmt`).
  * Library build remains `tsc -p tsconfig.build.json` (CLI bin + rivus-plugin exports).
@@ -27,6 +29,7 @@ export default defineConfig({
   },
 
   lint: defineLint({
+    boundaries,
     ignorePatterns: ["dist/**", "coverage/**", "node_modules/**", "scripts/**"],
     rules: {
       // The CLI reports diagnostics on stderr only; info goes through the renderers.
