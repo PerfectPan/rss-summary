@@ -55,19 +55,22 @@
     "verify": "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test && pnpm build && pnpm package:check"
   },
   "devDependencies": {
+    "@perfectpan/lint-config": "github:PerfectPan/lint-config#v0.13.0",
     "@rivus/agent": "0.18.0",
     "@types/he": "^1.2.3",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "catalog:",
+    "eslint": "^10.17.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "jscpd": "5.4.3",
+    "knip": "6.55.0",
+    "oxlint-plugin-eslint": "^1.99.0",
     "tsx": "^4.20.0",
     "typescript": "^7.0.2",
-    "@typescript/compiler-api": "npm:typescript@6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:",
-    "@perfectpan/lint-config": "github:PerfectPan/lint-config#v0.12.0",
-    "jscpd": "5.4.3",
-    "knip": "6.55.0"
+    "vitest": "catalog:"
   },
   "dependencies": {
     "@effect/platform-node": "4.0.0",

@@ -3,9 +3,9 @@ import { Schema } from "effect";
 
 import { withBudget, type BudgetedSearch } from "../../application/services/with-budget.js";
 import { cacheablePage, normalizeHttpProvider, presentCachedPage } from "../../domain/budget/index.js";
-import { validateBudgetOptions, type BudgetLimits, type CachedPage } from "../../domain/budget/index.js";
+import { validateBudgetOptions, type BudgetLimits } from "../../domain/budget/index.js";
 import type { SearchInput, SearchPage } from "../../domain/search/index.js";
-import { pageRepresentable, rawPageSchema } from "../models/news-search.js";
+import { pageRepresentable, rawPageSchema, toCachedPage } from "../models/news-search.js";
 import { loadSearchBudget, saveSearchBudget, sha256, withSearchBudgetLock } from "../repository/search-budget-file.js";
 
 export type BudgetOptions = {
@@ -47,7 +47,7 @@ export function createBudgetedNewsSearch(options: BudgetOptions): BudgetedSearch
     normalize: options.normalize ?? normalizeHttpProvider,
     isCacheable: (page) => (options.cacheable ?? true) && pageRepresentable(page) && cacheablePage(page),
     presentCache: presentCachedPage,
-    decodePage: (page) => Schema.decodeUnknownSync(rawPageSchema)(page) as CachedPage,
+    decodePage: (page) => toCachedPage(Schema.decodeUnknownSync(rawPageSchema)(page)),
     load: () => loadSearchBudget(stateFile, limits),
     save: (state) => saveSearchBudget(stateFile, state),
     withLock: (effect) => withSearchBudgetLock(stateFile, effect)

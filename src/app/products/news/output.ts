@@ -1,3 +1,7 @@
+import { types } from "node:util";
+
+import { Option, Schema } from "effect";
+
 import { isSearchFailure, type SearchSettlement } from "../../../acquisition/index.js";
 import { omitUndefined } from "../../../kernel/index.js";
 import {
@@ -91,10 +95,30 @@ function publishQueryAudit(query: NewsQueryAuditDraft): NewsQueryAudit {
   };
 }
 
+const nativeReceiptSchema = Schema.Struct({
+  nativeTools: Schema.Array(Schema.String),
+  nativeCallCount: Schema.optional(Schema.Number),
+  elapsedMs: Schema.optional(Schema.Number),
+  rejectedResults: Schema.Number,
+  costUsd: Schema.optional(Schema.Number),
+  totalTokens: Schema.optional(Schema.Number),
+  inputTokens: Schema.optional(Schema.Number),
+  cachedInputTokens: Schema.optional(Schema.Number),
+  outputTokens: Schema.optional(Schema.Number)
+});
+
+const decodeNativeReceipt = Schema.decodeUnknownOption(nativeReceiptSchema);
+
+function readNativeReceipt(value: unknown): NewsNativeReceipt | undefined {
+  const decoded = decodeNativeReceipt(value);
+  if (Option.isNone(decoded)) {
+    return undefined;
+  }
+  return { ...decoded.value, nativeTools: [...decoded.value.nativeTools] };
+}
+
 function errorText(value: unknown): string {
-  return Object.prototype.toString.call(value) === "[object Error]"
-    ? (value as { message: string }).message
-    : String(value);
+  return types.isNativeError(value) ? value.message : String(value);
 }
 
 function normalizeSettlement(settlement: SearchSettlement): NewsQuerySettlement {
@@ -122,7 +146,7 @@ function normalizeSettlement(settlement: SearchSettlement): NewsQuerySettlement 
   }
   const reason = settlement.reason;
   const tagged = isSearchFailure(reason);
-  const grokReceipt = tagged ? (reason as { grok?: NewsNativeReceipt }).grok : undefined;
+  const grokReceipt = tagged && "grok" in reason ? readNativeReceipt(reason.grok) : undefined;
   const failure: NewsQueryFailure = {
     ...(tagged ? { code: reason.code } : {}),
     message: errorText(reason),

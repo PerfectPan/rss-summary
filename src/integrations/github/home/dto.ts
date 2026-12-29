@@ -16,6 +16,13 @@ export type HomeFeedCardSnapshot = {
   links: HomeFeedLinkSnapshot[];
 };
 
+export type RawHomeFeedCardSnapshot = {
+  id: string;
+  hydroView?: string | undefined;
+  text: string;
+  links: HomeFeedLinkSnapshot[];
+};
+
 const githubHomeUrl = "https://github.com/";
 
 const linkSchema = Schema.Struct({
@@ -34,13 +41,21 @@ function cleanText(text: string): string {
   return text.replace(/\s+/gu, " ").trim();
 }
 
+const hydroViewSchema = Schema.Struct({
+  payload: Schema.optional(
+    Schema.Struct({
+      feed_card: Schema.optional(Schema.Record(Schema.String, Schema.Unknown))
+    })
+  )
+});
+
 function parseHydroFeedCard(value: string | undefined): Record<string, unknown> | null {
   if (!value) {
     return null;
   }
   try {
-    const parsed = JSON.parse(value) as { payload?: { feed_card?: unknown } };
-    return asRecordOrNull(parsed.payload?.feed_card);
+    const decoded = decodeSchema(hydroViewSchema, JSON.parse(value));
+    return decoded._tag === "Ok" ? (decoded.value.payload?.feed_card ?? null) : null;
   } catch {
     return null;
   }
@@ -72,6 +87,15 @@ export function homeSnapshot(input: unknown): HomeFeedCardSnapshot {
       };
     })
   };
+}
+
+export function decodeHomeFeedSnapshot(raw: RawHomeFeedCardSnapshot): HomeFeedCardSnapshot {
+  return homeSnapshot({
+    id: raw.id,
+    card: parseHydroFeedCard(raw.hydroView),
+    text: raw.text,
+    links: raw.links
+  });
 }
 
 export function extractHomeFeedSnapshotsFromHtml(html: string): HomeFeedCardSnapshot[] {

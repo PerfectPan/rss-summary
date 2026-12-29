@@ -103,13 +103,13 @@ export async function resolveCachedCollection<T>(
 
 const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
-export function parsePhaseInput(
+export function parsePhaseInput<const Phase extends string>(
   value: unknown,
   label: string,
-  allowedPhases: readonly string[],
+  allowedPhases: readonly Phase[],
   requireOccurrence: boolean
 ): {
-  phase: string | undefined;
+  phase: Phase | undefined;
   request: Record<string, unknown>;
   record: Record<string, unknown>;
 } {
@@ -118,15 +118,16 @@ export function parsePhaseInput(
     throw new Error(`${label} input must be an object.`);
   }
   const record = decoded.value;
-  const phase = record.phase;
-  if (phase !== undefined && (typeof phase !== "string" || !allowedPhases.includes(phase))) {
+  const rawPhase = record.phase;
+  const phase = rawPhase === undefined ? undefined : allowedPhases.find((candidate) => candidate === rawPhase);
+  if (rawPhase !== undefined && phase === undefined) {
     throw new Error(`phase must be ${allowedPhases.join(", ")}.`);
   }
   if (requireOccurrence && phase && typeof record.occurrence !== "string") {
     throw new Error("multi-phase subscription execution requires occurrence.");
   }
   const { draft: _draft, phase: _phase, research: _research, selection: _selection, ...request } = record;
-  return { phase: typeof phase === "string" ? phase : undefined, request, record };
+  return { phase, request, record };
 }
 
 /** Three-phase Tool executor: collect evidence, select worthwhile items, then render model copy. */
@@ -150,7 +151,7 @@ export function createRivusSubscriptionExecutor(
     }
     const input = {
       draft: record.draft,
-      phase: phase as "collect" | "select" | "render",
+      phase,
       research: record.research,
       request,
       selection: record.selection
@@ -270,10 +271,11 @@ function parseToolInput(value: unknown): {
   phase: "collect" | "render";
   draft?: unknown;
 } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
     throw new Error("Daily AI Tool input must be an object.");
   }
-  const record = value as Record<string, unknown>;
+  const record = decoded.value;
   const occurrence = record.occurrence;
   if (typeof occurrence !== "string" || !Number.isFinite(Date.parse(occurrence))) {
     throw new Error("occurrence must be a valid date-time.");

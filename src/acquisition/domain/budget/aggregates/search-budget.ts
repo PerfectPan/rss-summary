@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "../../../../kernel/result.js";
 import { calendarDayAtOffset } from "../../../../kernel/time.js";
-import { NewsSearchError, type SearchPage } from "../../search/index.js";
+import { NewsSearchError, type SearchPage, type SearchUsage } from "../../search/index.js";
 import { isFresh, matchesRequest, type CacheEntry } from "../entities/cache-entry.js";
 import type { BudgetEvent } from "../events/budget-event.js";
 import { usageFor } from "../services/budget-state.js";
@@ -30,7 +30,7 @@ export type BudgetState = {
  * Renders a cache hit in the caller's page shape; `reserve` takes it as an
  * argument so the aggregate itself does not present pages.
  */
-export type PresentCache = (entry: CacheEntry, usage: BudgetUsage) => SearchPage;
+export type PresentCache = (entry: CacheEntry, usage: BudgetUsage) => SearchPage & { searchUsage: SearchUsage };
 
 export type BudgetTransition<A> = {
   readonly state: SearchBudget;

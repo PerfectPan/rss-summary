@@ -5,6 +5,7 @@ import { Effect, Layer } from "effect";
 
 import { RunArchive, type SavedRunArtifact } from "../../application/ports.js";
 import type { RunAudit, RunDelivery, StoredRunAudit } from "../../domain/run-audit/index.js";
+import { decodeStoredRunAudit } from "../models/run-audit.js";
 
 const toError = (error: unknown): Error => (error instanceof Error ? error : new Error(String(error)));
 
@@ -41,7 +42,7 @@ export function listRunArtifacts(root: string): string[] {
 
 /** @internal */
 export function loadRunArtifact(path: string): StoredRunAudit {
-  return JSON.parse(readFileSync(path, "utf8")) as StoredRunAudit;
+  return decodeStoredRunAudit(JSON.parse(readFileSync(path, "utf8")));
 }
 
 /** @internal */

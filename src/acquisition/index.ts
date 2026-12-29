@@ -43,15 +43,20 @@ export {
   NewsSearchError,
   selectQueryIds,
   shareSearchBudget,
+  type MergedSearchSource,
   type NativeSearchReceipt,
   type NewsSearchInput,
+  type ProviderFallback,
+  type SearchFallback,
+  type SearchHitFields,
   type SearchInput,
   type SearchPage,
   type SearchResult,
-  type SearchSourcePolicy
+  type SearchSourcePolicy,
+  type SearchUsage
 } from "./domain/search/index.js";
 /** @internal */
-export { type NewsSearchResult, type SearchUsage } from "./domain/search/index.js";
+export { type NewsSearchResult } from "./domain/search/index.js";
 export { searchBudgetDefaults } from "./application/services/budget-defaults.js";
 export { SearchBudgetRepository, SearchProvider } from "./application/ports.js";
 export { retrySearchEffect } from "./application/services/with-retry.js";

@@ -7,7 +7,12 @@ import { Effect } from "effect";
 import type { ActivityCardDto } from "../../acquisition/index.js";
 
 import { launchBrowser, openPage, openRequestContext } from "../shared/browser.js";
-import { extractHomeFeedSnapshotsFromHtml, type HomeFeedCardSnapshot } from "./home/dto.js";
+import {
+  decodeHomeFeedSnapshot,
+  extractHomeFeedSnapshotsFromHtml,
+  type HomeFeedCardSnapshot,
+  type RawHomeFeedCardSnapshot
+} from "./home/dto.js";
 import { normalizeHomeCardSnapshots } from "./home/mapper.js";
 
 const githubHomeUrl = "https://github.com/";
@@ -32,27 +37,17 @@ function asError(error: unknown): Error {
 }
 
 /* v8 ignore start -- Playwright login flow, exercised manually */
-/** In-page extraction of Home card snapshots; runs inside the browser. */
-function extractHomeFeedSnapshots(): HomeFeedCardSnapshot[] {
+/** In-page extraction of raw Home card snapshots; runs inside the browser. */
+function extractHomeFeedSnapshots(): RawHomeFeedCardSnapshot[] {
   return Array.from(document.querySelectorAll("#conduit-feed-frame article.js-feed-item-component")).map((article) => {
-    let card: Record<string, unknown> | null = null;
-    try {
-      const hydro = JSON.parse(article.getAttribute("data-hydro-view") || "null") as {
-        payload?: { feed_card?: Record<string, unknown> };
-      } | null;
-      card = hydro?.payload?.feed_card ?? null;
-    } catch {
-      card = null;
-    }
-
     const links = Array.from(article.querySelectorAll("a[href]")).map((link) => ({
       text: (link.textContent || "").replace(/\s+/gu, " ").trim(),
-      href: (link as HTMLAnchorElement).href
+      href: link instanceof HTMLAnchorElement ? link.href : (link.getAttribute("href") ?? "")
     }));
 
     return {
       id: article.id || "",
-      card,
+      hydroView: article.getAttribute("data-hydro-view") ?? undefined,
       text: (article.textContent || "").replace(/\s+/gu, " ").trim(),
       links
     };
@@ -174,10 +169,11 @@ export function readRenderedSnapshots(
             cause: error
           })
       });
-      return yield* Effect.tryPromise({
+      const raw = yield* Effect.tryPromise({
         try: () => page.evaluate(extractHomeFeedSnapshots),
         catch: asError
       });
+      return raw.map(decodeHomeFeedSnapshot);
     })
   );
 }

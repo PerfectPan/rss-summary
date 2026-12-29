@@ -275,8 +275,10 @@ export function loadEnvConfig(env: NodeJS.ProcessEnv = process.env): Effect.Effe
   return Effect.provideService(
     config,
     ConfigProvider.ConfigProvider,
-    // fromEnv delegates to fromEnvRecord, which ignores undefined entries.
-    ConfigProvider.fromEnv({ env: env as Record<string, string>, preserveEmptyStrings: true })
+    ConfigProvider.fromEnv({
+      env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
+      preserveEmptyStrings: true
+    })
   );
 }
 

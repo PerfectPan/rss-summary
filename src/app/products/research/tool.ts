@@ -1,5 +1,5 @@
 import type { RivusToolDescriptor } from "@rivus/agent";
-import { Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import {
   readOriginal,
@@ -10,7 +10,7 @@ import {
 } from "../../../reading/index.js";
 import { ReadingLive } from "../../layers.js";
 import { loadEnvConfig } from "../../config/env.js";
-import { runPluginEffect } from "../../runtime.js";
+import { runPluginEffect, runPluginEffectWith } from "../../runtime.js";
 
 export type RivusArticleResearchResult = ReadOriginalResult & {
   tool: "article-research";
@@ -30,11 +30,14 @@ export type ArticleResearchToolDependencies = {
 
 type ArticleResearchMode = "auto" | "browser" | "http";
 
+const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
 function parseInput(value: unknown): { mode: ArticleResearchMode; ref: string; url: string } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  const decoded = decodeInputRecord(value);
+  if (Option.isNone(decoded)) {
     throw new Error("Article research input must be an object.");
   }
-  const record = value as Record<string, unknown>;
+  const record = decoded.value;
   const ref = typeof record.ref === "string" ? record.ref.trim() : "";
   const url = typeof record.url === "string" ? record.url.trim() : "";
   const mode = record.mode === undefined ? "auto" : record.mode;
@@ -70,14 +73,14 @@ export function createArticleResearchExecutor(
       videoEnv: env,
       videoResearch: dependencies.videoClient?.research
     });
-    const result = await runPluginEffect(
+    const result = await runPluginEffectWith(
       readOriginal({
         glmFallback: base.articleResearch.glmFallback,
         mode: request.mode,
         ref: request.ref,
         url: request.url
       }),
-      { layer }
+      layer
     );
     return { ...result, tool: "article-research" };
   };

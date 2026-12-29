@@ -7,11 +7,8 @@ type Stderr = {
   write(chunk: string): unknown;
 };
 
-export async function runPluginEffect<A, E, R = AppServices>(
-  effect: Effect.Effect<A, E, R>,
-  options: { layer?: Layer.Layer<R> } = {}
-): Promise<A> {
-  const runtime = ManagedRuntime.make(options.layer ?? (AppLiveFromEnv as Layer.Layer<R>));
+export async function runPluginEffectWith<A, E, R>(effect: Effect.Effect<A, E, R>, layer: Layer.Layer<R>): Promise<A> {
+  const runtime = ManagedRuntime.make(layer);
   try {
     return await runtime.runPromise(effect);
   } finally {
@@ -19,11 +16,15 @@ export async function runPluginEffect<A, E, R = AppServices>(
   }
 }
 
+export function runPluginEffect<A, E>(effect: Effect.Effect<A, E, AppServices>): Promise<A> {
+  return runPluginEffectWith(effect, AppLiveFromEnv);
+}
+
 export async function runCliEffect<A>(
   effect: Effect.Effect<A, Error, AppServices>,
   options: { stderr: Stderr; layer?: Layer.Layer<AppServices, Error> }
 ): Promise<number> {
-  const program = options.layer ? Effect.provide(effect, options.layer) : (effect as Effect.Effect<A, Error>);
+  const program = Effect.provide(effect, options.layer ?? AppLiveFromEnv);
   const exit = await Effect.runPromiseExit(program);
   if (Exit.isSuccess(exit)) {
     return 0;

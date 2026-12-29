@@ -110,7 +110,7 @@ export function withBudget(search: (input: SearchInput) => Promise<SearchPage>, 
     return Effect.gen(function* () {
       const reservation = yield* inspect(request, true);
       if (reservation.cached) {
-        return reservation.cached as BudgetedSearchPage;
+        return reservation.cached;
       }
       const page = yield* Effect.tryPromise({
         try: () => search(input),
@@ -153,7 +153,7 @@ export function withBudget(search: (input: SearchInput) => Promise<SearchPage>, 
   return Object.assign(run, {
     cachedSearch: (input: SearchInput): Effect.Effect<BudgetedSearchPage | undefined, NewsSearchError> => {
       const request = parseCacheRequest(input, provider);
-      return Effect.map(inspect(request, false), (value) => value.cached as BudgetedSearchPage | undefined);
+      return Effect.map(inspect(request, false), (value) => value.cached);
     },
     reserve: (input: SearchInput): Effect.Effect<Reservation, NewsSearchError> =>
       inspect(parseCacheRequest(input, provider), true),

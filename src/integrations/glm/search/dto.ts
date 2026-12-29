@@ -1,6 +1,4 @@
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
+import { asRecord } from "../../shared/json-record.js";
 
 /** The search tool returns an array of `{ title, link, content }` records. */
 export function glmResultList(value: unknown): Record<string, unknown>[] {

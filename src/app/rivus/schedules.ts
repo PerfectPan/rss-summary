@@ -1,3 +1,5 @@
+import { Option, Schema } from "effect";
+
 import { omitUndefined } from "../../kernel/index.js";
 import { dailyAiAutomation } from "../products/daily-ai/automation.js";
 import {
@@ -132,13 +134,16 @@ function rewriteLegacyToolIds(text: string): string {
   return out;
 }
 
+const decodeRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
 function resolveDefaultTarget(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
   const rawJson = env.RIVUS_SCHEDULE_TARGET_JSON?.trim();
   if (rawJson) {
     try {
       const parsed: unknown = JSON.parse(rawJson);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        const entries = Object.entries(parsed as Record<string, unknown>).filter(
+      const decoded = decodeRecord(parsed);
+      if (Option.isSome(decoded)) {
+        const entries = Object.entries(decoded.value).filter(
           (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0
         );
         if (entries.length > 0) {
@@ -290,9 +295,7 @@ export function renderRssPresentationToFeishuCard(
 }
 
 function asJsonSchema(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Readonly<Record<string, unknown>>)
-    : undefined;
+  return Option.getOrUndefined(decodeRecord(value));
 }
 
 function buildTool(

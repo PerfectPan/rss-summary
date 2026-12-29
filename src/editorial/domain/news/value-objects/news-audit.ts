@@ -4,7 +4,7 @@ import type {
   ProviderFallback,
   SearchFallback,
   SearchUsage
-} from "../../../../acquisition/domain/search/index.js";
+} from "../../../../acquisition/index.js";
 import type { NewsHitRejectionReason, NewsQueryIntent, NewsTopic, NewsTopicQuery } from "./news.js";
 
 /** Native-search receipt. The public audit key is applied by the module entry. */

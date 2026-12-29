@@ -31,9 +31,7 @@ export function provideHttp<A, E, R>(
   effect: Effect.Effect<A, E, R>,
   fetchImpl: typeof fetch
 ): Effect.Effect<A, E, Exclude<R, HttpClient.HttpClient>> {
-  return effect.pipe(
-    Effect.provide(Layer.succeed(HttpClient.HttpClient, makeFetchClient(fetchImpl))) as never
-  ) as Effect.Effect<A, E, Exclude<R, HttpClient.HttpClient>>;
+  return Effect.provide(effect, Layer.succeed(HttpClient.HttpClient, makeFetchClient(fetchImpl)));
 }
 
 function unwrapTransport(error: unknown): unknown {

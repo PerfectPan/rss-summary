@@ -1,8 +1,14 @@
 /**
- * Authoritative module, layer, and integration dependency rules
- * (enforced by tests/repo/architecture.test.ts).
- * Modules are the six top-level directories under src/.
+ * Authoritative module, layer, product, and integration dependency rules
+ * (enforced by `@perfectpan/lint-config/boundaries` via `vite.config.ts`,
+ * plus local layout/vocabulary/sibling-test checks in `scripts/architecture/check.ts`).
  */
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import type { AreaRule, BoundaryManifest, ContextRule } from "@perfectpan/lint-config/boundaries";
+
+const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 export const modules = [
   "kernel",
@@ -15,74 +21,266 @@ export const modules = [
 
 export type ModuleName = (typeof modules)[number];
 
-/**
- * `src/integrations/` holds the anti-corruption layers for external services
- * (one directory per service plus `shared/`). It is not a business module: it
- * implements the business modules' ports, so the dependency direction is the
- * reverse of a module — integrations may read module facades, never the other
- * way around.
- */
 export const integrationsModule = "integrations" as const;
 
 export type AnyModule = ModuleName | typeof integrationsModule;
 
-export type LayerName =
-  | "app"
-  | "application"
-  | "domain"
-  | "entry"
-  | "infra"
-  | "integration"
-  | "kernel";
+/** Modules that follow the domain/application/infra layout. */
+export const layeredModules = ["acquisition", "reading", "editorial", "delivery"] as const;
 
-export type ModuleRule = {
-  /** Modules this module may import. */
-  readonly dependsOn: readonly string[];
-  /** Dependencies that may be reached only through `import type`. */
-  readonly typesOnly?: readonly string[];
-  /** Other modules may be imported only through their `index.ts`. */
-  readonly indexOnly?: boolean;
-};
+const integrationServices = [
+  "article-http",
+  "browser",
+  "codex-resets",
+  "deepseek",
+  "did-codex-reset",
+  "doubao",
+  "github",
+  "glm",
+  "grok",
+  "rss",
+  "video",
+  "web-page",
+] as const;
 
-export const moduleRules: Readonly<Record<ModuleName, ModuleRule>> = {
-  kernel: { dependsOn: [] },
-  acquisition: { dependsOn: ["kernel"] },
-  reading: { dependsOn: ["kernel"] },
-  editorial: { dependsOn: ["kernel", "acquisition", "reading"], typesOnly: ["acquisition", "reading"] },
-  delivery: { dependsOn: ["kernel"] },
-  app: {
-    dependsOn: ["kernel", "acquisition", "reading", "editorial", "delivery", "integrations"],
-    indexOnly: true,
+const products = [
+  "daily-ai",
+  "frontier",
+  "news",
+  "research",
+  "subscriptions",
+] as const;
+
+const effectPackages = [
+  "effect",
+  "effect/**",
+  "@effect/platform-node",
+  "@effect/platform-node/**",
+] as const;
+
+const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
+
+const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
+
+const integrationDependsOn = [
+  "kernel",
+  "acquisition",
+  "reading",
+  "editorial",
+  "delivery",
+] as const;
+
+const allContextRefs = [
+  "context:kernel",
+  "context:acquisition",
+  "context:reading",
+  "context:editorial",
+  "context:delivery",
+  "context:integrations/shared",
+  ...integrationServices.map((service) => `context:integrations/${service}` as const),
+] as const;
+
+const productAreaNames = products.map((product) => `app-products-${product}` as const);
+
+const integrationContexts: Record<string, ContextRule> = {
+  "integrations/shared": {
+    kind: "integration",
+    entry: false,
+    dependsOn: [...integrationDependsOn],
   },
+  ...Object.fromEntries(
+    integrationServices.map((service): [string, ContextRule] => [
+      `integrations/${service}`,
+      {
+        kind: "integration",
+        entry: false,
+        dependsOn: [...integrationDependsOn, "integrations/shared"],
+      },
+    ]),
+  ),
 };
 
-/**
- * Layers of the same module that a layer may import. There is no adapters
- * layer: translating an external service's format lives in
- * `src/integrations/<service>/`, so a module's domain, application, and infra
- * no longer split that knowledge between themselves.
- */
-export const layerDependencies: Readonly<Record<LayerName, readonly LayerName[]>> = {
-  domain: ["domain", "kernel"],
-  application: ["domain", "application", "kernel"],
-  infra: ["domain", "application", "infra", "kernel"],
-  app: ["app"],
-  kernel: ["kernel"],
-  entry: ["domain", "application", "infra", "kernel", "entry"],
-  // Integrations live in their own tree; relative imports inside it are judged
-  // by the service-isolation rules, not by module layers.
-  integration: ["integration"],
+const appExternals = [...effectPackages, ...rivusPackages] as const;
+
+const appNonProductAreaDefs = [
+  ["app-cli", "src/app/cli"],
+  ["app-config", "src/app/config"],
+  ["app-render", "src/app/render"],
+  ["app-rivus", "src/app/rivus"],
+  ["app-layers", "src/app/layers.ts"],
+  ["app-runtime", "src/app/runtime.ts"],
+  ["app-products-index", "src/app/products/index.ts"],
+] as const;
+
+const appNonProductAreaNames = appNonProductAreaDefs.map(([name]) => name);
+const appBaseAreaNames = appNonProductAreaNames.filter((name) => name !== "app-products-index");
+
+const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
+  appNonProductAreaDefs.map(([name, path]): [string, AreaRule] => [
+    name,
+    {
+      path,
+      imports: [...appNonProductAreaNames, "app-products-shared", ...productAreaNames, ...allContextRefs],
+      external: appExternals,
+      workspace: "none",
+      nodeBuiltins: true,
+    },
+  ]),
+);
+
+const productAreas: Record<string, AreaRule> = {
+  "app-products-shared": {
+    path: "src/app/products/shared",
+    imports: [...appBaseAreaNames, "app-products-shared", ...allContextRefs],
+    external: appExternals,
+    workspace: "none",
+    nodeBuiltins: true,
+  },
+  ...Object.fromEntries(
+    products.map((product): [string, AreaRule] => [
+      `app-products-${product}`,
+      {
+        path: `src/app/products/${product}`,
+        imports: [...appBaseAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
+        external: appExternals,
+        workspace: "none",
+        nodeBuiltins: true,
+      },
+    ]),
+  ),
 };
 
-/**
- * Products under src/app/products/ never import each other: shared composition
- * stays product-agnostic in `shared/`, which every product may import but which
- * may not import any product back. Files directly under products/ (the registry)
- * are exempt. Sibling tests are exempt along with their layer's other rules.
- */
-export const productsRoot = "src/app/products";
-
-export const sharedProductDirectory = "shared";
+export const boundaries: BoundaryManifest = {
+  root,
+  manifestPath: "scripts/architecture/boundaries.ts",
+  packages: {
+    "rss-summary": {
+      folder: ".",
+      external: [...effectPackages, ...rivusPackages, ...infraPackages, "playwright"],
+      dependsOn: [],
+      contexts: {
+        kernel: {
+          kind: "kernel",
+          entry: false,
+          dependsOn: [],
+        },
+        acquisition: {
+          kind: "module",
+          entry: "index.ts",
+          dependsOn: ["kernel"],
+        },
+        reading: {
+          kind: "module",
+          entry: "index.ts",
+          dependsOn: ["kernel"],
+        },
+        editorial: {
+          kind: "module",
+          entry: "index.ts",
+          dependsOn: [
+            "kernel",
+            { context: "acquisition", kind: "type" },
+            { context: "reading", kind: "type" },
+          ],
+        },
+        delivery: {
+          kind: "module",
+          entry: "index.ts",
+          dependsOn: ["kernel"],
+        },
+        ...integrationContexts,
+      },
+      areas: {
+        ...appNonProductAreas,
+        ...productAreas,
+      },
+    },
+  },
+  layers: {
+    domain: {
+      path: "domain",
+      imports: ["domain"],
+      external: false,
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: false,
+      kindGated: false,
+    },
+    application: {
+      path: "application",
+      imports: ["domain", "application"],
+      external: effectPackages,
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: false,
+      kindGated: false,
+    },
+    infra: {
+      path: "infra",
+      imports: ["domain", "application", "infra"],
+      external: [...effectPackages, ...infraPackages],
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: true,
+      kindGated: false,
+    },
+    kernel: {
+      path: ".",
+      imports: ["kernel"],
+      external: false,
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: false,
+      kindGated: false,
+    },
+    integration: {
+      path: ".",
+      imports: ["integration"],
+      external: [...effectPackages, ...infraPackages, "playwright"],
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: true,
+      kindGated: false,
+    },
+  },
+  kinds: {
+    kernel: ["kernel"],
+    module: ["domain", "application", "infra"],
+    integration: ["integration"],
+  },
+  pinned: {
+    playwright: ["src/integrations/shared/browser.ts"],
+  },
+  syntax: [
+    {
+      tag: "effect-run",
+      message: "Effect.run* may only be called in src/app/runtime.ts (test files excepted)",
+      selectors: ["CallExpression[callee.object.name='Effect'][callee.property.name=/^run/]"],
+      in: { packages: ["rss-summary"], except: ["src/app/runtime.ts"] },
+    },
+    {
+      tag: "clock",
+      message: "domain/ may not call Date.now() or new Date() without arguments",
+      selectors: [
+        "NewExpression[callee.name='Date'][arguments.length=0]",
+        "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+      ],
+      in: { layers: ["domain"] },
+    },
+    {
+      tag: "process-env",
+      message: "application/ may not read process.env",
+      selectors: ["MemberExpression[object.name='process'][property.name='env']"],
+      in: { layers: ["application"] },
+    },
+    {
+      tag: "console",
+      message: "application/ may not call console",
+      selectors: ["MemberExpression[object.name='console'][property.name=/^(?:debug|error|info|log|warn)$/]"],
+      in: { layers: ["application"] },
+    },
+  ],
+};
 
 export const sourceVocabulary = [
   "github",
@@ -131,28 +329,6 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"],
 };
 
-export const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
-
-/** Packages an integration may import besides Effect and `node:*`. */
-export const integrationPackages = [
-  "cheerio",
-  "fast-xml-parser",
-  "he",
-  "@effect/platform-node",
-] as const;
-
-/** The integrations tree's shared technical directory (multi-service reuse). */
-export const integrationsSharedDirectory = "shared";
-
-/** Playwright stays behind the one shared browser lifecycle module. */
-export const playwrightFiles = ["src/integrations/shared/browser.ts"] as const;
-
-/**
- * Effects are run only at the application runtime boundary; modules express
- * everything as Effect values. Test files are exempt.
- */
-export const effectRunFiles = ["src/app/runtime.ts"] as const;
-
 /**
  * DDD building blocks (agent-kit authoring conventions): the only subdirectories
  * a `domain/<concept>/` folder may contain, besides its `index.ts` facade.
@@ -182,8 +358,3 @@ export const infraRootDirs = [
   "notifier",
   "platform",
 ] as const;
-
-/** Modules that follow the domain/application/infra layout. */
-export const layeredModules = ["acquisition", "reading", "editorial", "delivery"] as const;
-
-

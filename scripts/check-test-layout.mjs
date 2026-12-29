@@ -42,9 +42,8 @@ const coveredElsewhere = new Map([
   // The product registry is iterated by the Rivus plugin registration and the
   // CLI dispatch tests.
   ["app/products/index", "app/rivus/plugin tests and app/cli dispatch tests"],
-  // Module entry besides the re-exports: only the DeliveryLive assembly,
-  // exercised wherever the delivery ports are provided.
-  ["delivery/index", "delivery use-case and repository tests"],
+  // Thin DeliveryLive layer assembly, exercised wherever the delivery ports are provided.
+  ["delivery/infra/factories/live", "delivery use-case and repository tests"],
   // Port declarations (Context.Service classes) have no behavior of their own;
   // use cases exercise them through substitute layers.
   ["delivery/application/ports", "delivery use-case tests"],

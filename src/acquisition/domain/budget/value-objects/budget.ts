@@ -1,4 +1,4 @@
-import type { SearchPage, SearchSourcePolicy, SearchResult } from "../../search/index.js";
+import type { SearchPage, SearchSourcePolicy, SearchResult, SearchUsage } from "../../search/index.js";
 
 export type BudgetLimits = {
   dailyLimit: number;
@@ -36,7 +36,7 @@ export type HashText = (material: string) => string;
 
 export type Reservation = {
   usage: BudgetUsage;
-  cached?: SearchPage;
+  cached?: SearchPage & { searchUsage: SearchUsage };
 };
 
 /** @internal */

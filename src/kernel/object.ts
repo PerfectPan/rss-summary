@@ -15,5 +15,6 @@ export function omitUndefined<T extends Record<string, unknown>>(record: T): Omi
       result[key] = value;
     }
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript cannot prove a filtered Object.entries copy matches the conditional OmitUndefined<T> mapped type.
   return result as OmitUndefined<T>;
 }

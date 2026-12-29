@@ -1,4 +1,3 @@
-import { invalidEditorialCollectionMessage, invalidEditorialItemMessage } from "../../evidence/index.js";
 import { isSameHeadline } from "../../identity/index.js";
 import type {
   NewsEditorialIssue,
@@ -120,17 +119,20 @@ function validateNewsItem(
   knownEvidence: ReadonlySet<string>,
   enabledTopics: ReadonlyMap<string, number>
 ): { item: NewsEditorialItem } | { issue: NewsEditorialIssue } {
-  const invalidItem = invalidEditorialItemMessage(entry);
-  if (invalidItem) {
-    return { issue: { index, refs: [], reason: "invalid-item", message: invalidItem } };
+  if (entry === null || typeof entry !== "object") {
+    return { issue: { index, refs: [], reason: "invalid-item", message: "editorial item must be an object" } };
   }
-  const record = entry as Record<string, unknown>;
-  const topicId = typeof record.topicId === "string" ? record.topicId.trim() : "";
-  const headline = typeof record.headline === "string" ? record.headline.trim() : "";
-  const summary = typeof record.summary === "string" ? record.summary.trim() : "";
-  const sourceName = typeof record.sourceName === "string" ? record.sourceName.trim() : "";
-  const refs = Array.isArray(record.refs)
-    ? [...new Set(record.refs.filter((ref): ref is string => typeof ref === "string" && ref.trim() !== ""))]
+  const rawTopicId = "topicId" in entry ? entry.topicId : undefined;
+  const rawHeadline = "headline" in entry ? entry.headline : undefined;
+  const rawSummary = "summary" in entry ? entry.summary : undefined;
+  const rawSourceName = "sourceName" in entry ? entry.sourceName : undefined;
+  const rawRefs = "refs" in entry ? entry.refs : undefined;
+  const topicId = typeof rawTopicId === "string" ? rawTopicId.trim() : "";
+  const headline = typeof rawHeadline === "string" ? rawHeadline.trim() : "";
+  const summary = typeof rawSummary === "string" ? rawSummary.trim() : "";
+  const sourceName = typeof rawSourceName === "string" ? rawSourceName.trim() : "";
+  const refs = Array.isArray(rawRefs)
+    ? [...new Set(rawRefs.filter((ref): ref is string => typeof ref === "string" && ref.trim() !== ""))]
     : [];
 
   if (!enabledTopics.has(topicId)) {
@@ -182,11 +184,10 @@ export function validateNewsEditorialDraft(
   evidence: readonly NewsEvidence[],
   topics: readonly Pick<NewsTopic, "id" | "maxItems" | "enabled">[]
 ): NewsEditorialValidation {
-  const invalidCollection = invalidEditorialCollectionMessage(value);
-  if (invalidCollection) {
+  if (!Array.isArray(value)) {
     return {
       items: [],
-      issues: [draftIssue(-1, [], "invalid-draft", invalidCollection)]
+      issues: [draftIssue(-1, [], "invalid-draft", "editorial output must be an array")]
     };
   }
 
@@ -197,7 +198,8 @@ export function validateNewsEditorialDraft(
   const usedRefs = new Set<string>();
   const topicCounts = new Map<string, number>();
 
-  for (const [index, entry] of (value as unknown[]).entries()) {
+  const entries: readonly unknown[] = value;
+  for (const [index, entry] of entries.entries()) {
     const validated = validateNewsItem(entry, index, knownEvidence, enabledTopics);
     if ("issue" in validated) {
       issues.push(validated.issue);
