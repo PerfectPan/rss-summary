@@ -61,6 +61,19 @@ export { instantSchema } from "./application/services/cache-request.js";
 export { searchBudgetDefaults } from "./application/services/budget-defaults.js";
 export { SearchBudgetRepository, SearchProvider } from "./application/ports.js";
 export { retrySearchEffect } from "./application/services/with-retry.js";
+/** @internal */
+export { searchWithRetry } from "./application/services/with-retry.js";
+/** @internal */
+export { withBudget, type BudgetDriver } from "./application/services/with-budget.js";
+/** @internal */
+export {
+  cacheablePage,
+  presentCachedPage,
+  SearchBudget,
+  type BudgetLimits,
+  type BudgetState,
+  type CachedPage
+} from "./domain/budget/index.js";
 export {
   shouldFallbackOnSourceOutage,
   withFallback,

@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   checkLocalBoundaries,
   checkManifestIntegration,
+  checkValueImportCycles,
   type SourceInput,
   type Violation
 } from "../../infra/architecture/check.js";
@@ -320,8 +321,8 @@ const boundaryCases: readonly Case[] = [
       'import { HttpClient } from "effect/http";',
       'import { SearchProvider } from "../../../acquisition/index.js";',
       'import { canonicalizeUrl } from "../../../kernel/text.js";',
-      'import { asRecord } from "../../shared/json-record.js";',
-      "export const provider = [Layer, readFile, HttpClient, SearchProvider, canonicalizeUrl, asRecord];"
+      'import { toPlainObject } from "../../shared/json-record.js";',
+      "export const provider = [Layer, readFile, HttpClient, SearchProvider, canonicalizeUrl, toPlainObject];"
     ].join("\n")
   ),
   allowed(
@@ -348,15 +349,15 @@ const boundaryCases: readonly Case[] = [
     "integration service rejects sibling service import",
     PKG,
     fresh("src/integrations/doubao/client.ts"),
-    'import { parseGrokSearchStream } from "../grok/search/mapper.js";\nexport const provider = parseGrokSearchStream;\n',
+    'import { parseGrokSearchStream } from "../grok/index.js";\nexport const provider = parseGrokSearchStream;\n',
     "context-dependency"
   ),
   rejects(
     "integrations/shared rejects concrete service import",
     PKG,
     fresh("src/integrations/shared/http.ts"),
-    'import { fetchGitHubHome } from "../github/home-browser.js";\nexport const http = fetchGitHubHome;\n',
-    "context-dependency"
+    'import { fetchGitHubHome } from "../github/index.js";\nexport const http = fetchGitHubHome;\n',
+    "layer"
   ),
   rejects(
     "integration service rejects app import",
@@ -377,6 +378,7 @@ const boundaryCases: readonly Case[] = [
     PKG,
     fresh("src/integrations/doubao/client.ts"),
     'import { chromium } from "playwright";\nexport const provider = chromium;\n',
+    "external-dependency",
     "pinned"
   ),
   rejects(
@@ -392,7 +394,7 @@ const boundaryCases: readonly Case[] = [
     "acquisition infra rejects integrations import",
     PKG,
     fresh("src/acquisition/infra/factories/live.ts"),
-    'import { RssFeedLive } from "../../../integrations/rss/feed.js";\nexport const live = RssFeedLive;\n',
+    'import { RssFeedLive } from "../../../integrations/rss/index.js";\nexport const live = RssFeedLive;\n',
     "context-dependency"
   ),
   rejects(
@@ -406,7 +408,7 @@ const boundaryCases: readonly Case[] = [
     "editorial domain rejects integrations import",
     PKG,
     fresh("src/editorial/domain/news/policies/news-funnel.ts"),
-    'import { buildGrokXAccountAudit } from "../../../../integrations/grok/audit.js";\nexport const ranked = buildGrokXAccountAudit;\n',
+    'import { buildGrokXAccountAudit } from "../../../../integrations/grok/index.js";\nexport const ranked = buildGrokXAccountAudit;\n',
     "context-dependency"
   ),
 
@@ -422,6 +424,106 @@ const boundaryCases: readonly Case[] = [
     PKG,
     "src/editorial/domain/news/policies/news-funnel.test.ts",
     'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n'
+  ),
+
+  // Stage 4 stricter boundaries: context-kind, entry purity/exports, entries, syntax, globals, render, product->rivus
+  rejects(
+    "extension context rejects business domain directory",
+    PKG,
+    fresh("src/integrations/rss/domain/bad.ts"),
+    "export const bad = true;\n",
+    "context-kind"
+  ),
+  rejects(
+    "package entry rejects export star",
+    PKG,
+    "src/app/rivus/plugin.ts",
+    'export * from "./codex-reset.js";\n',
+    "entry-export"
+  ),
+  rejects(
+    "integration facade rejects export star",
+    PKG,
+    "src/integrations/rss/index.ts",
+    'export * from "./mapper.js";\n',
+    "facade-export-star"
+  ),
+  rejects(
+    "integration facade rejects local implementation export",
+    PKG,
+    "src/integrations/rss/index.ts",
+    "export const facadeLocalProbe = 1;\n",
+    "facade-purity"
+  ),
+  rejects(
+    "production file rejects importing package entry",
+    PKG,
+    fresh("src/app/products/news/flow.ts"),
+    'import { createRssSummaryPlugin } from "../../rivus/plugin.js";\nexport const plugin = createRssSummaryPlugin;\n',
+    "entry"
+  ),
+  rejects(
+    "production file rejects structural guard typeof-object and isRecord name",
+    PKG,
+    fresh("src/app/config/parse.ts"),
+    'export function isRecord(value: unknown): boolean { return typeof value === "object"; }\n',
+    "structural-guard"
+  ),
+  rejects(
+    "adapter rejects non-whitelisted effect import",
+    PKG,
+    fresh("src/editorial/domain/daily-ai/adapters/bad.ts"),
+    'import { Effect } from "effect";\nexport const eff = Effect;\n',
+    "domain-effect"
+  ),
+  rejects(
+    "domain rejects forbidden ambient global",
+    PKG,
+    fresh("src/editorial/domain/news/policies/news-funnel.ts"),
+    "export const pid = process.pid;\n",
+    "domain-global"
+  ),
+  rejects(
+    "domain rejects Schema decode call",
+    PKG,
+    fresh("src/editorial/domain/news/policies/news-funnel.ts"),
+    'import { Schema } from "effect";\nexport const decode = Schema.decodeUnknownOption(Schema.String);\n',
+    "external-dependency",
+    "model-decode"
+  ),
+  rejects(
+    "app-render rejects products, integrations, effect, and node builtins",
+    PKG,
+    fresh("src/app/render/layouts/bad.ts"),
+    [
+      'import { readFileSync } from "node:fs";',
+      'import { Effect } from "effect";',
+      'import { subscriptionEvidenceId } from "../../products/subscriptions/output.js";',
+      'import { resetClient } from "../../../integrations/shared/index.js";',
+      "export const bad = [readFileSync, Effect, subscriptionEvidenceId, resetClient];"
+    ].join("\n"),
+    "external-dependency",
+    "layer",
+    "node-builtin"
+  ),
+  rejects(
+    "app product rejects importing app-rivus and app-cli",
+    PKG,
+    fresh("src/app/products/news/flow.ts"),
+    [
+      'import { createCodexResetSchedule } from "../../rivus/codex-reset.js";',
+      'import { runRunsCommand } from "../../cli/runs.js";',
+      "export const bad = [createCodexResetSchedule, runRunsCommand];"
+    ].join("\n"),
+    "layer"
+  ),
+  rejects(
+    "extension service rejects direct playwright import",
+    PKG,
+    fresh("src/integrations/rss/client.ts"),
+    'import { chromium } from "playwright";\nexport const bad = chromium;\n',
+    "external-dependency",
+    "pinned"
   )
 ];
 
@@ -497,13 +599,38 @@ describe("architecture boundaries", () => {
     expect(result.exempted).toBe(0);
   }, 30_000);
 
-  it("keeps the whole src tree free of local structural, vocabulary, and sibling-test violations", () => {
-    const files = walk(join(root, "src")).map((path) => ({
+  it("keeps src and tests free of local structural, vocabulary, and test-isolation violations", () => {
+    const files = [...walk(join(root, "src")), ...walk(join(root, "tests"))].map((path) => ({
       path: relative(root, path).split("\\").join("/"),
       source: readFileSync(path, "utf8")
     }));
 
     expect(checkLocalBoundaries(files)).toEqual([]);
+  });
+
+  it("keeps production src tree free of value-import cycles", () => {
+    const files = walk(join(root, "src")).map((path) => ({
+      path: relative(root, path).split("\\").join("/"),
+      source: readFileSync(path, "utf8")
+    }));
+
+    expect(checkValueImportCycles(files)).toEqual([]);
+  });
+
+  it("detects value-import cycles while ignoring type-only imports", () => {
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import { b } from "./b.js";\nexport const a = b;\n' },
+        { path: "src/b.ts", source: 'import { a } from "./a.js";\nexport const b = a;\n' }
+      ])
+    ).toEqual([["src/a.ts", "src/b.ts"]]);
+
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import type { B } from "./b.js";\nexport type A = { b?: B };\n' },
+        { path: "src/b.ts", source: 'import { type A } from "./a.js";\nexport type B = { a?: A };\n' }
+      ])
+    ).toEqual([]);
   });
 
   it.each(boundaryCases)("$name", (entry) => {
@@ -689,23 +816,63 @@ describe("architecture boundaries", () => {
     ]);
   });
 
-  it("lets sibling tests reach integrations at file level", () => {
+  it("enforces facade-only integration imports for cross-module and support tests while allowing own-service tests", () => {
     expect(
       rulesOf(
         checkLocalBoundaries([
           {
             path: "src/integrations/glm/search/provider.test.ts",
-            source:
-              'import { parseGrokStream } from "../../grok/search/mapper.js";\nexport const suite = parseGrokStream;\n'
+            source: 'import { parseGlmSearch } from "./mapper.js";\nexport const own = parseGlmSearch;\n'
           },
           {
-            path: "src/editorial/domain/news/policies/rank.test.ts",
+            path: "src/integrations/glm/search/shared.test.ts",
             source:
-              'import { pageAudit } from "../../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
+              'import { toPlainObject } from "../../shared/json-record.js";\nexport const shared = toPlainObject;\n'
+          },
+          {
+            path: "tests/support/ok-suite.ts",
+            source: [
+              'import { collectRssFeeds } from "../../src/acquisition/index.js";',
+              'import { normalizeProvider } from "../../src/integrations/grok/index.js";',
+              'import { omitUndefined } from "../../src/kernel/index.js";',
+              "export const suite = [collectRssFeeds, normalizeProvider, omitUndefined];"
+            ].join("\n")
           }
         ])
       )
     ).toEqual([]);
+
+    const violations = checkLocalBoundaries([
+      {
+        path: "src/integrations/glm/search/provider.test.ts",
+        source:
+          'import { parseGrokStream } from "../../grok/search/mapper.js";\nexport const suite = parseGrokStream;\n'
+      },
+      {
+        path: "src/editorial/domain/news/policies/rank.test.ts",
+        source: 'import { pageAudit } from "../../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
+      },
+      {
+        path: "src/app/products/daily-ai/flow.test.ts",
+        source: 'import { generateNewsBrief } from "../news/flow.js";\nexport const bad = generateNewsBrief;\n'
+      },
+      {
+        path: "tests/support/bad-suite.ts",
+        source: [
+          'import { withBudget } from "../../src/acquisition/application/services/with-budget.js";',
+          'import { normalizeProvider } from "../../src/integrations/grok/identity.js";',
+          "export const bad = [withBudget, normalizeProvider];"
+        ].join("\n")
+      }
+    ]);
+
+    expect(violations.map((v) => `${v.file} ${v.rule}`)).toEqual([
+      "src/app/products/daily-ai/flow.test.ts cross-product-test",
+      "src/editorial/domain/news/policies/rank.test.ts deep-import",
+      "src/integrations/glm/search/provider.test.ts deep-import",
+      "tests/support/bad-suite.ts deep-import",
+      "tests/support/bad-suite.ts deep-import"
+    ]);
   });
 
   it("handles regex literals and template literals when scanning sibling-test imports", () => {

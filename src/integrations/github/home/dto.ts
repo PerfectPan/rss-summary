@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 import { load } from "cheerio";
 
 import { decodeSchema } from "../../shared/decode.js";
-import { asRecord, asRecordOrNull } from "../../shared/json-record.js";
+import { toPlainObject, toPlainObjectOrNull } from "../../shared/json-record.js";
 
 export type HomeFeedLinkSnapshot = {
   text: string;
@@ -80,14 +80,14 @@ function asString(value: unknown): string {
 /** A decoded snapshot, soft-casting anything the schema rejects. */
 export function homeSnapshot(input: unknown): HomeFeedCardSnapshot {
   const decoded = decodeSchema(snapshotSchema, input);
-  const raw = decoded._tag === "Ok" ? decoded.value : asRecord(input);
+  const raw = decoded._tag === "Ok" ? decoded.value : toPlainObject(input);
   const links = Option.getOrElse(decodeUnknownArray(raw.links), () => []);
   return {
     id: asString(raw.id),
-    card: asRecordOrNull(raw.card),
+    card: toPlainObjectOrNull(raw.card),
     text: asString(raw.text),
     links: links.map((link) => {
-      const record = asRecord(link);
+      const record = toPlainObject(link);
       return {
         text: asString(record.text),
         href: asString(record.href)

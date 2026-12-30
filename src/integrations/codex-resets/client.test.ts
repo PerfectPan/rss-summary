@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { backupPreview, preview } from "../../../tests/support/codex-reset.js";
-import { backupResets } from "./index.js";
+import { backupResets } from "./client.js";
 
 it("keeps a scheduled backup post without treating observations or forecasts as posts", async () => {
   const data = {

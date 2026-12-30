@@ -1,14 +1,20 @@
 import type { NewsBriefEdition, NewsSourceStatus, SelectedNewsStory } from "../../../editorial/index.js";
-import type { NewsTopic } from "../../products/news/output.js";
 import { displayTime, markdownLinkText } from "../markdown.js";
 import type { ViewDocument, ViewItem } from "../view.js";
+
+type NewsBriefViewTopic = {
+  id: string;
+  label: string;
+  icon: string;
+  enabled: boolean;
+};
 
 export type NewsBriefDocument = {
   day: string;
   edition: NewsBriefEdition;
   generatedAt: string;
   stories: SelectedNewsStory[];
-  topics: NewsTopic[];
+  topics: NewsBriefViewTopic[];
   warnings: string[];
   sourceStatus?: NewsSourceStatus;
   windowLabel: string;

@@ -1,8 +1,16 @@
-import type { IndustryBriefDocument } from "../../products/shared/industry.js";
+import type { CandidateProject } from "../../../editorial/index.js";
 import type { ViewDocument } from "../view.js";
 import { candidateBriefView } from "./candidate.js";
 
-export function industryView(document: IndustryBriefDocument): ViewDocument {
+export type IndustryBriefViewDocument = {
+  generatedAt: string;
+  displayDate?: string;
+  windowLabel?: string;
+  candidates: CandidateProject[];
+  audit?: unknown;
+};
+
+export function industryView(document: IndustryBriefViewDocument): ViewDocument {
   const date = document.displayDate ?? document.generatedAt.slice(0, 10);
   const publishableCount = document.candidates.filter((candidate) => candidate.category !== "paper").length;
   const pendingPapers = document.candidates.length - publishableCount;
@@ -24,6 +32,6 @@ export function industryView(document: IndustryBriefDocument): ViewDocument {
   });
 }
 
-export function renderJsonIndustryBrief(document: IndustryBriefDocument): string {
+export function renderJsonIndustryBrief(document: IndustryBriefViewDocument): string {
   return `${JSON.stringify(document, null, 2)}\n`;
 }

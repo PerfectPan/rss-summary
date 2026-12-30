@@ -154,7 +154,7 @@ function collectDigest(
 
     return yield* Effect.try({
       try: () => {
-        const eventWindow = resolveEventWindow(config);
+        const eventWindow = resolveEventWindow(config, new Date());
         const acquired = [...githubEvents, ...rssEvents].filter((entry) =>
           isWithinEventWindow(entry.card, eventWindow)
         );

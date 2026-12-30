@@ -43,8 +43,7 @@ import { loadNewsTopics } from "./topics.js";
 /** @internal */
 export type { NewsBriefEdition };
 
-/** @internal */
-export type RivusNewsBriefInput = {
+type RivusNewsBriefInput = {
   occurrence: string;
   edition: NewsBriefEdition;
   since?: string;

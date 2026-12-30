@@ -220,4 +220,34 @@ describe("markdown digest renderer", () => {
     expect(markdown).toContain("0 条更新 · 个人博客");
     expect(markdown).not.toContain("GitHub 账号：PerfectPan");
   });
+
+  it("forwards summaryFor to render editorial copy without product identity imports", () => {
+    const markdown = renderViewMarkdown(
+      digestView(
+        {
+          generatedAt: "2026-06-22T10:00:00Z",
+          username: "PerfectPan",
+          candidates: [
+            {
+              repo: "rss:https://deno.com/blog/v2.4",
+              source: "rss",
+              category: "article",
+              score: 70,
+              actors: ["Deno Blog"],
+              eventTypes: ["article"],
+              reasons: [],
+              events: [],
+              label: "Deno 2.4",
+              url: "https://deno.com/blog/v2.4",
+              description: "Original feed excerpt."
+            }
+          ]
+        },
+        { summaryFor: () => "精简后的编辑摘要。" }
+      )
+    );
+
+    expect(markdown).toContain("精简后的编辑摘要。");
+    expect(markdown).not.toContain("Original feed excerpt.");
+  });
 });

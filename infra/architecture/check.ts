@@ -1,7 +1,5 @@
-import { posix } from "node:path";
-
 import { checkManifest, missingBoundaryRules } from "@perfectpan/lint-config/boundaries";
-import { parseSync, Visitor } from "vite-plus";
+import { Visitor } from "vite-plus";
 import type { OxlintConfig } from "vite-plus/lint";
 
 import {
@@ -18,6 +16,7 @@ import {
   type AnyModule,
   type ModuleName
 } from "./boundaries.js";
+import { parseSource, resolveRelative, stripRootEscape } from "./cycles.js";
 
 export type SourceInput = {
   path: string;
@@ -47,25 +46,31 @@ function violation(file: string, rule: string, message: string): Violation {
 }
 
 function isModuleIndex(path: string): boolean {
-  return path.endsWith("/index.ts") && path.split("/").length === 3;
+  const parts = path.split("/");
+  return path.endsWith("/index.ts") && (parts.length === 3 || (parts[1] === integrationsModule && parts.length === 4));
+}
+
+function integrationServiceOf(path: string): string | undefined {
+  const parts = path.replace(/\\/gu, "/").split("/");
+  if (parts[0] === "src" && parts[1] === integrationsModule && parts.length >= 3) {
+    return parts[2];
+  }
+  return undefined;
+}
+
+function appProductOf(path: string): string | undefined {
+  const parts = path.replace(/\\/gu, "/").split("/");
+  if (parts[0] === "src" && parts[1] === "app" && parts[2] === "products" && parts.length >= 5) {
+    const product = parts[3];
+    if (product && product !== "shared") {
+      return product;
+    }
+  }
+  return undefined;
 }
 
 function isModuleName(value: string): value is ModuleName {
   return modules.some((name) => name === value);
-}
-
-function resolveRelative(file: string, specifier: string): string {
-  const target = posix.normalize(posix.join(posix.dirname(file), specifier)).replace(/\.js$/u, "");
-  return target.endsWith(".ts") ? target : `${target}.ts`;
-}
-
-/** Drop leading "../" run when it exactly reaches the repository root. */
-function stripRootEscape(path: string): string | undefined {
-  let current = path;
-  while (current.startsWith("../")) {
-    current = current.slice(3);
-  }
-  return current.startsWith("..") ? undefined : current;
 }
 
 function locatePlanned(moduleName: ModuleName, parts: string[], test: boolean): Location | undefined {
@@ -113,10 +118,7 @@ function locate(path: string): Location | undefined {
 
 /** Extracts static, re-export, dynamic, require, and type-level import specifiers via vite-plus's Oxc parser. */
 function readImportSpecifiers(filePath: string, source: string): string[] {
-  const parsed = parseSync(filePath, source);
-  if (parsed.errors.length > 0) {
-    throw new Error(`failed to parse ${filePath}: ${parsed.errors.map((error) => error.message).join("; ")}`);
-  }
+  const parsed = parseSource(filePath, source);
   const specifiers: string[] = [];
   for (const entry of parsed.module.staticImports) {
     specifiers.push(entry.moduleRequest.value);
@@ -288,36 +290,89 @@ function checkSourceVocabulary(file: SourceInput, location: Location): Violation
  * they may use `node:*`, Effect, and substitute layers — but they may not reach
  * into another module's internals: cross-module imports go through the module's
  * `index.ts` (any direction, because tests legitimately verify combinations of
- * modules). Shared suites under `tests/support/` are the only files outside
- * `src/` they may import.
+ * modules). Product tests may not import another product's files, and
+ * cross-module tests importing `integrations/<service>` must go through its
+ * `index.ts` facade. `tests/support/` helpers are likewise restricted to
+ * facades (except `src/kernel` and `src/integrations/shared/index.ts`).
  */
-function checkTestImports(file: SourceInput, location: Location): Violation[] {
+function checkSupportImport(filePath: string, target: Location, targetPath: string): Violation | undefined {
+  if (target.module === "kernel" || isModuleIndex(targetPath)) {
+    return undefined;
+  }
+  const label =
+    target.module === integrationsModule ? `integrations/${integrationServiceOf(targetPath) ?? ""}` : target.module;
+  return violation(filePath, "deep-import", `tests/support may import ${label} only through index.ts`);
+}
+
+function checkIntegrationTestImport(
+  filePath: string,
+  location: Location,
+  sourceService: string | undefined,
+  targetPath: string
+): Violation | undefined {
+  const targetService = integrationServiceOf(targetPath);
+  if (
+    location.module === integrationsModule &&
+    (targetService === "shared" || (sourceService !== undefined && targetService === sourceService))
+  ) {
+    return undefined;
+  }
+  if (isModuleIndex(targetPath)) {
+    return undefined;
+  }
+  return violation(
+    filePath,
+    "deep-import",
+    `tests may import integrations/${targetService ?? ""} only through index.ts`
+  );
+}
+
+function checkSingleTestImport(
+  filePath: string,
+  location: Location | undefined,
+  specifier: string
+): Violation | undefined {
+  if (!specifier.startsWith(".")) {
+    return undefined;
+  }
+  const targetPath = stripRootEscape(resolveRelative(filePath, specifier));
+  if (targetPath !== undefined && targetPath.startsWith("tests/support/")) {
+    return undefined;
+  }
+  const target = targetPath === undefined ? undefined : locate(targetPath);
+  if (!target || targetPath === undefined) {
+    return violation(filePath, "relative-escape", `${specifier} leaves src/`);
+  }
+  if (!location) {
+    return checkSupportImport(filePath, target, targetPath);
+  }
+  if (target.module === integrationsModule) {
+    return checkIntegrationTestImport(filePath, location, integrationServiceOf(filePath), targetPath);
+  }
+  const sourceProduct = appProductOf(filePath);
+  if (target.module === "app" && sourceProduct !== undefined) {
+    const targetProduct = appProductOf(targetPath);
+    if (targetProduct !== undefined && targetProduct !== sourceProduct) {
+      return violation(
+        filePath,
+        "cross-product-test",
+        `product test (${sourceProduct}) may not import another product (${targetProduct})`
+      );
+    }
+    return undefined;
+  }
+  if (target.module === location.module || isModuleIndex(targetPath)) {
+    return undefined;
+  }
+  return violation(filePath, "deep-import", `tests may import ${target.module} only through index.ts`);
+}
+
+function checkTestImports(file: SourceInput, location: Location | undefined): Violation[] {
   const violations: Violation[] = [];
   for (const specifier of readImportSpecifiers(file.path, file.source)) {
-    if (!specifier.startsWith(".")) {
-      continue;
-    }
-    const resolved = resolveRelative(file.path, specifier);
-    const targetPath = stripRootEscape(resolved);
-    if (targetPath !== undefined && targetPath.startsWith("tests/support/")) {
-      continue;
-    }
-    const target = targetPath === undefined ? undefined : locate(targetPath);
-    if (!target) {
-      violations.push(violation(file.path, "relative-escape", `${specifier} leaves src/`));
-      continue;
-    }
-    // Integrations are test-visible at file level: sibling tests substitute
-    // transports and assert against mapper output, and business-module tests
-    // verify combinations against the same anti-corruption layer the app uses.
-    if (target.module === integrationsModule) {
-      continue;
-    }
-    if (target.module === location.module) {
-      continue;
-    }
-    if (!isModuleIndex(targetPath!)) {
-      violations.push(violation(file.path, "deep-import", `tests may import ${target.module} only through index.ts`));
+    const issue = checkSingleTestImport(file.path, location, specifier);
+    if (issue) {
+      violations.push(issue);
     }
   }
   return violations;
@@ -326,12 +381,17 @@ function checkTestImports(file: SourceInput, location: Location): Violation[] {
 /**
  * Checks the repository-local invariants that sit outside `@perfectpan/lint-config/boundaries`:
  * directory layout (`concept-structure`, `application-root`, `infra-root`), business-module
- * `source-vocabulary`, and sibling-test cross-module import isolation.
+ * `source-vocabulary`, sibling-test cross-module/cross-product isolation, and `tests/support/`
+ * facade-only imports.
  */
 export function checkLocalBoundaries(files: readonly SourceInput[]): Violation[] {
   const violations: Violation[] = [];
   for (const file of files) {
     violations.push(...checkStructure(file.path));
+    if (file.path.startsWith("tests/support/")) {
+      violations.push(...checkTestImports(file, undefined));
+      continue;
+    }
     const location = locate(file.path);
     if (!location) {
       continue;
@@ -346,6 +406,8 @@ export function checkLocalBoundaries(files: readonly SourceInput[]): Violation[]
     `${left.file}\0${left.rule}\0${left.message}`.localeCompare(`${right.file}\0${right.rule}\0${right.message}`)
   );
 }
+
+export { checkValueImportCycles } from "./cycles.js";
 
 /** Validates the shared BoundaryManifest on disk and verifies `vite.config.ts` wires it cleanly. */
 export function checkManifestIntegration(lintConfig: OxlintConfig | undefined): {

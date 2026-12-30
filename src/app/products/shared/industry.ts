@@ -46,7 +46,7 @@ export function collectIndustryBrief(
     return yield* Effect.try({
       try: () => {
         const sourceEvents = sourceCollection.acquired;
-        const eventWindow = resolveEventWindow(config);
+        const eventWindow = resolveEventWindow(config, new Date());
         const acquired = sourceEvents.filter((entry) => isWithinEventWindow(entry.card, eventWindow));
 
         const { rankedCandidates, allCandidates } = scoreAcquiredCandidates(

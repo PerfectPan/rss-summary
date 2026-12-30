@@ -24,14 +24,14 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   );
 }
 
-export function asRecord(value: unknown): Record<string, unknown> {
+export function toPlainObject(value: unknown): Record<string, unknown> {
   if (!isPlainObject(value)) {
     return {};
   }
   return value;
 }
 
-export function asRecordOrNull(value: unknown): Record<string, unknown> | null {
+export function toPlainObjectOrNull(value: unknown): Record<string, unknown> | null {
   return isPlainObject(value) ? value : null;
 }
 

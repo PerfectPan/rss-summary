@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 
-import { asRecord } from "../shared/json-record.js";
+import { toPlainObject } from "../shared/json-record.js";
 
 const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 const decodeString = Schema.decodeUnknownOption(Schema.String);
@@ -40,7 +40,7 @@ function consumeSseEvents(buffer: string, id: number): { message: Record<string,
     if (!data) {
       continue;
     }
-    const message = asRecord(JSON.parse(data));
+    const message = toPlainObject(JSON.parse(data));
     if (message.id === id) {
       return { message, rest };
     }
@@ -77,7 +77,7 @@ async function readMessage(response: Response, id: number): Promise<Record<strin
       }
     }
     if (!sse) {
-      const message = asRecord(JSON.parse(buffer));
+      const message = toPlainObject(JSON.parse(buffer));
       if (message.id === id) {
         return message;
       }
@@ -135,7 +135,7 @@ export async function callMcpTool(
     if (message.error) {
       throw new Error("GLM MCP rejected the request.");
     }
-    return asRecord(message.result);
+    return toPlainObject(message.result);
   };
   const initialized = await request(
     "initialize",
@@ -158,7 +158,7 @@ export async function callMcpTool(
   const blocks = Option.getOrElse(decodeUnknownArray(result.content), () => []);
   let textPayload: string | undefined;
   for (const candidate of blocks) {
-    const block = decodeTextBlock(asRecord(candidate));
+    const block = decodeTextBlock(toPlainObject(candidate));
     if (Option.isSome(block)) {
       textPayload = block.value.text;
       break;

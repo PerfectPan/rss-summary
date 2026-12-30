@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { preview } from "../../../tests/support/codex-reset.js";
-import { scheduledResets } from "./index.js";
+import { scheduledResets } from "./client.js";
 
 it("selects pending announcements even when the page also contains historical resets", async () => {
   const items = [

@@ -38,37 +38,13 @@ describe("app/render/news-render", () => {
             id: "technology",
             label: "科技新闻",
             icon: "💻",
-            enabled: true,
-            sourcePolicy: "authoritative",
-            maxItems: 3,
-            queries: [
-              {
-                id: "ai-release",
-                text: "AI",
-                intent: "model-release",
-                subjectAny: ["AI"],
-                eventAny: ["发布"],
-                excludedAny: []
-              }
-            ]
+            enabled: true
           },
           {
             id: "empty",
             label: "空主题",
             icon: "📰",
-            enabled: true,
-            sourcePolicy: "authoritative",
-            maxItems: 3,
-            queries: [
-              {
-                id: "empty-query",
-                text: "x",
-                intent: "developer-change",
-                subjectAny: ["x"],
-                eventAny: ["发布"],
-                excludedAny: []
-              }
-            ]
+            enabled: true
           }
         ],
         warnings: ["某源：1 个查询暂不可用"],
@@ -132,10 +108,7 @@ it("does not present incomplete collection as no news and keeps recovery informa
           id: "security",
           label: "基础设施与安全事件",
           icon: "🛡️",
-          enabled: true,
-          sourcePolicy: "news",
-          maxItems: 2,
-          queries: []
+          enabled: true
         }
       ],
       stories: [

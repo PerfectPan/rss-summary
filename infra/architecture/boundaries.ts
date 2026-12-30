@@ -1,7 +1,7 @@
 /**
  * Authoritative module, layer, product, and integration dependency rules
  * (enforced by `@perfectpan/lint-config/boundaries` via `vite.config.ts`,
- * plus local layout/vocabulary/sibling-test checks in `scripts/architecture/check.ts`).
+ * plus local layout/vocabulary/test-isolation/cycle checks in `infra/architecture/check.ts`).
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,44 +44,31 @@ const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
 
 const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
 
-const integrationDependsOn = ["kernel", "acquisition", "reading", "editorial", "delivery"] as const;
+const businessContexts = ["acquisition", "reading", "editorial", "delivery"] as const;
 
 const allContextRefs = [
-  "context:kernel",
-  "context:acquisition",
-  "context:reading",
-  "context:editorial",
-  "context:delivery",
-  "context:integrations/shared",
+  ...businessContexts.map((context) => `context:${context}` as const),
   ...integrationServices.map((service) => `context:integrations/${service}` as const)
 ] as const;
 
 const productAreaNames = products.map((product) => `app-products-${product}` as const);
 
-const integrationContexts: Record<string, ContextRule> = {
-  "integrations/shared": {
-    kind: "integration",
-    entry: false,
-    dependsOn: [...integrationDependsOn]
-  },
-  ...Object.fromEntries(
-    integrationServices.map((service): [string, ContextRule] => [
-      `integrations/${service}`,
-      {
-        kind: "integration",
-        entry: false,
-        dependsOn: [...integrationDependsOn, "integrations/shared"]
-      }
-    ])
-  )
-};
+const integrationContexts: Record<string, ContextRule> = Object.fromEntries(
+  integrationServices.map((service): [string, ContextRule] => [
+    `integrations/${service}`,
+    {
+      kind: "extension",
+      entry: "index.ts",
+      dependsOn: [...businessContexts]
+    }
+  ])
+);
 
 const appExternals = [...effectPackages, ...rivusPackages] as const;
 
 const appNonProductAreaDefs = [
   ["app-cli", "src/app/cli"],
   ["app-config", "src/app/config"],
-  ["app-render", "src/app/render"],
   ["app-rivus", "src/app/rivus"],
   ["app-layers", "src/app/layers.ts"],
   ["app-runtime", "src/app/runtime.ts"],
@@ -89,14 +76,21 @@ const appNonProductAreaDefs = [
 ] as const;
 
 const appNonProductAreaNames = appNonProductAreaDefs.map(([name]) => name);
-const appBaseAreaNames = appNonProductAreaNames.filter((name) => name !== "app-products-index");
 
 const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
   appNonProductAreaDefs.map(([name, path]): [string, AreaRule] => [
     name,
     {
       path,
-      imports: [...appNonProductAreaNames, "app-products-shared", ...productAreaNames, ...allContextRefs],
+      imports: [
+        "shared",
+        "integrations-shared",
+        "app-render",
+        ...appNonProductAreaNames,
+        "app-products-shared",
+        ...productAreaNames,
+        ...allContextRefs
+      ],
       external: appExternals,
       workspace: "none",
       nodeBuiltins: true
@@ -104,10 +98,21 @@ const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
   ])
 );
 
+const appProductBaseImports = [
+  "shared",
+  "integrations-shared",
+  "app-config",
+  "app-render",
+  "app-layers",
+  "app-runtime",
+  "app-products-shared",
+  ...allContextRefs
+] as const;
+
 const productAreas: Record<string, AreaRule> = {
   "app-products-shared": {
     path: "src/app/products/shared",
-    imports: [...appBaseAreaNames, "app-products-shared", ...allContextRefs],
+    imports: [...appProductBaseImports],
     external: appExternals,
     workspace: "none",
     nodeBuiltins: true
@@ -117,7 +122,7 @@ const productAreas: Record<string, AreaRule> = {
       `app-products-${product}`,
       {
         path: `src/app/products/${product}`,
-        imports: [...appBaseAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
+        imports: [...appProductBaseImports, `app-products-${product}`],
         external: appExternals,
         workspace: "none",
         nodeBuiltins: true
@@ -125,6 +130,42 @@ const productAreas: Record<string, AreaRule> = {
     ])
   )
 };
+
+// Decoding and judging calls only; `decodeTo`/`encodeTo` combinators and `isInt`-style checks stay legal.
+const SCHEMA_DECODE_CALL =
+  "CallExpression[callee.object.name=/^(Schema|SchemaParser)$/][callee.property.name=/^((decode|decodeUnknown|encode|encodeUnknown)(Effect|Exit|Option|Promise|Result|Sync)|is|asserts)$/]";
+const SCHEMA_ALIAS_IMPORT =
+  "ImportDeclaration[source.value='effect'] > ImportSpecifier[imported.name='Schema'][local.name!='Schema'] , ImportDeclaration[source.value='effect'] > ImportSpecifier[imported.name='SchemaParser'][local.name!='SchemaParser']";
+
+const structuralGuardSelectors = [
+  "BinaryExpression[operator=/^[!=]==?$/][left.operator='typeof'][right.value='object'] , BinaryExpression[operator=/^[!=]==?$/][right.operator='typeof'][left.value='object']",
+  ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(isRecord|asRecord|isJsonObject|isObjectRecord)$/] , CallExpression[callee.object.name='Schema'][callee.property.name='is'][arguments.0.callee.object.name='Schema'][arguments.0.callee.property.name='Record'][arguments.0.arguments.0.property.name='String'][arguments.0.arguments.1.property.name='Unknown']"
+];
+
+const domainForbiddenGlobals = [
+  "Buffer",
+  "__dirname",
+  "__filename",
+  "clearImmediate",
+  "clearInterval",
+  "clearTimeout",
+  "console",
+  "fetch",
+  "global",
+  "localStorage",
+  "navigator",
+  "performance",
+  "process",
+  "queueMicrotask",
+  "require",
+  "sessionStorage",
+  "setImmediate",
+  "setInterval",
+  "setTimeout",
+  "WebSocket",
+  "Worker",
+  "XMLHttpRequest"
+] as const;
 
 export const boundaries: BoundaryManifest = {
   root,
@@ -134,35 +175,77 @@ export const boundaries: BoundaryManifest = {
       folder: ".",
       external: [...effectPackages, ...rivusPackages, ...infraPackages, "playwright"],
       dependsOn: [],
+      exports: {
+        "./rivus-plugin": "value",
+        "./rivus-schedules": "value"
+      },
+      entries: [
+        { file: "src/app/cli/main.ts", exportStar: false },
+        { file: "src/app/rivus/plugin.ts", exportStar: false },
+        { file: "src/app/rivus/schedules.ts", exportStar: false }
+      ],
       contexts: {
-        kernel: {
-          kind: "kernel",
-          entry: false,
+        acquisition: {
+          kind: "business",
+          entry: "index.ts",
           dependsOn: []
         },
-        acquisition: {
-          kind: "module",
-          entry: "index.ts",
-          dependsOn: ["kernel"]
-        },
         reading: {
-          kind: "module",
+          kind: "business",
           entry: "index.ts",
-          dependsOn: ["kernel"]
+          dependsOn: []
         },
         editorial: {
-          kind: "module",
+          kind: "business",
           entry: "index.ts",
-          dependsOn: ["kernel", { context: "acquisition", kind: "type" }, { context: "reading", kind: "type" }]
+          dependsOn: [
+            { context: "acquisition", kind: "type" },
+            { context: "reading", kind: "type" }
+          ]
         },
         delivery: {
-          kind: "module",
+          kind: "business",
           entry: "index.ts",
-          dependsOn: ["kernel"]
+          dependsOn: []
         },
         ...integrationContexts
       },
       areas: {
+        shared: {
+          path: "src/kernel",
+          imports: ["shared"],
+          external: false,
+          workspace: "none",
+          nodeBuiltins: false
+        },
+        "integrations-shared": {
+          path: "src/integrations/shared",
+          imports: ["shared", "integrations-shared", ...businessContexts.map((c) => `context:${c}` as const)],
+          external: [...effectPackages, ...infraPackages, "playwright"],
+          workspace: "none",
+          nodeBuiltins: true
+        },
+        "app-render": {
+          path: "src/app/render",
+          imports: ["shared", "app-render", ...businessContexts.map((c) => `context:${c}` as const)],
+          external: false,
+          workspace: "none",
+          nodeBuiltins: false
+        },
+        entry: {
+          imports: [
+            "shared",
+            "integrations-shared",
+            "app-render",
+            ...appNonProductAreaNames,
+            "app-products-shared",
+            ...productAreaNames,
+            ...allContextRefs
+          ],
+          external: appExternals,
+          workspace: "none",
+          nodeBuiltins: true
+        },
         ...appNonProductAreas,
         ...productAreas
       }
@@ -171,67 +254,81 @@ export const boundaries: BoundaryManifest = {
   layers: {
     domain: {
       path: "domain",
-      imports: ["domain"],
+      imports: ["domain", "area:shared"],
       external: false,
       workspace: "none",
-      upstream: "value",
-      nodeBuiltins: false,
-      kindGated: false
+      upstream: "type",
+      nodeBuiltins: false
     },
     adapters: {
       path: "domain/*/adapters",
-      imports: ["domain", "adapters"],
+      imports: ["domain", "adapters", "area:shared"],
       external: ["effect"],
       workspace: "none",
       upstream: "type",
-      nodeBuiltins: false,
-      kindGated: false
+      nodeBuiltins: false
     },
     application: {
       path: "application",
-      imports: ["domain", "adapters", "application"],
+      imports: ["domain", "adapters", "application", "area:shared"],
       external: effectPackages,
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: false,
-      kindGated: false
+      nodeBuiltins: false
     },
     infra: {
       path: "infra",
-      imports: ["domain", "adapters", "application", "infra"],
+      imports: ["domain", "adapters", "application", "infra", "area:shared"],
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: true,
-      kindGated: false
+      nodeBuiltins: true
     },
-    kernel: {
+    lib: {
+      path: "lib",
+      imports: ["lib", "area:shared"],
+      external: ["effect"],
+      workspace: "none",
+      upstream: "type",
+      nodeBuiltins: false
+    },
+    extension: {
       path: ".",
-      imports: ["kernel"],
-      external: false,
+      imports: ["extension", "area:shared", "area:integrations-shared"],
+      external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: false,
-      kindGated: false
-    },
-    integration: {
-      path: ".",
-      imports: ["integration"],
-      external: [...effectPackages, ...infraPackages, "playwright"],
-      workspace: "none",
-      upstream: "value",
-      nodeBuiltins: true,
-      kindGated: false
+      nodeBuiltins: true
     }
   },
   kinds: {
-    kernel: ["kernel"],
-    module: ["domain", "adapters", "application", "infra"],
-    integration: ["integration"]
+    business: ["domain", "adapters", "application", "infra", "lib"],
+    technical: ["lib", "infra"],
+    extension: ["extension"]
   },
   pinned: {
     playwright: ["src/integrations/shared/browser.ts"]
   },
+  importNames: [
+    {
+      specifier: "effect",
+      allow: ["Schema", "SchemaIssue", "Result"],
+      tag: "domain-effect",
+      in: { layers: ["adapters", "lib"] }
+    }
+  ],
+  globals: [
+    {
+      names: domainForbiddenGlobals,
+      tag: "domain-global",
+      in: { layers: ["domain", "adapters", "lib"] }
+    },
+    {
+      names: domainForbiddenGlobals,
+      tag: "domain-global",
+      in: { areas: ["shared", "app-render"] }
+    }
+  ],
   syntax: [
     {
       tag: "effect-run",
@@ -241,12 +338,21 @@ export const boundaries: BoundaryManifest = {
     },
     {
       tag: "clock",
-      message: "domain/ may not call Date.now() or new Date() without arguments",
+      message: "pure layers may not call Date.now() or new Date() without arguments",
       selectors: [
         "NewExpression[callee.name='Date'][arguments.length=0]",
         "CallExpression[callee.object.name='Date'][callee.property.name='now']"
       ],
-      in: { layers: ["domain"] }
+      in: { layers: ["domain", "adapters", "lib"] }
+    },
+    {
+      tag: "clock",
+      message: "pure layers may not call Date.now() or new Date() without arguments",
+      selectors: [
+        "NewExpression[callee.name='Date'][arguments.length=0]",
+        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
+      ],
+      in: { areas: ["shared", "app-render"] }
     },
     {
       tag: "process-env",
@@ -259,6 +365,44 @@ export const boundaries: BoundaryManifest = {
       message: "application/ may not call console",
       selectors: ["MemberExpression[object.name='console'][property.name=/^(?:debug|error|info|log|warn)$/]"],
       in: { layers: ["application"] }
+    },
+    {
+      tag: "model-decode",
+      message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
+      selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
+      in: { layers: ["domain"] }
+    },
+    {
+      tag: "model-decode",
+      message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
+      selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
+      in: { areas: ["shared", "app-render"] }
+    },
+    {
+      tag: "structural-guard",
+      message:
+        "decode unknown data at its entry with Effect Schema; avoid typeof-object checks, record-guard names, or Schema.is(Schema.Record(String, Unknown))",
+      selectors: structuralGuardSelectors,
+      in: { packages: ["rss-summary"] }
+    },
+    {
+      tag: "facade-export-star",
+      message: "context facades must list re-exported names explicitly instead of export *",
+      selectors: ["ExportAllDeclaration"],
+      in: { layers: ["public"] }
+    },
+    {
+      tag: "facade-purity",
+      message: "context facades may only re-export names from their owners",
+      selectors: [
+        "ImportDeclaration",
+        "ExportDefaultDeclaration",
+        "ExportNamedDeclaration[source=null]",
+        "Program > VariableDeclaration",
+        "Program > FunctionDeclaration",
+        "Program > ClassDeclaration"
+      ],
+      in: { layers: ["public"] }
     }
   ]
 };

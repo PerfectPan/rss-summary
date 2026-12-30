@@ -98,7 +98,7 @@ function resolveExplicitWindow(sinceValue: string | undefined, untilValue: strin
   };
 }
 
-export function resolveEventWindow(config: EventWindowConfig, now = new Date()): EventWindow {
+export function resolveEventWindow(config: EventWindowConfig, now: Date): EventWindow {
   if (config.since || config.until) {
     return resolveExplicitWindow(config.since, config.until);
   }

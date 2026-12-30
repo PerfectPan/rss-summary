@@ -11,7 +11,7 @@ import {
   validateResearchUrl,
   type VideoVisuals
 } from "../../reading/index.js";
-import { asRecord, text } from "../shared/json-record.js";
+import { text, toPlainObject } from "../shared/json-record.js";
 import { captureVideoFrames } from "./frames.js";
 
 type RunCommand = (
@@ -56,7 +56,7 @@ function parseTranscriptOutput(
     }
     transcript = stdout.trim().slice("Transcript:".length).trim();
   } else {
-    const extracted = asRecord(asRecord(JSON.parse(stdout)).extracted);
+    const extracted = toPlainObject(toPlainObject(JSON.parse(stdout)).extracted);
     const source = text(extracted.transcriptSource);
     if (
       !source ||

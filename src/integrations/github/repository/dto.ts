@@ -3,7 +3,7 @@ import { Option, Schema } from "effect";
 import type { PullRequestDetails, RepositoryMetadata } from "../../../acquisition/index.js";
 
 import { decodeSchema } from "../../shared/decode.js";
-import { asRecord } from "../../shared/json-record.js";
+import { toPlainObject } from "../../shared/json-record.js";
 
 const nullable = Schema.NullOr(Schema.Unknown);
 const repositorySchema = Schema.Struct({
@@ -41,7 +41,7 @@ function asNullableString(value: unknown): string | undefined {
 /** Repository metadata, soft-casting fields the schema rejects. */
 export function repositoryMetadata(input: unknown): RepositoryMetadata {
   const decoded = decodeSchema(repositorySchema, input);
-  const raw = decoded._tag === "Ok" ? decoded.value : asRecord(input);
+  const raw = decoded._tag === "Ok" ? decoded.value : toPlainObject(input);
   const topics = Option.getOrElse(decodeUnknownArray(raw.topics), () => []).flatMap((topic) => {
     const decodedTopic = decodeString(topic);
     return Option.isSome(decodedTopic) ? [decodedTopic.value] : [];
@@ -59,7 +59,7 @@ export function repositoryMetadata(input: unknown): RepositoryMetadata {
 
 export function pullRequestDetails(input: unknown): PullRequestDetails {
   const decoded = decodeSchema(pullRequestSchema, input);
-  const raw = decoded._tag === "Ok" ? decoded.value : asRecord(input);
+  const raw = decoded._tag === "Ok" ? decoded.value : toPlainObject(input);
   return {
     title: asNullableString(raw.title) ?? "",
     htmlUrl: asNullableString(raw.html_url) ?? "",
@@ -70,9 +70,9 @@ export function pullRequestDetails(input: unknown): PullRequestDetails {
 export function followingLogins(input: unknown): string[] {
   const decoded = decodeSchema(Schema.Array(accountSchema), input);
   const rows =
-    decoded._tag === "Ok" ? decoded.value : Option.getOrElse(decodeUnknownArray(input), () => []).map(asRecord);
+    decoded._tag === "Ok" ? decoded.value : Option.getOrElse(decodeUnknownArray(input), () => []).map(toPlainObject);
   return rows.flatMap((row) => {
-    const login = decodeString(asRecord(row).login);
+    const login = decodeString(toPlainObject(row).login);
     return Option.isSome(login) && login.value.length > 0 ? [login.value] : [];
   });
 }

@@ -5,7 +5,7 @@ import { Option, Schema } from "effect";
 
 import { omitUndefined } from "../../kernel/index.js";
 import type { DocumentMaterials, VideoFrame, VideoVisuals } from "../../reading/index.js";
-import { asRecord, text } from "../shared/json-record.js";
+import { text, toPlainObject } from "../shared/json-record.js";
 
 type VideoMaterials = DocumentMaterials;
 
@@ -36,7 +36,7 @@ const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknow
 const decodeSummaryOutput = Schema.decodeUnknownOption(Schema.Struct({ summary: Schema.String }));
 
 async function validateVideoFrame(value: unknown, realDirectory: string, indices: Set<number>): Promise<VideoFrame> {
-  const decoded = decodeVideoFrameInput(asRecord(value));
+  const decoded = decodeVideoFrameInput(toPlainObject(value));
   if (Option.isNone(decoded) || indices.has(decoded.value.index)) {
     throw new Error("Invalid frame reference.");
   }
@@ -84,8 +84,8 @@ async function extractVideoFrames(options: CaptureVideoFramesOptions, directory:
     ],
     options.timeoutMs
   );
-  const result = asRecord(JSON.parse(stdout));
-  const slides = decodeUnknownArray(asRecord(result.slides).slides);
+  const result = toPlainObject(JSON.parse(stdout));
+  const slides = decodeUnknownArray(toPlainObject(result.slides).slides);
   if (result.ok !== true || Option.isNone(slides) || slides.value.length < 1 || slides.value.length > 6) {
     throw new Error("No bounded frame result.");
   }
@@ -117,18 +117,18 @@ async function analyzeFrameVisual(
     ],
     timeout
   );
-  const output = asRecord(JSON.parse(stdout));
+  const output = toPlainObject(JSON.parse(stdout));
   const summaryOutput = decodeSummaryOutput(output);
   if (Option.isNone(summaryOutput)) {
     throw new Error("Missing visual analysis.");
   }
-  const analysis = asRecord(JSON.parse(summaryOutput.value.summary));
+  const analysis = toPlainObject(JSON.parse(summaryOutput.value.summary));
   const description = text(analysis.text);
   if (analysis.status !== "ok" || !description || description.length < 8 || description.length > 500) {
     throw new Error("No usable visual evidence.");
   }
   frame.visualText = description;
-  const model = text(asRecord(output.llm).model);
+  const model = text(toPlainObject(output.llm).model);
   if (model) {
     frame.visionModel = model.slice(0, 120);
   }

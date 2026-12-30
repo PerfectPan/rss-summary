@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 
-import { asRecord } from "../../shared/json-record.js";
+import { toPlainObject } from "../../shared/json-record.js";
 
 const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 const decodeString = Schema.decodeUnknownOption(Schema.String);
@@ -11,7 +11,7 @@ export function glmResultList(value: unknown): Record<string, unknown>[] {
   if (Option.isNone(decoded)) {
     throw new Error("GLM search returned an invalid result list.");
   }
-  return decoded.value.map(asRecord);
+  return decoded.value.map(toPlainObject);
 }
 
 export function text(value: unknown): string {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { CollectedRivusNewsBrief } from "../products/news/flow.js";
-import { createRivusNewsExecutor } from "./news-phase.js";
+import type { CollectedRivusNewsBrief } from "./flow.js";
+import { createRivusNewsExecutor } from "./phases.js";
 
 function newsCollectedFixture(): CollectedRivusNewsBrief {
   const topics = [

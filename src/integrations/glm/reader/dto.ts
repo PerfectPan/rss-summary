@@ -1,12 +1,12 @@
 import { Option, Schema } from "effect";
 
-import { asRecord } from "../../shared/json-record.js";
+import { toPlainObject } from "../../shared/json-record.js";
 
 const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 /** The webReader tool returns `{ title, url, content, metadata }`. */
 export function readerPayload(value: unknown): Record<string, unknown> {
-  return asRecord(value);
+  return toPlainObject(value);
 }
 
 export function text(value: unknown): string {

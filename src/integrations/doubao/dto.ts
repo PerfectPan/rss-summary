@@ -3,7 +3,7 @@ import { Option, Schema } from "effect";
 import { NewsSearchError, type SearchPage, type SearchResult } from "../../acquisition/index.js";
 import type { Item } from "../../acquisition/index.js";
 
-import { asRecord, number, text } from "../shared/json-record.js";
+import { number, text, toPlainObject } from "../shared/json-record.js";
 import { itemFromDoubao } from "./mapper.js";
 
 export class DoubaoSearchError extends NewsSearchError {
@@ -22,7 +22,7 @@ function parseDoubaoResult(
   value: unknown,
   fallbackRankPosition: number
 ): { result: SearchResult; item: Item } | undefined {
-  const record = asRecord(value);
+  const record = toPlainObject(value);
   const id = text(record.Id);
   const title = text(record.Title);
   const url = text(record.Url);
@@ -50,16 +50,16 @@ function parseDoubaoResult(
 const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 
 export function parseDoubaoResponse(value: unknown, retryAfterMs?: number): DoubaoAcquired {
-  const root = asRecord(value);
-  const metadata = asRecord(root.ResponseMetadata);
-  const error = asRecord(metadata.Error);
+  const root = toPlainObject(value);
+  const metadata = toPlainObject(root.ResponseMetadata);
+  const error = toPlainObject(metadata.Error);
   if (Object.keys(error).length > 0) {
     const code = text(error.Code) ?? text(error.CodeN) ?? "unknown";
     const message = text(error.Message) ?? "unknown error";
     throw new DoubaoSearchError(code, message, { retryAfterMs });
   }
 
-  const result = asRecord(root.Result);
+  const result = toPlainObject(root.Result);
   const webResults = decodeUnknownArray(result.WebResults);
   const parsed = Option.isSome(webResults)
     ? webResults.value.flatMap((item, index) => {

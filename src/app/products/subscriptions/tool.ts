@@ -1,117 +1,14 @@
-import { Effect } from "effect";
-
-import type { DigestDocument } from "./output.js";
-import { subscriptionSummaryMaxLength } from "../../../editorial/index.js";
-import { omitUndefined, shiftCalendarDay } from "../../../kernel/index.js";
-import { runPluginEffect } from "../../runtime.js";
-import { loadEnvConfig, type AppConfig } from "../../config/env.js";
-import { buildDigestDocument } from "./flow.js";
 import type { RivusToolDescriptor } from "@rivus/agent";
 
-import { createRivusSubscriptionExecutor } from "../../rivus/phases.js";
-import { digestView } from "../../render/layouts/digest.js";
-import { renderViewMarkdown } from "../../render/markdown.js";
-import {
-  assertCalendarDay,
-  assertNotBothDayAndOccurrence,
-  briefBaseInput,
-  occurrenceDayOf,
-  optionalBoolean,
-  optionalToolInput,
-  rivusToolResult,
-  type RivusToolResult
-} from "../shared/tool.js";
+import { subscriptionSummaryMaxLength } from "../../../editorial/index.js";
+import { omitUndefined } from "../../../kernel/index.js";
+import { createRivusSubscriptionExecutor, generateRivusDigest, type RivusDigestResult } from "./phases.js";
 
 export const RSS_SUMMARY_TOOL_ID = "rss-summary/generate-digest";
 
-type RivusDigestInput = {
-  day?: string;
-  occurrence?: string;
-  onlyNew?: boolean;
-  rssOnly?: boolean;
-  window?: "previous-calendar-day";
-};
-
-export type RivusDigestResult = RivusToolResult;
-
-type RivusDigestDependencies = {
-  buildDigestDocument?: (config: AppConfig) => Effect.Effect<DigestDocument, Error>;
-  env?: NodeJS.ProcessEnv;
-};
-
-export type CollectedRivusDigest = {
-  day?: string;
-  document: DigestDocument;
-};
-
-function optionalWindow(value: unknown): "previous-calendar-day" | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (value !== "previous-calendar-day") {
-    throw new Error("window must be previous-calendar-day.");
-  }
-  return value;
-}
-
-function parseInput(value: unknown): RivusDigestInput {
-  const input = optionalToolInput(value, "Rivus digest");
-  return {
-    ...briefBaseInput(input),
-    rssOnly: optionalBoolean(input.rssOnly, "rssOnly"),
-    window: optionalWindow(input.window)
-  };
-}
-
-/**
- * Decode the Tool input into the digest request: dry-run is forced, onlyNew
- * defaults to true, and `previous-calendar-day` resolves from the occurrence's
- * local calendar day. No argv round-trip and no environment mutation.
- */
-export async function collectRivusDigest(
-  value: unknown,
-  dependencies: RivusDigestDependencies = {}
-): Promise<CollectedRivusDigest> {
-  const input = parseInput(value);
-  assertNotBothDayAndOccurrence(input);
-
-  const env = dependencies.env ?? process.env;
-  const timezoneOffset = env.FEED_TIMEZONE_OFFSET ?? "+08:00";
-  if (input.window && !input.occurrence) {
-    throw new Error("window requires occurrence.");
-  }
-  const occurrenceDay = occurrenceDayOf(input, timezoneOffset);
-  const day =
-    input.day ??
-    (input.window === "previous-calendar-day" && occurrenceDay ? shiftCalendarDay(occurrenceDay, -1) : occurrenceDay);
-  assertCalendarDay(day);
-
-  const base = await runPluginEffect(loadEnvConfig(env));
-  const onlyNew = input.onlyNew ?? true;
-  const rssOnly = input.rssOnly ?? (env.FEED_RSS_ONLY === "1" || env.FEED_RSS_ONLY === "true");
-  const config: AppConfig = {
-    ...base,
-    timezoneOffset,
-    day: day ?? base.day,
-    dryRun: true,
-    webhookUrl: undefined,
-    onlyNew,
-    ...(input.rssOnly !== undefined || rssOnly ? { rssOnly } : { rssOnly: false })
-  };
-  const document = await runPluginEffect((dependencies.buildDigestDocument ?? buildDigestDocument)(config));
-  return omitUndefined({
-    day: day || undefined,
-    document
-  });
-}
-
-export async function generateRivusDigest(
-  value: unknown,
-  dependencies: RivusDigestDependencies = {}
-): Promise<RivusDigestResult> {
-  const { day, document } = await collectRivusDigest(value, dependencies);
-  return rivusToolResult(document, renderViewMarkdown(digestView(day ? { ...document, displayDate: day } : document)));
-}
+/** @internal */
+export { generateRivusDigest };
+export type { RivusDigestResult };
 
 export const subscriptionsToolDescriptor: Pick<
   RivusToolDescriptor,
