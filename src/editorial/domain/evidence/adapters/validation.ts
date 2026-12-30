@@ -17,7 +17,7 @@ import type {
   SubscriptionResearch,
   SubscriptionSelection
 } from "../value-objects/evidence.js";
-import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "./decode.js";
+import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "../../../lib/decode.js";
 
 const rawEditorialEntrySchema = Schema.Struct({
   ref: Schema.optionalKey(Schema.Unknown),

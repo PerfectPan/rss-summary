@@ -12,13 +12,9 @@ export function resolveRelative(file: string, specifier: string): string {
   return target.endsWith(".ts") ? target : `${target}.ts`;
 }
 
-/** Drop leading "../" run when it exactly reaches the repository root. */
+/** Return `undefined` whenever a normalized relative path escapes the repository root. */
 export function stripRootEscape(path: string): string | undefined {
-  let current = path;
-  while (current.startsWith("../")) {
-    current = current.slice(3);
-  }
-  return current.startsWith("..") ? undefined : current;
+  return path === ".." || path.startsWith("../") ? undefined : path;
 }
 
 export function parseSource(filePath: string, source: string) {
@@ -29,27 +25,25 @@ export function parseSource(filePath: string, source: string) {
   return parsed;
 }
 
-/** Extracts static value-import and value re-export specifiers (excluding type-only declarations/specifiers). */
+/**
+ * Extracts runtime import and re-export specifiers under `verbatimModuleSyntax`.
+ * Inline type specifiers (`import { type T } from "./b.js"`) still emit `import {} from "./b.js"`
+ * at runtime, so only `import type` / `export type` declarations are excluded.
+ */
 function readValueImportSpecifiers(filePath: string, source: string): string[] {
   const parsed = parseSource(filePath, source);
   const specifiers: string[] = [];
-  for (const entry of parsed.module.staticImports) {
-    if (entry.entries.length === 0) {
-      // Side-effect import (`import "./polyfill.js"`) is a value edge.
-      specifiers.push(entry.moduleRequest.value);
-      continue;
-    }
-    if (entry.entries.some((item) => !item.isType)) {
-      specifiers.push(entry.moduleRequest.value);
-    }
-  }
-  for (const entry of parsed.module.staticExports) {
-    const seen = new Set<string>();
-    for (const item of entry.entries) {
-      if (item.moduleRequest !== null && !item.isType && !seen.has(item.moduleRequest.value)) {
-        seen.add(item.moduleRequest.value);
-        specifiers.push(item.moduleRequest.value);
-      }
+  for (const statement of parsed.program.body) {
+    if (statement.type === "ImportDeclaration" && statement.importKind !== "type") {
+      specifiers.push(statement.source.value);
+    } else if (
+      statement.type === "ExportNamedDeclaration" &&
+      statement.source !== null &&
+      statement.exportKind !== "type"
+    ) {
+      specifiers.push(statement.source.value);
+    } else if (statement.type === "ExportAllDeclaration" && statement.exportKind !== "type") {
+      specifiers.push(statement.source.value);
     }
   }
   return specifiers;

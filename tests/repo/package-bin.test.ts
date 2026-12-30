@@ -52,7 +52,7 @@ describe("package CLI metadata", () => {
       "news-topics.json",
       "README.md"
     ]);
-    expect(pkg.scripts?.build).toBe("tsc -p tsconfig.build.json");
+    expect(pkg.scripts?.build).toBe("rm -rf dist && tsc -p tsconfig.build.json");
     expect(pkg.scripts?.["package:check"]).toBe("node scripts/check-package.mjs");
     expect(buildConfig.compilerOptions?.declaration).toBe(true);
   });

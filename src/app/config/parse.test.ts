@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { boundedInteger } from "../../kernel/index.js";
@@ -21,7 +22,10 @@ describe("app/config/parse", () => {
     expect(optionalBoolean(false, true, "x")).toBe(false);
     const boxedFalse = Object(false);
     expect(optionalBoolean(boxedFalse, true, "x")).toBe(boxedFalse);
+    const vmFalse = runInNewContext("new Boolean(false)");
+    expect(optionalBoolean(vmFalse, true, "x")).toBe(vmFalse);
     expect(requiredString(Object("  x  "), "x")).toBe("x");
+    expect(requiredString(runInNewContext('new String("  vm  ")'), "x")).toBe("vm");
     expect(requireBoundedNumber(1.5, 1, 0, 2, "n")).toBe(1.5);
     expect(() => requireBoundedNumber(Number.POSITIVE_INFINITY, 1, 0, 2, "n")).toThrow(/must be a number/i);
     expect(() => requireBoundedNumber(Object(1), 1, 0, 2, "n")).toThrow(/must be a number/i);

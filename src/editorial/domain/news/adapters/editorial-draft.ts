@@ -1,11 +1,6 @@
 import { Schema } from "effect";
 
-import {
-  decodeArrayWith,
-  decodeEntryWith,
-  decodeOptionalString,
-  decodeStringItems
-} from "../../evidence/adapters/decode.js";
+import { decodeArrayWith, decodeEntryWith, decodeOptionalString, decodeStringItems } from "../../../lib/decode.js";
 import {
   validateNewsEditorialDraftEntries,
   type DecodedNewsDraft,

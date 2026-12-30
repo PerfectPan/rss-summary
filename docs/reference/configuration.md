@@ -31,7 +31,7 @@ GITHUB_HOME_STORAGE_STATE=.state/github-home-storage.json
 # Fallback aliases when primary vars are unset: GITHUB_TOKEN, GH_USERNAME.
 GH_FEED_TOKEN=
 # GITHUB_TOKEN=
-GITHUB_USERNAME=PerfectPan
+GITHUB_USERNAME=
 # GH_USERNAME=
 
 # --- Delivery & Feed Window ---

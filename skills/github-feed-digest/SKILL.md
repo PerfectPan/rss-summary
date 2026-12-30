@@ -10,14 +10,14 @@ Use the local `rss-summary` project to deliver one personal subscription stream:
 
 ## Core Rule
 
-The GitHub identity comes from the saved GitHub web session in `GITHUB_FEED_SOURCE=home` mode. To summarize `<your-username>`'s Home feed, run `rss-summary github-home login` on the scheduled machine while signed into that GitHub account. A token-only `received_events` fallback is available with `GITHUB_FEED_SOURCE=events`, but it is not GitHub Home parity.
+The GitHub identity comes from the saved GitHub web session in `GITHUB_FEED_SOURCE=home` mode. To summarize your own Home feed, run `rss-summary github-home login` on the scheduled machine while signed into that GitHub account. A token-only `received_events` fallback is available with `GITHUB_FEED_SOURCE=events`, but it is not GitHub Home parity.
 
 ## Required Setup
 
 1. Locate the project root containing `package.json`.
 2. Run `pnpm install && pnpm build && pnpm link --global`.
 3. Run `rss-summary github-home login` once to create `.state/github-home-storage.json`.
-4. Configure environment variables per `docs/reference/configuration.md` (at minimum `GITHUB_FEED_SOURCE=home`, `GITHUB_USERNAME=<your-username>`, and optional `GH_FEED_TOKEN` / `NOTIFY_WEBHOOK_URL`). `GITHUB_HOME_FETCH=conduit` is the default fast path with browser fallback.
+4. Configure environment variables per `docs/reference/configuration.md` (at minimum `GITHUB_FEED_SOURCE=home`, `GITHUB_USERNAME="your-github-username"`, and optional `GH_FEED_TOKEN` / `NOTIFY_WEBHOOK_URL`). `GITHUB_HOME_FETCH=conduit` is the default fast path with browser fallback.
 
 Minimum `GH_FEED_TOKEN` permissions for PR enrichment or `events` fallback:
 
@@ -26,28 +26,28 @@ Minimum `GH_FEED_TOKEN` permissions for PR enrichment or `events` fallback:
 
 ## Commands
 
-Dry run:
+Dry run (with `GITHUB_USERNAME` set in your environment):
 
 ```bash
-GITHUB_USERNAME=<your-username> FEED_DAY="$(TZ=Asia/Shanghai date +%F)" rss-summary digest --dry-run
+FEED_DAY="$(TZ=Asia/Shanghai date +%F)" rss-summary digest --dry-run
 ```
 
 Preview new candidates for `$feed-research-digest`:
 
 ```bash
-GITHUB_USERNAME=<your-username> FEED_DAY="$(TZ=Asia/Shanghai date +%F)" rss-summary digest --json --only-new --dry-run
+FEED_DAY="$(TZ=Asia/Shanghai date +%F)" rss-summary digest --json --only-new --dry-run
 ```
 
 Send to webhook:
 
 ```bash
-GITHUB_USERNAME=<your-username> FEED_DAY="$(TZ=Asia/Shanghai date +%F)" NOTIFY_WEBHOOK_URL="https://example.com/webhook" rss-summary digest --only-new
+FEED_DAY="$(TZ=Asia/Shanghai date +%F)" NOTIFY_WEBHOOK_URL="https://example.com/webhook" rss-summary digest --only-new
 ```
 
 Cron example:
 
 ```cron
-0 9 * * * cd /path/to/rss-summary && FEED_DAY="$(TZ=Asia/Shanghai date +\%F)" GITHUB_FEED_SOURCE=home GITHUB_USERNAME=<your-username> RSS_FEEDS_FILE=feeds.json rss-summary digest --only-new >> /tmp/feed-digest.log 2>&1
+0 9 * * * cd /path/to/rss-summary && FEED_DAY="$(TZ=Asia/Shanghai date +\%F)" GITHUB_FEED_SOURCE=home GITHUB_USERNAME="your-github-username" RSS_FEEDS_FILE=feeds.json rss-summary digest --only-new >> /tmp/feed-digest.log 2>&1
 ```
 
 ## Output & State

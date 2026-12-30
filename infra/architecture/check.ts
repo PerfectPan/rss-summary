@@ -87,6 +87,9 @@ function locatePlanned(moduleName: ModuleName, parts: string[], test: boolean): 
   if (layer === "domain" && parts.length > 2) {
     return { layer: "domain", module: moduleName, test };
   }
+  if (layer === "lib" && parts.length > 1) {
+    return { layer: "domain", module: moduleName, test };
+  }
   if (layer === "application" && parts.length > 1) {
     return { layer: "application", module: moduleName, test };
   }

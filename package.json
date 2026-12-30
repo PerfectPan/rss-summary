@@ -36,7 +36,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "check": "vp check",
     "digest": "tsx src/app/cli/main.ts digest",
     "duplicates": "jscpd --config node_modules/@perfectpan/lint-config/jscpd.json src infra scripts tests --ignore '**/node_modules/**,**/dist/**,**/coverage/**,**/*.json,**/*.txt,**/*.md,**/*.test.ts' --format 'typescript,javascript'",

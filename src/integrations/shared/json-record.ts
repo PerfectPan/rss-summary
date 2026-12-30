@@ -3,7 +3,13 @@ import { Option, Schema } from "effect";
 const objectCtorString = Function.prototype.toString.call(Object);
 const decodeObject = Schema.decodeUnknownOption(Schema.ObjectKeyword);
 const decodeFinite = Schema.decodeUnknownOption(Schema.Finite);
-const decodeStringOrFinite = Schema.decodeUnknownOption(Schema.Union([Schema.String, Schema.Finite]));
+// Accept cross-realm boxed String objects via tag check so node:vm strings decode cleanly.
+const boxedStringSchema = Schema.declare(
+  (value): value is string => Object.prototype.toString.call(value) === "[object String]"
+);
+const decodeStringOrFinite = Schema.decodeUnknownOption(
+  Schema.Union([Schema.String, boxedStringSchema, Schema.Finite])
+);
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   // Equivalent plain-object check: `[object Object]`, then a null prototype or a prototype whose constructor is Object.
@@ -46,18 +52,14 @@ function finiteNumberText(value: number): string {
 
 export function text(value: unknown): string | undefined {
   const decoded = decodeStringOrFinite(value);
-  if (Option.isSome(decoded)) {
-    if (typeof decoded.value === "string") {
-      const normalized = decoded.value.trim();
-      return normalized === "" ? undefined : normalized;
-    }
+  if (Option.isNone(decoded)) {
+    return undefined;
+  }
+  if (typeof decoded.value === "number") {
     return finiteNumberText(decoded.value);
   }
-  if (value instanceof String) {
-    const normalized = String.prototype.valueOf.call(value).trim();
-    return normalized === "" ? undefined : normalized;
-  }
-  return undefined;
+  const normalized = String.prototype.valueOf.call(decoded.value).trim();
+  return normalized === "" ? undefined : normalized;
 }
 
 /** Keeps the longer of two optional non-empty strings, preferring `first` on a tie. */

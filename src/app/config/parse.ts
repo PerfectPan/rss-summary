@@ -3,23 +3,24 @@
 import { Option, Schema } from "effect";
 
 const decodeRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
-const decodeString = Schema.decodeUnknownOption(Schema.Union([Schema.String, Schema.instanceOf(String)]));
-const decodeBoolean = Schema.decodeUnknownOption(Schema.Union([Schema.Boolean, Schema.instanceOf(Boolean)]));
+const boxedStringTag = Schema.declare(
+  (value): value is string => Object.prototype.toString.call(value) === "[object String]"
+);
+const boxedBooleanTag = Schema.declare(
+  (value): value is boolean => Object.prototype.toString.call(value) === "[object Boolean]"
+);
+const decodeString = Schema.decodeUnknownOption(Schema.Union([Schema.String, boxedStringTag]));
+const decodeBoolean = Schema.decodeUnknownOption(Schema.Union([Schema.Boolean, boxedBooleanTag]));
 const decodeFiniteNumber = Schema.decodeUnknownOption(Schema.Finite);
 const decodeArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 
 function stringValue(value: unknown): string | undefined {
-  // Primitive strings and boxed String objects; arrays are not strings.
+  // Primitive strings and boxed String objects (including cross-realm); arrays are not strings.
   const decoded = decodeString(value);
   if (Option.isNone(decoded)) {
     return undefined;
   }
-  return decoded.value instanceof String ? String.prototype.valueOf.call(decoded.value) : decoded.value;
-}
-
-function isBoxedOrPrimitiveBoolean(value: unknown): value is boolean {
-  // Primitive booleans and boxed Boolean objects.
-  return Option.isSome(decodeBoolean(value));
+  return typeof decoded.value === "string" ? decoded.value : String.prototype.valueOf.call(decoded.value);
 }
 
 export function requireRecord(value: unknown, label: string): Record<string, unknown> {
@@ -54,10 +55,11 @@ export function optionalBoolean(value: unknown, fallback: boolean, label: string
   if (value === undefined) {
     return fallback;
   }
-  if (!isBoxedOrPrimitiveBoolean(value)) {
+  const decoded = decodeBoolean(value);
+  if (Option.isNone(decoded)) {
     throw new Error(`${label} must be a boolean.`);
   }
-  return value;
+  return decoded.value;
 }
 
 /** @internal */

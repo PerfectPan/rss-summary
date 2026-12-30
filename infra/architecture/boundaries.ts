@@ -262,7 +262,7 @@ export const boundaries: BoundaryManifest = {
     },
     adapters: {
       path: "domain/*/adapters",
-      imports: ["domain", "adapters", "area:shared"],
+      imports: ["domain", "adapters", "lib", "area:shared"],
       external: ["effect"],
       workspace: "none",
       upstream: "type",
@@ -395,12 +395,8 @@ export const boundaries: BoundaryManifest = {
       tag: "facade-purity",
       message: "context facades may only re-export names from their owners",
       selectors: [
-        "ImportDeclaration",
-        "ExportDefaultDeclaration",
-        "ExportNamedDeclaration[source=null]",
-        "Program > VariableDeclaration",
-        "Program > FunctionDeclaration",
-        "Program > ClassDeclaration"
+        "Program > :not(ExportNamedDeclaration, ExportAllDeclaration)",
+        "ExportNamedDeclaration[source=null]"
       ],
       in: { layers: ["public"] }
     }

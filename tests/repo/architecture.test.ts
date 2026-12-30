@@ -456,6 +456,13 @@ const boundaryCases: readonly Case[] = [
     "facade-purity"
   ),
   rejects(
+    "integration facade rejects top-level expression side effect",
+    PKG,
+    "src/integrations/rss/index.ts",
+    'performance.mark("probe");\n',
+    "facade-purity"
+  ),
+  rejects(
     "production file rejects importing package entry",
     PKG,
     fresh("src/app/products/news/flow.ts"),
@@ -617,7 +624,7 @@ describe("architecture boundaries", () => {
     expect(checkValueImportCycles(files)).toEqual([]);
   });
 
-  it("detects value-import cycles while ignoring type-only imports", () => {
+  it("detects value-import cycles while ignoring type-only declarations", () => {
     expect(
       checkValueImportCycles([
         { path: "src/a.ts", source: 'import { b } from "./b.js";\nexport const a = b;\n' },
@@ -625,10 +632,18 @@ describe("architecture boundaries", () => {
       ])
     ).toEqual([["src/a.ts", "src/b.ts"]]);
 
+    // Under verbatimModuleSyntax, inline `import { type A }` emits `import {} from "./a.js"` at runtime.
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import { b } from "./b.js";\nexport type A = typeof b;\n' },
+        { path: "src/b.ts", source: 'import { type A } from "./a.js";\nexport const b = 1 as unknown as A;\n' }
+      ])
+    ).toEqual([["src/a.ts", "src/b.ts"]]);
+
     expect(
       checkValueImportCycles([
         { path: "src/a.ts", source: 'import type { B } from "./b.js";\nexport type A = { b?: B };\n' },
-        { path: "src/b.ts", source: 'import { type A } from "./a.js";\nexport type B = { a?: A };\n' }
+        { path: "src/b.ts", source: 'import type { A } from "./a.js";\nexport type B = { a?: A };\n' }
       ])
     ).toEqual([]);
   });
@@ -653,14 +668,16 @@ describe("architecture boundaries", () => {
           'import { collectRssFeeds } from "../acquisition/index.js";',
           'import { budget } from "../acquisition/infra/factories/budgeted-search.js";',
           'import { suite } from "../../tests/support/suite.js";',
+          'import { escaped } from "../../../src/acquisition/index.js";',
           'import { gone } from "../../../../outside.js";',
-          "export const value = [readFileSync, Effect, collectRssFeeds, budget, suite, gone];"
+          "export const value = [readFileSync, Effect, collectRssFeeds, budget, suite, escaped, gone];"
         ].join("\n")
       }
     ]);
 
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
       "src/kernel/text.test.ts deep-import",
+      "src/kernel/text.test.ts relative-escape",
       "src/kernel/text.test.ts relative-escape"
     ]);
   });

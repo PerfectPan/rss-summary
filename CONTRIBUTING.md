@@ -2,7 +2,7 @@
 
 ## Runtime & Setup
 
-Development and CI use Node.js `^26.13.1` (`>=26.13.1 <27`, `.node-version` `26`, `devEngines.runtime`) and pnpm 12.31.0 (`packageManager`). The packaged CLI and Rivus plugin support only Node `^24.11.0 || ^26.13.1` (Node 24.11+ `<25` or Node 26.13.1+ `<27`; Node 24 types preserve that baseline); CI resolves the latest matching release with `check-latest: true`.
+Development and CI use Node.js `^26.13.1` (`>=26.13.1 <27`, `.node-version` `26`, `devEngines.runtime`) and pnpm 12.31.0 (`packageManager`). The packaged CLI and Rivus plugin support only Node `^24.11.0 || ^26.13.1` (Node 24.11+ `<25` or Node 26.13.1+ `<27`; Node 24 types preserve that baseline).
 
 Contributor setup (no global link or GitHub Home login required):
 
@@ -28,10 +28,10 @@ Run CLI help locally without linking via `pnpm exec rss-summary --help`; full CL
 
 ## CI Execution Policy
 
-- `.github/workflows/ci.yml` runs **Verify** (`pnpm verify`) and **Coverage** (`pnpm test:layout && pnpm test:coverage`) on PRs to `main` and pushes to `main`.
+- `.github/workflows/ci.yml` runs **Verify** (`pnpm peers check`, `pnpm test:layout`, `pnpm check`, `pnpm duplicates`, `pnpm knip`, `pnpm knip:production`, `pnpm build`, `pnpm package:check`, and `pnpm hygiene`) and **Coverage** (`pnpm test:coverage`) on PRs to `main` and pushes to `main`.
 - `.github/workflows/review.yml` runs repository hygiene, conventional PR title, and PR description checks on PRs (including Drafts) and pushes to `main`.
 - Confirm all jobs executed and passed for the current head before merging; a skipped or stale job is not safety evidence.
-- **Verify** (`pnpm verify`) runs `test:layout`, `check`, `duplicates`, `knip`, `knip:production`, `test:coverage`, `build`, `package:check`, and `hygiene` (`scripts/hygiene.mjs`, `scripts/lint-docs.mjs`, and `gh repo-checks repository`).
+- Local `pnpm verify` runs the full sequence in one command: `test:layout`, `check`, `duplicates`, `knip`, `knip:production`, `test:coverage`, `build`, `package:check`, and `hygiene` (`scripts/hygiene.mjs`, `scripts/lint-docs.mjs`, and `gh repo-checks repository`).
 - Shared checks (`PerfectPan/gh-repo-checks`) are configured in [`.github/repo-checks.conf`](.github/repo-checks.conf). `.githooks/pre-commit` runs `git diff --cached --check` and `gh repo-checks repository --staged` when the extension is installed (if missing, it warns and skips repository checks); `.githooks/pre-push` blocks direct pushes to `main`. On new repos, apply branch protection via `gh repo-checks protect --apply` requiring `repository checks`, `conventional PR title`, `PR description`, **Verify**, and **Coverage**.
 
 ## Change Design Gate

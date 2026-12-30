@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,18 +34,48 @@ async function collectRootMarkdownFiles() {
     .map((entry) => path.join(repositoryRoot, entry.name));
 }
 
-function isPackagedPath(relPosix, packagedEntries) {
+function loadNpmPacklist() {
+  try {
+    const output = execFileSync("npm", ["pack", "--dry-run", "--json"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"]
+    });
+    const parsed = JSON.parse(output);
+    if (Array.isArray(parsed) && Array.isArray(parsed[0]?.files)) {
+      return new Set(parsed[0].files.map((entry) => String(entry.path).replace(/\\/gu, "/")));
+    }
+  } catch {
+    // Fall back to package.json#files matching when npm pack is unavailable in sandboxed runs.
+  }
+  return undefined;
+}
+
+function isPackagedPath(relPosix, packagedEntries, packlist) {
+  if (packlist !== undefined) {
+    return packlist.has(relPosix);
+  }
   if (relPosix === "package.json" || relPosix === "LICENSE" || relPosix === "README.md") {
     return true;
   }
-  return packagedEntries.some((entry) => {
+  const matchesEntry = packagedEntries.some((entry) => {
     const normalized = entry.replace(/\/+$/u, "");
     return relPosix === normalized || relPosix.startsWith(`${normalized}/`);
   });
+  if (matchesEntry) {
+    return true;
+  }
+  // npm implicitly includes README.md files in directories that contain packaged files (e.g. docs/README.md).
+  if (path.posix.basename(relPosix) === "README.md") {
+    const dir = path.posix.dirname(relPosix);
+    return dir !== "." && packagedEntries.some((entry) => entry.startsWith(`${dir}/`));
+  }
+  return false;
 }
 
 const pkg = JSON.parse(await readFile(path.join(repositoryRoot, "package.json"), "utf8"));
 const packagedEntries = Array.isArray(pkg.files) ? pkg.files.map((item) => String(item).replace(/^\.\//u, "")) : [];
+const packlist = loadNpmPacklist();
 
 const markdownFiles = [
   ...(await collectRootMarkdownFiles()),
@@ -55,7 +86,7 @@ const failures = [];
 
 for (const file of markdownFiles) {
   const relativeFile = path.relative(repositoryRoot, file).split(path.sep).join("/");
-  const isPackagedDoc = isPackagedPath(relativeFile, packagedEntries);
+  const isPackagedDoc = isPackagedPath(relativeFile, packagedEntries, packlist);
   const contents = await readFile(file, "utf8");
   // Ignore fenced code blocks so example markdown snippets do not trigger false link failures.
   const withoutCode = contents.replace(/```[\s\S]*?```/gu, "");
@@ -79,7 +110,7 @@ for (const file of markdownFiles) {
     }
     if (isPackagedDoc) {
       const targetRel = path.relative(repositoryRoot, resolved).split(path.sep).join("/");
-      if (!isPackagedPath(targetRel, packagedEntries)) {
+      if (!isPackagedPath(targetRel, packagedEntries, packlist)) {
         failures.push(`${relativeFile}: packaged doc links to unpackaged file -> ${target} (resolved ${targetRel})`);
       }
     }

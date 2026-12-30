@@ -68,7 +68,7 @@ const hostSpecs = configuredCoreArchive
   ? [resolve(configuredCoreArchive)]
   : configuredCoreVersion
     ? [`@rivus/agent@${configuredCoreVersion}`]
-    : ["@rivus/agent@0.12.7", "@rivus/agent@0.24.0"];
+    : ["@rivus/agent@0.12.7", "@rivus/agent@0.18.0", "@rivus/agent@0.24.0"];
 
 if (configuredCoreArchive) {
   if (!configuredCoreSha256 || !/^[0-9a-f]{64}$/.test(configuredCoreSha256)) {
@@ -146,6 +146,7 @@ try {
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import * as rivusAgent from "@rivus/agent";
 import plugin from "rss-summary/rivus-plugin";
 import { jobs as scheduleJobs } from "rss-summary/rivus-schedules";
 import { assertRivusPluginConforms } from "@rivus/agent/testing";
@@ -183,7 +184,27 @@ const report = await assertRivusPluginConforms({
   },
   plugin
 });
-if (report.pluginId !== "rss-summary") throw new Error("Unexpected Plugin conformance report");`
+if (report.pluginId !== "rss-summary") throw new Error("Unexpected Plugin conformance report");
+if (typeof rivusAgent.readAutomationPresentation === "function") {
+  const automations = [];
+  plugin.register({
+    registerAgentProfile: () => undefined,
+    registerAutomation: (automation) => automations.push(automation),
+    registerSkill: () => undefined,
+    registerTool: () => undefined
+  });
+  if (automations.length !== 5) throw new Error("Expected 5 registered automations");
+  for (const automation of automations) {
+    if (typeof automation.createPresentation !== "function") {
+      throw new Error("Missing createPresentation for " + automation.id);
+    }
+    const presentation = automation.createPresentation({
+      occurrence: "2026-08-13T01:00:00.000Z",
+      text: "# 标题\\n\\n说明\\n\\n## 模型发布\\n\\n1. 新模型发布 [↗ #1](https://example.com/a)\\n"
+    });
+    rivusAgent.readAutomationPresentation(presentation);
+  }
+}`
       ],
       consumer
     );

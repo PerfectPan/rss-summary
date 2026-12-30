@@ -1,14 +1,52 @@
+import { readAutomationPresentation } from "@rivus/agent";
 import { describe, expect, it } from "vite-plus/test";
 
 import { automationPresentationForText, renderAutomationPresentation } from "./automation.js";
 import type { ViewDocument } from "./view.js";
 
+const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
+
 describe("app/render/automation presentation", () => {
-  it("preserves a full subscription summary with supplementary characters in the card note", () => {
-    const note = "🧪".repeat(359) + "。";
+  it("caps supplementary-character subscription notes at 400 UTF-16 units without lone surrogates", () => {
+    const note = "🧪".repeat(200) + "。";
     const text = `# 我的订阅\n\n**重点摘要**\n\n**[文章](https://example.com/article)**\n${note}\n`;
-    expect(automationPresentationForText(text, "subscriptions").sections[0]?.items[0]?.note).toBe(note);
-    expect(automationPresentationForText(text, "industry").sections[0]?.items[0]?.note).toHaveLength(400);
+    const subPresentation = automationPresentationForText(text, "subscriptions");
+    const subNote = subPresentation.sections[0]?.items[0]?.note;
+    expect(subNote).toBeDefined();
+    expect(subNote!.length).toBeLessThanOrEqual(400);
+    expect(subNote).not.toMatch(loneSurrogate);
+    expect(() => readAutomationPresentation(subPresentation)).not.toThrow();
+    expect(automationPresentationForText(text, "industry").sections[0]?.items[0]?.note!.length).toBeLessThanOrEqual(
+      400
+    );
+  });
+
+  it("caps sections at 12 and items per section at 40 so Rivus 0.24 accepts large digests", () => {
+    const sections = Array.from({ length: 14 }, (_, sectionIndex) => ({
+      heading: `栏目 ${sectionIndex + 1}`,
+      style: "atx" as const,
+      items: Array.from({ length: 41 }, (_, itemIndex) => ({
+        shape: "numbered" as const,
+        number: itemIndex + 1,
+        headline: `动态 ${sectionIndex + 1}-${itemIndex + 1}`,
+        links: [{ text: `↗ #${itemIndex + 1}`, url: `https://example.test/${sectionIndex}/${itemIndex}` }],
+        notes: []
+      }))
+    }));
+    const presentation = renderAutomationPresentation(
+      {
+        title: "大型简报",
+        meta: Array.from({ length: 8 }, (_, index) => `说明 ${index + 1}`),
+        sections,
+        trailing: [],
+        variant: "daily-ai"
+      },
+      "daily-ai"
+    );
+    expect(presentation.meta).toHaveLength(6);
+    expect(presentation.sections).toHaveLength(12);
+    expect(presentation.sections[0]?.items).toHaveLength(40);
+    expect(() => readAutomationPresentation(presentation)).not.toThrow();
   });
 
   it("presents delivered reply text through the single decode path", () => {
@@ -219,10 +257,9 @@ describe("app/render/automation presentation", () => {
     expect(item?.sources).toEqual([{ label: "个人博客", url: "https://deno.example.test/v2.4" }]);
   });
 
-  it("preserves long footnotes up to 400 chars and truncates cleanly at clause boundaries", () => {
+  it("caps long footnotes at 240 UTF-16 units cleanly at clause boundaries", () => {
     const medium = `数据源状态：${"部分来源暂不可用、".repeat(32)}收尾说明`;
     expect(medium.length).toBeGreaterThan(240);
-    expect(medium.length).toBeLessThan(400);
     const preserved = renderAutomationPresentation(
       {
         title: "Daily AI Digest",
@@ -233,7 +270,10 @@ describe("app/render/automation presentation", () => {
       },
       "daily-ai"
     );
-    expect(preserved.footnote).toBe(medium);
+    expect(preserved.footnote).toBeDefined();
+    expect(preserved.footnote!.length).toBeLessThanOrEqual(240);
+    expect(preserved.footnote!.endsWith("…")).toBe(true);
+    expect(() => readAutomationPresentation(preserved)).not.toThrow();
 
     const overflow = `数据源状态：${Array.from({ length: 45 }, (_, index) => `Anthropic Source ${index + 1}`).join("、")}`;
     const truncated = renderAutomationPresentation(
@@ -247,8 +287,9 @@ describe("app/render/automation presentation", () => {
       "daily-ai"
     );
     expect(truncated.footnote).toBeDefined();
-    expect(truncated.footnote!.length).toBeLessThanOrEqual(400);
+    expect(truncated.footnote!.length).toBeLessThanOrEqual(240);
     expect(truncated.footnote!.endsWith("…")).toBe(true);
     expect(truncated.footnote).not.toMatch(/Anthropic S…$/u);
+    expect(() => readAutomationPresentation(truncated)).not.toThrow();
   });
 });

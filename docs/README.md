@@ -2,13 +2,11 @@
 
 Use `docs/` for durable current-state project knowledge readable without replaying PRs or chat history. Keep collaboration policy in `CONTRIBUTING.md`, AI-agent instructions in `AGENTS.md`, and automated enforcement in scripts/CI.
 
-## Directory Layout
-
 ## Current Documents
 
 - `architecture/`
-  - [`architecture.md`](architecture/architecture.md): module/trust boundaries, product workflows, state, and extension points.
-  - [`technology-decisions.md`](architecture/technology-decisions.md): runtime, libraries, and architectural trade-offs.
+  - [`architecture.md`](https://github.com/PerfectPan/rss-summary/blob/main/docs/architecture/architecture.md): module/trust boundaries, product workflows, state, and extension points.
+  - [`technology-decisions.md`](https://github.com/PerfectPan/rss-summary/blob/main/docs/architecture/technology-decisions.md): runtime, libraries, and architectural trade-offs.
 - `development/`
   - [`rivus-plugin.md`](development/rivus-plugin.md): `rss-summary/rivus-schedules`, `rss-summary/rivus-plugin`, Codex reset watch, and tool protocols.
 - `reference/`
