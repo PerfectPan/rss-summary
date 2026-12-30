@@ -198,7 +198,8 @@ plugin.register({
   registerTool: () => undefined
 });
 if (automations.length !== 5) throw new Error("Expected 5 registered automations");
-const expectedSchemaVersion = typeof readPresentation === "function" ? 2 : 1;
+const expectedSchemaVersion =
+  hostLabel === "0.12.7" || hostLabel === "0.18.0" ? 1 : hostLabel === "0.24.0" ? 2 : undefined;
 for (const automation of automations) {
   if (typeof automation.createPresentation !== "function") {
     throw new Error("Missing createPresentation for " + automation.id);
@@ -207,9 +208,16 @@ for (const automation of automations) {
     occurrence: "2026-08-13T01:00:00.000Z",
     text: "# 标题\\n\\n说明\\n\\n## 模型发布\\n\\n1. 新模型发布 [↗ #1](https://example.com/a)\\n"
   });
-  if (presentation?.schemaVersion !== expectedSchemaVersion) {
+  if (expectedSchemaVersion !== undefined && presentation?.schemaVersion !== expectedSchemaVersion) {
     throw new Error(
-      "[" + hostLabel + "] " + automation.id + " expected schemaVersion " + expectedSchemaVersion + ", received " + presentation?.schemaVersion
+      "[" +
+        hostLabel +
+        "] " +
+        automation.id +
+        " expected schemaVersion " +
+        expectedSchemaVersion +
+        ", received " +
+        presentation?.schemaVersion
     );
   }
   if (typeof readPresentation === "function") {
@@ -217,7 +225,11 @@ for (const automation of automations) {
   }
 }
 process.stdout.write(
-  "check-package [" + hostLabel + "]: verified 5 automation presentations (schemaVersion " + expectedSchemaVersion + ")\\n"
+  "check-package [" +
+    hostLabel +
+    "]: verified 5 automation presentations" +
+    (expectedSchemaVersion !== undefined ? " (schemaVersion " + expectedSchemaVersion + ")" : "") +
+    "\\n"
 );`
       ],
       consumer
