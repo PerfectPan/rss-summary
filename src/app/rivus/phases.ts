@@ -102,6 +102,7 @@ export async function resolveCachedCollection<T>(
 }
 
 const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 export function parsePhaseInput<const Phase extends string>(
   value: unknown,
@@ -123,7 +124,7 @@ export function parsePhaseInput<const Phase extends string>(
   if (rawPhase !== undefined && phase === undefined) {
     throw new Error(`phase must be ${allowedPhases.join(", ")}.`);
   }
-  if (requireOccurrence && phase && typeof record.occurrence !== "string") {
+  if (requireOccurrence && phase && Option.isNone(decodeString(record.occurrence))) {
     throw new Error("multi-phase subscription execution requires occurrence.");
   }
   const { draft: _draft, phase: _phase, research: _research, selection: _selection, ...request } = record;
@@ -276,14 +277,14 @@ function parseToolInput(value: unknown): {
     throw new Error("Daily AI Tool input must be an object.");
   }
   const record = decoded.value;
-  const occurrence = record.occurrence;
-  if (typeof occurrence !== "string" || !Number.isFinite(Date.parse(occurrence))) {
+  const occurrence = decodeString(record.occurrence);
+  if (Option.isNone(occurrence) || !Number.isFinite(Date.parse(occurrence.value))) {
     throw new Error("occurrence must be a valid date-time.");
   }
   if (record.phase !== "collect" && record.phase !== "render") {
     throw new Error("phase must be collect or render.");
   }
-  return { occurrence, phase: record.phase, draft: record.draft };
+  return { occurrence: occurrence.value, phase: record.phase, draft: record.draft };
 }
 
 export function createRivusDailyAiDigestExecutor(

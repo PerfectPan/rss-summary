@@ -3,6 +3,7 @@ import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { promisify } from "node:util";
+import { Option, Schema } from "effect";
 import {
   isVideoResearchUrl,
   type ReadRequest,
@@ -39,6 +40,7 @@ type VideoResearchOptions = {
 
 const execute = promisify(execFile);
 const MAX_CONTENT_CHARS = 5_500;
+const decodeTranscriptCharacters = Schema.decodeUnknownOption(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(80)));
 
 function parseTranscriptOutput(
   stdout: string,
@@ -59,9 +61,7 @@ function parseTranscriptOutput(
     if (
       !source ||
       !["youtubei", "captionTracks", "whisper", "apify"].includes(source) ||
-      typeof extracted.transcriptCharacters !== "number" ||
-      !Number.isFinite(extracted.transcriptCharacters) ||
-      extracted.transcriptCharacters < 80
+      Option.isNone(decodeTranscriptCharacters(extracted.transcriptCharacters))
     ) {
       throw new Error("No captions or audio transcript were available for this video.");
     }

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 
 import { normalizeHttpProvider } from "../../domain/budget/index.js";
 import { SearchBudget, type BudgetLimits, type BudgetState, type HashText } from "../../domain/budget/index.js";
@@ -17,8 +17,11 @@ export function sha256(material: string): string {
   return createHash("sha256").update(material).digest("hex");
 }
 
+const decodeErrorCode = Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }));
+
 function hasCode(cause: unknown, code: string): boolean {
-  return typeof cause === "object" && cause !== null && "code" in cause && (cause as { code?: unknown }).code === code;
+  const decoded = decodeErrorCode(cause);
+  return Option.isSome(decoded) && decoded.value.code === code;
 }
 
 function stateError(message: string): NewsSearchError {

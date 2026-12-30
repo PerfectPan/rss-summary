@@ -9,11 +9,12 @@ import {
   type DailyAiDigest,
   type DailyAiEvidence
 } from "../../../editorial/index.js";
-import { Option, Schema } from "effect";
+import { Option } from "effect";
 
 import { calendarDayAtOffset, omitUndefined, parseOffsetMilliseconds } from "../../../kernel/index.js";
 import { loadEnvConfig } from "../../config/env.js";
 import { isDailyAiPaperSource } from "../../../integrations/rss/index.js";
+import { decodeToolString, requireToolInput } from "../shared/tool.js";
 
 export type DailyAiDigestResult = DailyAiDigest & {
   day: string;
@@ -88,18 +89,13 @@ async function defaultIndustry(window: DailyAiWindow, env: NodeJS.ProcessEnv): P
 const defaultDailyAiXHandles =
   "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax";
 
-const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
-
 function parseInput(value: unknown): { occurrence: string } {
-  const decoded = decodeInputRecord(value);
-  if (Option.isNone(decoded)) {
-    throw new Error("Daily AI input must be an object.");
-  }
-  const occurrence = decoded.value.occurrence;
-  if (typeof occurrence !== "string" || !Number.isFinite(Date.parse(occurrence))) {
+  const record = requireToolInput(value, "Daily AI");
+  const occurrence = decodeToolString(record.occurrence);
+  if (Option.isNone(occurrence) || !Number.isFinite(Date.parse(occurrence.value))) {
     throw new Error("occurrence must be a valid date-time.");
   }
-  return { occurrence };
+  return { occurrence: occurrence.value };
 }
 
 export async function generateDailyAiDigest(

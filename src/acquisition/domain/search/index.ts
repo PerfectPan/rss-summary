@@ -1,4 +1,4 @@
-export { isSearchFailure, NewsSearchError } from "./errors/search-failure.js";
+export { NewsSearchError } from "./errors/search-failure.js";
 export { editionRotation, selectQueryIds, shareSearchBudget } from "./policies/query-rotation.js";
 export type {
   MergedSearchSource,

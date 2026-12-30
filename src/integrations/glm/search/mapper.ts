@@ -1,7 +1,16 @@
+import { Option, Schema } from "effect";
+
 import type { Item } from "../../../acquisition/index.js";
 
 import { publicUrl } from "../public-url.js";
 import { glmResultList, text } from "./dto.js";
+
+const decodeGlmSearchRecord = Schema.decodeUnknownOption(
+  Schema.Struct({
+    title: Schema.String,
+    link: Schema.String
+  })
+);
 
 export type ResearchSearchResult = {
   title: string;
@@ -44,12 +53,13 @@ export function parseGlmSearchResults(value: unknown, allowed: readonly string[]
   let domainRejected = 0;
   const seen = new Set<string>();
   for (const record of records) {
-    if (typeof record.title !== "string" || typeof record.link !== "string" || !record.title.trim()) {
+    const entry = decodeGlmSearchRecord(record);
+    if (Option.isNone(entry) || !entry.value.title.trim()) {
       continue;
     }
     let url: URL;
     try {
-      url = publicUrl(record.link);
+      url = publicUrl(entry.value.link);
     } catch {
       continue;
     }
@@ -65,7 +75,7 @@ export function parseGlmSearchResults(value: unknown, allowed: readonly string[]
     }
     seen.add(url.href);
     const result: ResearchSearchResult = {
-      title: record.title.slice(0, 500),
+      title: entry.value.title.slice(0, 500),
       url: url.href,
       snippet: text(record.content).slice(0, 3000)
     };

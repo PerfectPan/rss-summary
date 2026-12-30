@@ -9,8 +9,23 @@ import {
   type DailyAiEvidence
 } from "../value-objects/daily-ai.js";
 
-function normalizeOptionalReason(value: unknown): string | undefined {
-  if (typeof value !== "string") {
+type RawDailyAiDraftItem = {
+  readonly category?: string;
+  readonly headline?: string;
+  readonly refs?: readonly string[];
+  readonly reason?: string;
+};
+
+export type DecodedDailyAiDraftItem =
+  | { readonly kind: "item"; readonly value: RawDailyAiDraftItem }
+  | { readonly kind: "invalid" };
+
+export type DecodedDailyAiDraft =
+  | { readonly kind: "array"; readonly items: readonly DecodedDailyAiDraftItem[] }
+  | { readonly kind: "invalid" };
+
+function normalizeOptionalReason(value: string | undefined): string | undefined {
+  if (value === undefined) {
     return undefined;
   }
   const trimmed = value.trim();
@@ -20,8 +35,11 @@ function normalizeOptionalReason(value: unknown): string | undefined {
   return Array.from(trimmed).slice(0, dailyAiReasonMaxLength).join("");
 }
 
-export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence[]): DailyAiEditorialValidation {
-  if (!Array.isArray(value)) {
+export function validateEditorialDraftEntries(
+  draft: DecodedDailyAiDraft,
+  evidence: DailyAiEvidence[]
+): DailyAiEditorialValidation {
+  if (draft.kind !== "array") {
     return {
       items: [],
       issues: [{ index: -1, refs: [], reason: "invalid-draft", message: "editorial output must be an array" }]
@@ -30,18 +48,15 @@ export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence
   const known = new Set(evidence.map(({ id }) => id));
   const items: DailyAiEditorialItem[] = [];
   const issues: DailyAiEditorialIssue[] = [];
-  const entries: readonly unknown[] = value;
-  for (const [index, entry] of entries.entries()) {
-    if (entry === null || typeof entry !== "object") {
+  for (const [index, entry] of draft.items.entries()) {
+    if (entry.kind !== "item") {
       issues.push({ index, refs: [], reason: "invalid-item", message: "editorial item must be an object" });
       continue;
     }
-    const rawCategory = "category" in entry ? entry.category : undefined;
-    const rawHeadline = "headline" in entry ? entry.headline : undefined;
-    const rawRefs = "refs" in entry ? entry.refs : undefined;
-    const category = dailyAiCategories.find((candidate): candidate is DailyAiCategory => candidate === rawCategory);
-    const headline = typeof rawHeadline === "string" ? rawHeadline.trim() : "";
-    const refs = Array.isArray(rawRefs) ? rawRefs.filter((ref): ref is string => typeof ref === "string") : [];
+    const raw = entry.value;
+    const category = dailyAiCategories.find((candidate): candidate is DailyAiCategory => candidate === raw.category);
+    const headline = raw.headline === undefined ? "" : raw.headline.trim();
+    const refs = raw.refs ? [...raw.refs] : [];
     if (!category) {
       issues.push({ index, refs, reason: "invalid-category", message: "invalid category" });
       continue;
@@ -59,7 +74,7 @@ export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence
       issues.push({ index, refs, reason: "unknown-reference", message: "unknown reference" });
       continue;
     }
-    const reason = normalizeOptionalReason("reason" in entry ? entry.reason : undefined);
+    const reason = normalizeOptionalReason(raw.reason);
     items.push({
       category,
       headline,

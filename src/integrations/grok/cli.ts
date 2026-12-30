@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface, type Interface } from "node:readline";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 import {
   NewsSearchError,
@@ -74,9 +74,7 @@ const messages = {
   grok_cli_failed: "Grok CLI failed. Check the CLI installation and login."
 } as const;
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
+const decodeEventRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
 function parseWindowBounds(
   rawSince: string,
@@ -184,11 +182,11 @@ export class GrokXClient {
         lines = createInterface({ input: child.stdout! });
         lines.on("line", (line) => {
           try {
-            const event: unknown = JSON.parse(line);
-            if (!isPlainRecord(event)) {
+            const event = decodeEventRecord(JSON.parse(line));
+            if (Option.isNone(event)) {
               return;
             }
-            const receipt = trackNativeSearchEvent(event, calls);
+            const receipt = trackNativeSearchEvent(event.value, calls);
             if (receipt !== undefined) {
               nativeTools.add(receipt);
             }

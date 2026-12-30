@@ -10,6 +10,7 @@ import {
   type Case,
   type CaseResult
 } from "@perfectpan/lint-config/boundaries";
+import { checkUnknownData } from "@perfectpan/lint-config/unknown-data";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -489,6 +490,12 @@ describe("architecture boundaries", () => {
     expect(manifestProblems).toEqual([]);
     expect(missingRules).toEqual([]);
   });
+
+  it("keeps production files free of unparsed unknown-data narrowing", async () => {
+    const result = await checkUnknownData({ root });
+    expect(result.problems).toEqual([]);
+    expect(result.exempted).toBe(0);
+  }, 30_000);
 
   it("keeps the whole src tree free of local structural, vocabulary, and sibling-test violations", () => {
     const files = walk(join(root, "src")).map((path) => ({

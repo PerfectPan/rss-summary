@@ -1,39 +1,37 @@
 /** Shared JSON and environment validators with the historical error messages. */
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && Object.prototype.toString.call(value) === "[object Object]";
-}
+import { Option, Schema } from "effect";
+
+const decodeRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+const decodeString = Schema.decodeUnknownOption(Schema.Union([Schema.String, Schema.instanceOf(String)]));
+const decodeBoolean = Schema.decodeUnknownOption(Schema.Union([Schema.Boolean, Schema.instanceOf(Boolean)]));
+const decodeFiniteNumber = Schema.decodeUnknownOption(Schema.Finite);
+const decodeArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 
 function stringValue(value: unknown): string | undefined {
   // Primitive strings and boxed String objects; arrays are not strings.
-  if (typeof value === "string") {
-    return value;
+  const decoded = decodeString(value);
+  if (Option.isNone(decoded)) {
+    return undefined;
   }
-  if (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Object.prototype.toString.call(value) === "[object String]"
-  ) {
-    return String.prototype.valueOf.call(value);
-  }
-  return undefined;
+  return decoded.value instanceof String ? String.prototype.valueOf.call(decoded.value) : decoded.value;
 }
 
-function isBooleanValue(value: unknown): value is boolean {
+function isBoxedOrPrimitiveBoolean(value: unknown): value is boolean {
   // Primitive booleans and boxed Boolean objects.
-  return (
-    value === true ||
-    value === false ||
-    (value !== null && typeof value === "object" && Object.prototype.toString.call(value) === "[object Boolean]")
-  );
+  return Option.isSome(decodeBoolean(value));
 }
 
 export function requireRecord(value: unknown, label: string): Record<string, unknown> {
-  if (!isRecord(value)) {
+  // Check the tag on the original value because Schema.Record clones non-plain objects into plain records.
+  if (Object.prototype.toString.call(value) !== "[object Object]") {
     throw new Error(`${label} must be an object.`);
   }
-  return value;
+  const decoded = decodeRecord(value);
+  if (Option.isNone(decoded)) {
+    throw new Error(`${label} must be an object.`);
+  }
+  return decoded.value;
 }
 
 export function requiredString(value: unknown, label: string): string {
@@ -56,7 +54,7 @@ export function optionalBoolean(value: unknown, fallback: boolean, label: string
   if (value === undefined) {
     return fallback;
   }
-  if (!isBooleanValue(value)) {
+  if (!isBoxedOrPrimitiveBoolean(value)) {
     throw new Error(`${label} must be a boolean.`);
   }
   return value;
@@ -92,10 +90,11 @@ export function requireBoundedNumber(
     return fallback;
   }
   // Only finite primitive numbers; boxed Number and non-finite values are rejected.
-  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+  const decoded = decodeFiniteNumber(value);
+  if (Option.isNone(decoded) || decoded.value < min || decoded.value > max) {
     throw new Error(`${label} must be a number between ${min} and ${max}.`);
   }
-  return value;
+  return decoded.value;
 }
 
 export function requirePositiveInteger(value: unknown, fallback: number, label: string): number {
@@ -108,11 +107,12 @@ export function requirePositiveInteger(value: unknown, fallback: number, label: 
   return Number(value);
 }
 
-function requireArray(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) {
+function requireArray(value: unknown, label: string): readonly unknown[] {
+  const decoded = decodeArray(value);
+  if (Option.isNone(decoded)) {
     throw new Error(`${label} must be an array.`);
   }
-  return value;
+  return decoded.value;
 }
 
 /** @internal */

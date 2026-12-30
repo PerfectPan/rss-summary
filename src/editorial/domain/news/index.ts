@@ -1,6 +1,5 @@
 export { NewsDraftValidationError } from "./errors/news-draft.js";
 export { projectNewsHit } from "./factories/news-hit.js";
-export { validateNewsEditorialDraft } from "./policies/editorial-draft.js";
 export {
   buildNewsStoriesWithAudit,
   publicationFitsWindow,

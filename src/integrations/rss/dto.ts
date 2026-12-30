@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { XMLParser } from "fast-xml-parser";
 
 import { decodeSchema } from "../shared/decode.js";
@@ -28,16 +28,15 @@ export function xmlChildren(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value];
 }
 
+const decodeStringOrNumber = Schema.decodeUnknownOption(Schema.Union([Schema.String, Schema.Number]));
+
 export function text(value: unknown): string | undefined {
-  if (typeof value === "string" || typeof value === "number") {
-    return String(value);
+  const direct = decodeStringOrNumber(value);
+  if (Option.isSome(direct)) {
+    return String(direct.value);
   }
-  const record = asRecord(value);
-  const textNode = record["#text"];
-  if (typeof textNode === "string" || typeof textNode === "number") {
-    return String(textNode);
-  }
-  return undefined;
+  const nested = decodeStringOrNumber(asRecord(value)["#text"]);
+  return Option.isSome(nested) ? String(nested.value) : undefined;
 }
 
 /** A parsed feed document: RSS channel items or Atom entries, never both. */

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import { Option, Schema } from "effect";
 
 import { omitUndefined } from "../../kernel/index.js";
 import type { DocumentMaterials, VideoFrame, VideoVisuals } from "../../reading/index.js";
@@ -23,21 +24,23 @@ type CaptureVideoFramesOptions = {
 
 const PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
+const decodeVideoFrameInput = Schema.decodeUnknownOption(
+  Schema.Struct({
+    index: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })),
+    timestamp: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+    imagePath: Schema.String,
+    ocrText: Schema.optional(Schema.Unknown)
+  })
+);
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+const decodeSummaryOutput = Schema.decodeUnknownOption(Schema.Struct({ summary: Schema.String }));
+
 async function validateVideoFrame(value: unknown, realDirectory: string, indices: Set<number>): Promise<VideoFrame> {
-  const frame = asRecord(value);
-  if (
-    typeof frame.index !== "number" ||
-    !Number.isInteger(frame.index) ||
-    frame.index < 1 ||
-    frame.index > 6 ||
-    indices.has(frame.index) ||
-    typeof frame.timestamp !== "number" ||
-    !Number.isFinite(frame.timestamp) ||
-    frame.timestamp < 0 ||
-    typeof frame.imagePath !== "string"
-  ) {
+  const decoded = decodeVideoFrameInput(asRecord(value));
+  if (Option.isNone(decoded) || indices.has(decoded.value.index)) {
     throw new Error("Invalid frame reference.");
   }
+  const frame = decoded.value;
   indices.add(frame.index);
   const imagePath = await realpath(frame.imagePath);
   const relation = relative(realDirectory, imagePath);
@@ -82,14 +85,14 @@ async function extractVideoFrames(options: CaptureVideoFramesOptions, directory:
     options.timeoutMs
   );
   const result = asRecord(JSON.parse(stdout));
-  const slides = asRecord(result.slides).slides;
-  if (result.ok !== true || !Array.isArray(slides) || slides.length < 1 || slides.length > 6) {
+  const slides = decodeUnknownArray(asRecord(result.slides).slides);
+  if (result.ok !== true || Option.isNone(slides) || slides.value.length < 1 || slides.value.length > 6) {
     throw new Error("No bounded frame result.");
   }
   const realDirectory = await realpath(directory);
   const frames: VideoFrame[] = [];
   const indices = new Set<number>();
-  for (const value of slides) {
+  for (const value of slides.value) {
     frames.push(await validateVideoFrame(value, realDirectory, indices));
   }
   return frames;
@@ -115,10 +118,11 @@ async function analyzeFrameVisual(
     timeout
   );
   const output = asRecord(JSON.parse(stdout));
-  if (typeof output.summary !== "string") {
+  const summaryOutput = decodeSummaryOutput(output);
+  if (Option.isNone(summaryOutput)) {
     throw new Error("Missing visual analysis.");
   }
-  const analysis = asRecord(JSON.parse(output.summary));
+  const analysis = asRecord(JSON.parse(summaryOutput.value.summary));
   const description = text(analysis.text);
   if (analysis.status !== "ok" || !description || description.length < 8 || description.length > 500) {
     throw new Error("No usable visual evidence.");

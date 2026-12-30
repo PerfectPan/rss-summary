@@ -17,7 +17,7 @@ export type {
 export { resolveNewsCredibility } from "./domain/item/policies/news-credibility.js";
 export { addFeedSubscription } from "./domain/source/index.js";
 /** @internal */
-export { parseFeedSubscriptions, parseIndustrySources } from "./domain/source/index.js";
+export { parseFeedSubscriptions, parseIndustrySources } from "./domain/source/adapters/catalog.js";
 export { listingPublicationType } from "./domain/source/policies/publication.js";
 export type { FeedSubscription, IndustrySource, WebPageSubscription } from "./domain/source/index.js";
 export {
@@ -37,9 +37,9 @@ export { decodeFeedsJson } from "./infra/models/feeds.js";
 export { decodeIndustryJson } from "./infra/models/industry-feeds.js";
 export { SourceCatalogStoreLive } from "./infra/factories/live.js";
 export { SearchBudgetRepositoryLive } from "./infra/repository/search-budget-file.js";
+export { isSearchFailure } from "./domain/search/adapters/search-failure.js";
 export {
   editionRotation,
-  isSearchFailure,
   NewsSearchError,
   selectQueryIds,
   shareSearchBudget,

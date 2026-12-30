@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 import type { PullRequestDetails, RepositoryMetadata } from "../../../acquisition/index.js";
 
@@ -26,30 +26,32 @@ const accountSchema = Schema.Struct({
   login: Schema.optional(nullable)
 });
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeNumber = Schema.decodeUnknownOption(Schema.Number);
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
 function stringOrNull(value: unknown): string | null {
-  if (typeof value === "string") {
-    return value;
-  }
-  return null;
+  return Option.getOrNull(decodeString(value));
 }
 
 function asNullableString(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
+  return Option.getOrUndefined(decodeString(value));
 }
 
 /** Repository metadata, soft-casting fields the schema rejects. */
 export function repositoryMetadata(input: unknown): RepositoryMetadata {
   const decoded = decodeSchema(repositorySchema, input);
   const raw = decoded._tag === "Ok" ? decoded.value : asRecord(input);
-  const topics = Array.isArray(raw.topics)
-    ? raw.topics.filter((topic): topic is string => typeof topic === "string")
-    : [];
+  const topics = Option.getOrElse(decodeUnknownArray(raw.topics), () => []).flatMap((topic) => {
+    const decodedTopic = decodeString(topic);
+    return Option.isSome(decodedTopic) ? [decodedTopic.value] : [];
+  });
   return {
     fullName: asNullableString(raw.full_name) ?? "",
     htmlUrl: asNullableString(raw.html_url) ?? "",
     description: stringOrNull(raw.description),
     language: stringOrNull(raw.language),
-    stargazersCount: typeof raw.stargazers_count === "number" ? raw.stargazers_count : 0,
+    stargazersCount: Option.getOrElse(decodeNumber(raw.stargazers_count), () => 0),
     topics,
     pushedAt: stringOrNull(raw.pushed_at)
   };
@@ -67,8 +69,10 @@ export function pullRequestDetails(input: unknown): PullRequestDetails {
 
 export function followingLogins(input: unknown): string[] {
   const decoded = decodeSchema(Schema.Array(accountSchema), input);
-  const rows = decoded._tag === "Ok" ? decoded.value : Array.isArray(input) ? input.map(asRecord) : [];
-  return rows
-    .map((row) => asRecord(row).login)
-    .filter((login): login is string => typeof login === "string" && Boolean(login));
+  const rows =
+    decoded._tag === "Ok" ? decoded.value : Option.getOrElse(decodeUnknownArray(input), () => []).map(asRecord);
+  return rows.flatMap((row) => {
+    const login = decodeString(asRecord(row).login);
+    return Option.isSome(login) && login.value.length > 0 ? [login.value] : [];
+  });
 }

@@ -135,6 +135,7 @@ function rewriteLegacyToolIds(text: string): string {
 }
 
 const decodeRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 function resolveDefaultTarget(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
   const rawJson = env.RIVUS_SCHEDULE_TARGET_JSON?.trim();
@@ -143,9 +144,10 @@ function resolveDefaultTarget(env: Readonly<Record<string, string | undefined>>)
       const parsed: unknown = JSON.parse(rawJson);
       const decoded = decodeRecord(parsed);
       if (Option.isSome(decoded)) {
-        const entries = Object.entries(decoded.value).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0
-        );
+        const entries = Object.entries(decoded.value).flatMap(([key, val]) => {
+          const text = decodeString(val);
+          return Option.isSome(text) && text.value.trim().length > 0 ? [[key, text.value] as const] : [];
+        });
         if (entries.length > 0) {
           return Object.fromEntries(entries);
         }

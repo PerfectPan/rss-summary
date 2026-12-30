@@ -178,9 +178,18 @@ export const boundaries: BoundaryManifest = {
       nodeBuiltins: false,
       kindGated: false
     },
+    adapters: {
+      path: "domain/*/adapters",
+      imports: ["domain", "adapters"],
+      external: ["effect"],
+      workspace: "none",
+      upstream: "type",
+      nodeBuiltins: false,
+      kindGated: false
+    },
     application: {
       path: "application",
-      imports: ["domain", "application"],
+      imports: ["domain", "adapters", "application"],
       external: effectPackages,
       workspace: "none",
       upstream: "value",
@@ -189,7 +198,7 @@ export const boundaries: BoundaryManifest = {
     },
     infra: {
       path: "infra",
-      imports: ["domain", "application", "infra"],
+      imports: ["domain", "adapters", "application", "infra"],
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
@@ -217,7 +226,7 @@ export const boundaries: BoundaryManifest = {
   },
   kinds: {
     kernel: ["kernel"],
-    module: ["domain", "application", "infra"],
+    module: ["domain", "adapters", "application", "infra"],
     integration: ["integration"]
   },
   pinned: {
@@ -301,6 +310,7 @@ export const domainBuildingBlocks = [
   "entities",
   "value-objects",
   "policies",
+  "adapters",
   "factories",
   "errors",
   "events",

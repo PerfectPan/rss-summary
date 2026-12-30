@@ -39,11 +39,3 @@ export class NewsSearchError extends Error implements SearchFailure {
     }
   }
 }
-
-export function isSearchFailure(value: unknown): value is NewsSearchError {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const failure = value as { _tag?: unknown; code?: unknown };
-  return failure._tag === "SearchFailure" && typeof failure.code === "string";
-}

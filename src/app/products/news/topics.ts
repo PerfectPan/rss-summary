@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 
+import { Option, Schema } from "effect";
+
 import type { NewsQueryIntent, NewsSourcePolicy } from "../../../editorial/index.js";
 import type { NewsTopic, NewsTopicQuery } from "./output.js";
 import { defaultNewsTopicsFile } from "../../config/assets.js";
@@ -23,14 +25,17 @@ const newsTopicLimits = {
   maxTotalQueries: 32
 } as const;
 
+const decodeArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
 /** Keywords for the parallel supplement search; one request per keyword. */
 function parseDeepSeekQuery(value: unknown, context: string): { queries: string[] } {
   const record = requireRecord(value, `${context} deepseek`);
-  if (!Array.isArray(record.queries) || record.queries.length < 1 || record.queries.length > 4) {
+  const queries = decodeArray(record.queries);
+  if (Option.isNone(queries) || queries.value.length < 1 || queries.value.length > 4) {
     throw new Error(`${context} deepseek queries must contain 1 to 4 keywords.`);
   }
   return {
-    queries: record.queries.map((item, index) => {
+    queries: queries.value.map((item, index) => {
       const keyword = requiredString(item, `${context} deepseek query ${index + 1}`);
       if (keyword.length > 100) {
         throw new Error(`${context} deepseek query must not exceed 100 characters.`);
@@ -49,13 +54,14 @@ function parseQueryIntent(value: unknown, id: string): NewsQueryIntent {
 }
 
 function parseTerms(value: unknown, context: string, required: boolean): string[] {
-  if (!Array.isArray(value) || (required && value.length === 0)) {
+  const terms = decodeArray(value);
+  if (Option.isNone(terms) || (required && terms.value.length === 0)) {
     throw new Error(`${context} must be ${required ? "a non-empty" : "an"} array.`);
   }
-  if (value.length > 32) {
+  if (terms.value.length > 32) {
     throw new Error(`${context} supports at most 32 terms.`);
   }
-  return value.map((term, index) => requiredString(term, `${context} term ${index + 1}`));
+  return terms.value.map((term, index) => requiredString(term, `${context} term ${index + 1}`));
 }
 
 function parseSourcePolicy(value: unknown, id: string): NewsSourcePolicy {
@@ -71,10 +77,11 @@ function parseGlmQuery(value: unknown, context: string): NonNullable<NewsTopicQu
   if (query.length > 70) {
     throw new Error(`${context} glm query must not exceed 70 characters.`);
   }
-  if (!Array.isArray(record.domains) || record.domains.length < 1 || record.domains.length > 8) {
+  const rawDomains = decodeArray(record.domains);
+  if (Option.isNone(rawDomains) || rawDomains.value.length < 1 || rawDomains.value.length > 8) {
     throw new Error(`${context} glm domains must contain 1 to 8 hostnames.`);
   }
-  const domains = record.domains.map((value) => {
+  const domains = rawDomains.value.map((value) => {
     const domain = requiredString(value, `${context} glm domain`).toLowerCase();
     if (
       !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u.test(domain) ||
@@ -132,17 +139,18 @@ function parseQuery(value: unknown, topicId: string, queryIndex: number, queryId
 
 /** @internal */
 export function parseNewsTopics(value: string): NewsTopic[] {
-  const parsed: unknown = JSON.parse(value);
-  if (!Array.isArray(parsed)) {
+  const raw: unknown = JSON.parse(value);
+  const parsed = decodeArray(raw);
+  if (Option.isNone(parsed)) {
     throw new Error("News topic configuration must be a JSON array.");
   }
-  if (parsed.length > newsTopicLimits.maxTopics) {
+  if (parsed.value.length > newsTopicLimits.maxTopics) {
     throw new Error(`News topic configuration supports at most ${newsTopicLimits.maxTopics} topics.`);
   }
 
   const ids = new Set<string>();
   const queryIds = new Set<string>();
-  const topics = parsed.map((item, index) => {
+  const topics = parsed.value.map((item, index) => {
     const record = requireRecord(item, `news topic ${index + 1}`);
     const id = requiredString(record.id, `news topic ${index + 1} id`);
     if (!topicIdPattern.test(id)) {
@@ -161,13 +169,14 @@ export function parseNewsTopics(value: string): NewsTopic[] {
     if (maxItems > newsTopicLimits.maxItemsPerTopic) {
       throw new Error(`News topic ${id} maxItems must not exceed ${newsTopicLimits.maxItemsPerTopic}.`);
     }
-    if (!Array.isArray(record.queries) || record.queries.length === 0) {
+    const rawQueries = decodeArray(record.queries);
+    if (Option.isNone(rawQueries) || rawQueries.value.length === 0) {
       throw new Error(`News topic ${id} must define at least one query.`);
     }
-    if (record.queries.length > newsTopicLimits.maxQueriesPerTopic) {
+    if (rawQueries.value.length > newsTopicLimits.maxQueriesPerTopic) {
       throw new Error(`News topic ${id} supports at most ${newsTopicLimits.maxQueriesPerTopic} queries.`);
     }
-    const queries = record.queries.map((query, queryIndex) => parseQuery(query, id, queryIndex, queryIds));
+    const queries = rawQueries.value.map((query, queryIndex) => parseQuery(query, id, queryIndex, queryIds));
 
     return { id, label, icon, enabled, sourcePolicy, maxItems, queries };
   });

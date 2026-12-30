@@ -1,3 +1,5 @@
+import { Option, Schema } from "effect";
+
 import { NewsSearchError, type SearchPage, type SearchResult } from "../../acquisition/index.js";
 import type { Item } from "../../acquisition/index.js";
 
@@ -45,6 +47,8 @@ function parseDoubaoResult(
   return { result, item: itemFromDoubao(result) };
 }
 
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
 export function parseDoubaoResponse(value: unknown, retryAfterMs?: number): DoubaoAcquired {
   const root = asRecord(value);
   const metadata = asRecord(root.ResponseMetadata);
@@ -56,8 +60,9 @@ export function parseDoubaoResponse(value: unknown, retryAfterMs?: number): Doub
   }
 
   const result = asRecord(root.Result);
-  const parsed = Array.isArray(result.WebResults)
-    ? result.WebResults.flatMap((item, index) => {
+  const webResults = decodeUnknownArray(result.WebResults);
+  const parsed = Option.isSome(webResults)
+    ? webResults.value.flatMap((item, index) => {
         const acquired = parseDoubaoResult(item, index + 1);
         return acquired ? [acquired] : [];
       })

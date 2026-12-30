@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { load } from "cheerio";
 
 import { decodeSchema } from "../../shared/decode.js";
@@ -70,20 +70,27 @@ function absoluteGithubHref(href: string): string {
   }
 }
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
+function asString(value: unknown): string {
+  return Option.getOrElse(decodeString(value), () => "");
+}
+
 /** A decoded snapshot, soft-casting anything the schema rejects. */
 export function homeSnapshot(input: unknown): HomeFeedCardSnapshot {
   const decoded = decodeSchema(snapshotSchema, input);
   const raw = decoded._tag === "Ok" ? decoded.value : asRecord(input);
-  const links = Array.isArray(raw.links) ? raw.links : [];
+  const links = Option.getOrElse(decodeUnknownArray(raw.links), () => []);
   return {
-    id: typeof raw.id === "string" ? raw.id : "",
+    id: asString(raw.id),
     card: asRecordOrNull(raw.card),
-    text: typeof raw.text === "string" ? raw.text : "",
+    text: asString(raw.text),
     links: links.map((link) => {
       const record = asRecord(link);
       return {
-        text: typeof record.text === "string" ? record.text : "",
-        href: typeof record.href === "string" ? record.href : ""
+        text: asString(record.text),
+        href: asString(record.href)
       };
     })
   };

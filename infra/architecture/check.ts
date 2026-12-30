@@ -182,7 +182,7 @@ function checkStructure(path: string): Violation[] {
     return [];
   }
   const [, module, layer] = parts;
-  if (!(layeredModules as readonly string[]).includes(module)) {
+  if (!module || !(layeredModules as readonly string[]).includes(module)) {
     return [];
   }
   const rest = parts.slice(3);

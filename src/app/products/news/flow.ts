@@ -150,6 +150,8 @@ function sleep(milliseconds: number): Promise<void> {
 }
 
 const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeStringArray = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
 function parseInput(value: unknown): RivusNewsBriefInput {
   const decoded = decodeInputRecord(value);
@@ -160,34 +162,37 @@ function parseInput(value: unknown): RivusNewsBriefInput {
   if (input.edition !== "noon" && input.edition !== "evening") {
     throw new Error("edition must be noon or evening.");
   }
-  if (typeof input.occurrence !== "string" || input.occurrence.trim() === "") {
+  const occurrence = decodeString(input.occurrence);
+  if (Option.isNone(occurrence) || occurrence.value.trim() === "") {
     throw new Error("occurrence must be a non-empty date-time string.");
   }
   let since: string | undefined;
   if (input.since !== undefined) {
-    if (typeof input.since !== "string" || !Number.isFinite(Date.parse(input.since))) {
+    const decodedSince = decodeString(input.since);
+    if (Option.isNone(decodedSince) || !Number.isFinite(Date.parse(decodedSince.value))) {
       throw new Error("since must be an ISO date-time.");
     }
-    const duration = Date.parse(input.occurrence) - Date.parse(input.since);
+    const duration = Date.parse(occurrence.value) - Date.parse(decodedSince.value);
     if (!(duration > 0 && duration <= 72 * 3_600_000)) {
       throw new Error("Catch-up window must be within 72 hours of occurrence.");
     }
-    since = input.since;
+    since = decodedSince.value;
   }
   let reportedUrls: string[] | undefined;
   if (input.reportedUrls !== undefined) {
-    if (!Array.isArray(input.reportedUrls) || input.reportedUrls.length > 1000) {
+    const urls = decodeStringArray(input.reportedUrls);
+    if (Option.isNone(urls) || urls.value.length > 1000) {
       throw new Error("reportedUrls must contain at most 1000 valid URLs.");
     }
-    reportedUrls = input.reportedUrls.map((url: unknown) => {
-      const canonical = typeof url === "string" ? canonicalizeUrl(url) : undefined;
+    reportedUrls = urls.value.map((url) => {
+      const canonical = canonicalizeUrl(url);
       if (!canonical) {
         throw new Error("reportedUrls must contain at most 1000 valid URLs.");
       }
       return canonical;
     });
   }
-  return { edition: input.edition, occurrence: input.occurrence, since, reportedUrls };
+  return { edition: input.edition, occurrence: occurrence.value, since, reportedUrls };
 }
 
 function resolveBriefWindow(input: RivusNewsBriefInput, timezoneOffset: string) {

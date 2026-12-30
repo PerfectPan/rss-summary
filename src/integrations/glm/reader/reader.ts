@@ -1,9 +1,13 @@
+import { Option, Schema } from "effect";
+
 import type { GlmPage } from "../../../reading/index.js";
 
 import { callMcpTool } from "../mcp-client.js";
 import { publicUrl } from "../public-url.js";
 import { pageFromPayload } from "./mapper.js";
-import { readerPayload, text } from "./dto.js";
+import { readerPayload } from "./dto.js";
+
+const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 const readEndpoint = "https://open.bigmodel.cn/api/mcp/web_reader/mcp";
 
@@ -37,6 +41,7 @@ export async function readGlmPage(input: string, options: GlmReadOptions): Promi
       timeout: Math.max(1, Math.min(20, Math.floor(timeoutMs / 1000)))
     }
   );
-  const resolved = typeof readerPayload(value).url === "string" ? publicUrl(text(readerPayload(value).url)) : url;
+  const rawUrl = decodeString(readerPayload(value).url);
+  const resolved = Option.isSome(rawUrl) ? publicUrl(rawUrl.value) : url;
   return pageFromPayload(value, url, resolved);
 }

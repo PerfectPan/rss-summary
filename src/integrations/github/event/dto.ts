@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 import type { ActivityCardDto } from "../../../acquisition/index.js";
 
@@ -27,19 +27,20 @@ type RawEvent = {
 
 export type DecodedEvent = ActivityCardDto;
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeNumber = Schema.decodeUnknownOption(Schema.Number);
+
 function asString(value: unknown): string {
-  if (typeof value !== "string") {
-    return "";
-  }
-  return value;
+  return Option.getOrElse(decodeString(value), () => "");
 }
 
 function optionalString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
+  const decoded = decodeString(value);
+  return Option.isSome(decoded) && decoded.value.length > 0 ? decoded.value : undefined;
 }
 
 function optionalNumber(value: unknown): number | undefined {
-  return typeof value === "number" ? value : undefined;
+  return Option.getOrUndefined(decodeNumber(value));
 }
 
 export function cardFromRaw(raw: RawEvent): ActivityCardDto {
