@@ -118,7 +118,7 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "product imports shared and own sibling",
     PKG,
-    fresh("src/app/products/frontier/flow.ts"),
+    fresh("src/app/products/frontier/cli.ts"),
     [
       'import { buildIndustryDocument } from "../shared/industry.js";',
       'import { generateRivusIndustryBrief } from "./tool.js";',
@@ -130,9 +130,9 @@ const boundaryCases: readonly Case[] = [
     PKG,
     fresh("src/app/products/shared/industry.ts"),
     [
-      'import { candidateDecision } from "./candidate-decision.js";',
+      'import { runAuditDecisions } from "./candidates.js";',
       'import { collectIndustrySources } from "../../../acquisition/index.js";',
-      "export const industry = [candidateDecision, collectIndustrySources];"
+      "export const industry = [runAuditDecisions, collectIndustrySources];"
     ].join("\n")
   ),
   allowed(
@@ -145,7 +145,7 @@ const boundaryCases: readonly Case[] = [
     "undeclared product directory under app/products/ is rejected",
     PKG,
     fresh("src/app/products/podcasts/flow.ts"),
-    'import { runFrontierFlow } from "../frontier/flow.js";\nexport const flow = runFrontierFlow;\n',
+    'import { runIndustryCommand } from "../frontier/cli.js";\nexport const flow = runIndustryCommand;\n',
     "layer",
     "undeclared-source"
   ),
@@ -161,13 +161,13 @@ const boundaryCases: readonly Case[] = [
     "daily-ai rejects frontier value import",
     PKG,
     fresh("src/app/products/daily-ai/flow.ts"),
-    'import { runFrontierFlow } from "../frontier/flow.js";\nexport const flow = runFrontierFlow;\n',
+    'import { runIndustryCommand } from "../frontier/cli.js";\nexport const flow = runIndustryCommand;\n',
     "layer"
   ),
   rejects(
     "frontier rejects subscriptions import",
     PKG,
-    fresh("src/app/products/frontier/flow.ts"),
+    fresh("src/app/products/frontier/cli.ts"),
     'import { buildSubscriptionOutput } from "../subscriptions/output.js";\nexport const flow = buildSubscriptionOutput;\n',
     "layer"
   ),
@@ -189,7 +189,7 @@ const boundaryCases: readonly Case[] = [
     "daily-ai rejects frontier type import",
     PKG,
     fresh("src/app/products/daily-ai/tool.ts"),
-    'import type { FrontierFlowOptions } from "../frontier/flow.js";\nexport type Doc = FrontierFlowOptions;\n',
+    'import type { RivusIndustryBriefResult } from "../frontier/tool.js";\nexport type Doc = RivusIndustryBriefResult;\n',
     "layer"
   ),
   rejects(
@@ -304,7 +304,7 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "infra rejects playwright",
     PKG,
-    fresh("src/acquisition/infra/factories/live.ts"),
+    fresh("src/acquisition/infra/factories/budgeted-search.ts"),
     'import { chromium } from "playwright";\nexport const browser = chromium;\n',
     "external-dependency",
     "pinned"
@@ -393,7 +393,7 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "acquisition infra rejects integrations import",
     PKG,
-    fresh("src/acquisition/infra/factories/live.ts"),
+    fresh("src/acquisition/infra/factories/budgeted-search.ts"),
     'import { RssFeedLive } from "../../../integrations/rss/index.js";\nexport const live = RssFeedLive;\n',
     "context-dependency"
   ),
@@ -671,10 +671,10 @@ describe("architecture boundaries", () => {
       {
         path: file,
         source: [
-          '// import { hidden } from "../acquisition/infra/factories/live.js";',
-          '/* export { hidden } from "../acquisition/infra/factories/live.js"; */',
-          "const snippet = 'import { hidden } from \"../acquisition/infra/factories/live.js\"';",
-          'const dynamic = () => import("../acquisition/infra/factories/live.js");',
+          '// import { hidden } from "../acquisition/infra/factories/budgeted-search.js";',
+          '/* export { hidden } from "../acquisition/infra/factories/budgeted-search.js"; */',
+          "const snippet = 'import { hidden } from \"../acquisition/infra/factories/budgeted-search.js\"';",
+          'const dynamic = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [snippet, dynamic];"
         ].join("\n")
       }
@@ -766,12 +766,12 @@ describe("architecture boundaries", () => {
             source: "export const portsTest = true;\n"
           },
           {
-            path: "src/acquisition/infra/factories/live.ts",
+            path: "src/acquisition/infra/factories/budgeted-search.ts",
             source: "export const live = true;\n"
           },
           {
-            path: "src/acquisition/infra/platform/node-file-system.ts",
-            source: "export const platform = true;\n"
+            path: "src/acquisition/infra/repository/source-catalog-file.ts",
+            source: "export const repository = true;\n"
           }
         ])
       )
@@ -881,7 +881,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-quote.test.ts",
         source: [
           "const re = /don't/;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = "'";`,
           "export const value = [re, lazy, end];"
         ].join("\n")
@@ -890,7 +890,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-comment.test.ts",
         source: [
           "const re = /[/*]/;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [re, lazy];"
         ].join("\n")
       },
@@ -898,7 +898,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-snippet.test.ts",
         source: [
           "const re = /'/;",
-          `const snippet = 'import { x } from "../acquisition/infra/factories/live.js"';`,
+          `const snippet = 'import { x } from "../acquisition/infra/factories/budgeted-search.js"';`,
           "export const value = [re, snippet];"
         ].join("\n")
       },
@@ -915,7 +915,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/numeric-division.test.ts",
         source: [
           'const x = format(1 / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const value = [x, lazy, end];"
         ].join("\n")
@@ -924,7 +924,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/template-division.test.ts",
         source: [
           "const label = `${1 / 2}/items`;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [label, lazy];"
         ].join("\n")
       },
@@ -932,7 +932,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/template-regex.test.ts",
         source: [
           "const s = `prefix ${/don't/.source}`;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "const end = 'x';",
           "export const value = [s, lazy, end];"
         ].join("\n")
@@ -942,7 +942,7 @@ describe("architecture boundaries", () => {
         source: [
           "declare const ok: boolean; declare const s: string;",
           "if (ok) /don't/.test(s);",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = "'";`,
           "export const value = [lazy, end];"
         ].join("\n")
@@ -952,7 +952,7 @@ describe("architecture boundaries", () => {
         source: [
           "declare const value: number | undefined; declare const format: (a: number, b: string) => unknown;",
           'const x = format(value! / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const out = [x, lazy, end];"
         ].join("\n")
@@ -962,14 +962,14 @@ describe("architecture boundaries", () => {
         source: [
           "let count = 1; declare const format: (a: number, b: string) => unknown;",
           'const x = format(count++ / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const out = [x, lazy, end];"
         ].join("\n")
       },
       {
         path: "src/kernel/import-type.test.ts",
-        source: ['export type Live = typeof import("../acquisition/infra/factories/live.js");'].join("\n")
+        source: ['export type Live = typeof import("../acquisition/infra/factories/budgeted-search.js");'].join("\n")
       }
     ]);
 

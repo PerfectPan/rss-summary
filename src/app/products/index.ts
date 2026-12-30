@@ -3,7 +3,7 @@ import type { RivusAutomationTemplate } from "@rivus/agent";
 import type { RssAutomationPresentation } from "../render/automation.js";
 
 /** Automation templates carry a Markdown → presentation adapter for renderers. */
-export type PresentationAutomation = RivusAutomationTemplate & {
+type PresentationAutomation = RivusAutomationTemplate & {
   createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
 };
 

@@ -4,10 +4,20 @@ Use `docs/` for durable current-state project knowledge readable without replayi
 
 ## Directory Layout
 
-- `architecture/`: current system shape (module/trust boundaries, data flow, storage, integrations, major tradeoffs).
-- `development/`: local setup, development/debugging guides, Rivus integration, and test workflows.
-- `reference/`: stable factual references (configuration, CLI, protocols, search budgets, schemas).
-- `specs/` & `plans/`: active product Specs and technical Plans (lifecycle in [`CONTRIBUTING.md`](https://github.com/PerfectPan/rss-summary/blob/main/CONTRIBUTING.md#change-design-gate)).
+## Current Documents
+
+- `architecture/`
+  - [`architecture.md`](architecture/architecture.md): module/trust boundaries, product workflows, state, and extension points.
+  - [`technology-decisions.md`](architecture/technology-decisions.md): runtime, libraries, and architectural trade-offs.
+- `development/`
+  - [`rivus-plugin.md`](development/rivus-plugin.md): `rss-summary/rivus-schedules`, `rss-summary/rivus-plugin`, Codex reset watch, and tool protocols.
+- `reference/`
+  - [`configuration.md`](reference/configuration.md): environment variables, defaults, limits, and data source URLs.
+  - [`official-web-page-sources.md`](reference/official-web-page-sources.md): verified `type: "page"` industry sources and site adapter rules.
+  - [`grok-x-search.md`](reference/grok-x-search.md): default Grok CLI native X search and Daily AI account collection.
+  - [`glm-search.md`](reference/glm-search.md): Doubao/GLM search modes, verification, and manual research CLI.
+  - [`news-search-budget.md`](reference/news-search-budget.md): persistent request budgets, locking, raw cache, and DeepSeek ledger.
+- `specs/` & `plans/`: active product Specs and technical Plans (templates `0000-template.md`; lifecycle in [`CONTRIBUTING.md`](https://github.com/PerfectPan/rss-summary/blob/main/CONTRIBUTING.md#change-design-gate)).
 - Add `operations/` or `tutorials/` only when real documents exist for those needs.
 
 ## Writing Standards

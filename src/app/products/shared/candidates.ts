@@ -1,6 +1,10 @@
-import { applyScoringContext, refreshRouting } from "../../../integrations/shared/index.js";
-import { scoreAcquired, selectResearchCandidates, type CandidateProject } from "../../../editorial/index.js";
-import { candidateDecision } from "./candidate-decision.js";
+import { applyScoringContext, candidateIdentity, refreshRouting } from "../../../integrations/shared/index.js";
+import {
+  decideCandidate,
+  scoreAcquired,
+  selectResearchCandidates,
+  type CandidateProject
+} from "../../../editorial/index.js";
 
 export function scoreAcquiredCandidates(
   acquired: Parameters<typeof scoreAcquired>[0],
@@ -45,9 +49,9 @@ export function runAuditDecisions(
   rankedCandidates: CandidateProject[],
   candidates: CandidateProject[],
   reasonWhenFiltered: (candidate: CandidateProject) => string,
-  presentationPolicy?: Parameters<typeof candidateDecision>[3]
+  presentationPolicy?: Parameters<typeof decideCandidate>[4]
 ) {
   return rankedCandidates.map((candidate) =>
-    candidateDecision(candidate, candidates, reasonWhenFiltered, presentationPolicy)
+    decideCandidate(candidate, candidates, reasonWhenFiltered, candidateIdentity, presentationPolicy)
   );
 }

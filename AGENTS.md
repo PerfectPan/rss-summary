@@ -16,21 +16,21 @@ This repository is a local TypeScript CLI, portable Codex skills, and a Rivus pl
 ## Verification
 
 ```bash
-./scripts/install-git-hooks.sh            # install local pre-commit hook (uses gh-repo-checks)
-gh repo-checks repository                 # repository hygiene gate
+git config --local core.hooksPath .githooks # only when no global core.hooksPath is already set
+gh repo-checks repository                  # repository hygiene gate
 gh repo-checks pr-title "type(scope): summary"
 gh repo-checks pr-body pr-body.md
-pnpm verify                               # full local gate (see package.json for individual scripts)
-pnpm test:coverage                        # coverage gate
+pnpm verify                                # full local gate (test:layout, check, duplicates, knip, knip:production, test:coverage, build, package:check, hygiene)
+pnpm test:coverage                         # coverage gate
 ```
 
 ## Architecture Boundaries
 
-Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `editorial`, `delivery`), `src/integrations`, and `src/app`. Authoritative rules live in `scripts/architecture/boundaries.ts` (enforced with zero violations by `tests/repo/architecture.test.ts`); terminology in `CONTEXT.md`; flows in `docs/architecture/architecture.md`.
+Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `editorial`, `delivery`), `src/integrations`, and `src/app`. Authoritative rules live in `infra/architecture/boundaries.ts` (three context kinds: `business`, `technical`, `extension`), enforced with zero violations by `tests/repo/architecture.test.ts` with `infra/architecture/check.ts`, `infra/architecture/cycles.ts`, and `checkUnknownData` from `@perfectpan/lint-config/unknown-data`; terminology in `CONTEXT.md`; flows in `docs/architecture/architecture.md`.
 
-- **`<module>/domain/<concept>/`**: pure TypeScript business rules (no IO, no Effect, no `node:*`, no implicit clock — pass time and randomness as arguments). Organize into `value-objects/`, `policies/`, `errors/`, `events/`, `aggregates/` (`SearchBudget` only), `entities/`, `factories/`, `services/`. Only `index.ts` and `*.test.ts` may sit directly in the concept folder; reference sibling concepts through their `index.ts`.
+- **`<module>/domain/<concept>/`**: pure TypeScript business rules (no IO, no Effect, no `node:*`, no implicit clock — pass time and randomness as arguments). Organize into `value-objects/`, `policies/`, `adapters/`, `errors/`, `events/`, `aggregates/` (`SearchBudget` only), `entities/`, `factories/`, `services/`. Only `index.ts` and `*.test.ts` may sit directly in the concept folder; reference sibling concepts through their `index.ts`. `adapters/` holds pure `effect/Schema` decoders (`Schema`, `SchemaIssue`, `Result` only).
 - **`<module>/application/`**: use cases in `use-cases/` returning `Effect`, collaborator `Context.Service` ports in `ports.ts`, and `services/`. Only `ports.ts` (and `errors.ts` when present) may sit at the root. Ports are the module's only extension surface for external services.
-- **`<module>/infra/`**: module-local infrastructure only (`repository/`, `models/`, `factories/`, `notifier/`, `platform/`) implementing ports as `<Variant><Port>Live` layers. No loose files at the `infra/` root.
+- **`<module>/infra/`**: module-local infrastructure only (`repository/`, `models/`, `factories/`, `notifier/`) implementing ports as `<Variant><Port>Live` layers. No loose files at the `infra/` root.
 - **`src/integrations/<service>/`**: one anti-corruption layer per external service (`client.ts`, `dto.ts`, `mapper.ts`, port `Layer`; split into capability subdirs like `search/` + `reader/` when sharing one transport). May import module `index.ts` facades, `kernel`, Effect, allow-listed packages, and `src/integrations/shared/` — never another service or `app`.
 - **`src/integrations/shared/`**: multi-service plumbing only (injected-`fetch` HTTP, the sole Playwright lifecycle module `browser.ts`, JSON record/Schema helpers, shared activity-card projection). Never imports a concrete service.
 - **`src/app/`**: cross-module orchestration (`products/`), layer composition (`layers.ts`), CLI/Rivus entry points, rendering, and env parsing. Reaches business modules only through their `index.ts`; only `app` may import `src/integrations/`.
@@ -42,7 +42,7 @@ Source tree: `src/kernel`, four business modules (`acquisition`, `reading`, `edi
 ## Workflow, Git & PR Evidence
 
 - Follow the Change Design Gate in `CONTRIBUTING.md` before non-trivial work (`docs/specs/` for active behavior, `docs/plans/` for technical plans; migrate lasting constraints to `docs/{architecture,development,reference}/`).
-- Before pushing: inspect `git status --short --branch`, confirm no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass the verification commands above (install `PerfectPan/gh-repo-checks` per `CONTRIBUTING.md#runtime--setup` so the pre-commit hook runs repository checks). After pushing (when authorized), verify the remote head.
+- Before pushing: inspect `git status --short --branch`, confirm no secrets/build artifacts/machine paths are staged, run the publish safety scan below, and pass the verification commands above (install `PerfectPan/gh-repo-checks` per `CONTRIBUTING.md#runtime--setup` so `.githooks/pre-commit` runs repository checks; `.githooks/pre-push` blocks pushes to `main`). After pushing (when authorized), verify the remote head.
 - Commit with concise English Conventional Commits. AI-assisted commits end with the producing agent's trailer (e.g., `Generated with <Tool>` + `Co-Authored-By: ...`). Put attribution trailers in commits, never in the PR description.
 - Open or update a PR with an English `type(scope): summary` title and a body containing **Summary** (what changed and why), **Validation** (exact commands/results and skipped gates with reasons), and **Risks** (if any); attach/link evidence when claims depend on logs or artifacts, and refresh after substantial revisions.
 

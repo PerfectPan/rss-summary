@@ -27,15 +27,11 @@ const coveredElsewhere = new Map([
   ["app/products/daily-ai/automation", "golden registration snapshot"],
   ["app/products/frontier/automation", "golden registration snapshot"],
   ["app/products/news/automation", "golden registration snapshot"],
-  ["app/products/subscriptions/automation", "golden registration snapshot"],
   // The cross-product Tool id is locked verbatim by the golden registration
   // snapshot; consumers reference it through products/shared.
   ["app/products/shared/tool-ids", "golden registration snapshot"],
-  // Thin bind of editorial's decideCandidate to the acquisition identity; the
-  // binding is exercised end to end by both of its callers' flow tests.
-  ["app/products/shared/candidate-decision", "subscriptions flow tests and shared industry tests"],
-  // The CLI command runs the flow end to end (config → collect → deliver).
-  ["app/products/frontier/flow", "app/products/frontier/cli tests"],
+  // Shared profile systemPrompt constant exercised by plugin and schedule registration tests.
+  ["app/rivus/profile", "app/rivus/plugin tests and app/rivus/schedules tests"],
   // The product registry is iterated by the Rivus plugin registration and the
   // CLI dispatch tests.
   ["app/products/index", "app/rivus/plugin tests and app/cli dispatch tests"],
@@ -55,17 +51,14 @@ const coveredElsewhere = new Map([
     "acquisition/domain/budget/services/budget-state",
     "budget aggregate tests: usage reads the counters, the invalid monthly total throws"
   ],
-  // The audit projection is applied by the Rivus subscription phases, which
+  // The audit projection is applied by the subscription phases, which
   // assert the editorialSelection audit it writes.
-  ["editorial/domain/subscription/services/editorial-audit", "app/rivus/phases tests"],
+  ["editorial/domain/subscription/services/editorial-audit", "app/products/subscriptions/phases tests"],
   // Hits are projected inside the news flow and hybrid retrieval paths.
   ["editorial/domain/news/factories/news-hit", "news flow and hybrid tests"],
   // The Doubao mapper's tier table is asserted by the dto tests alongside the
   // parsed page it produces.
   ["integrations/doubao/mapper", "integrations/doubao/dto tests assert the mapped credibility tiers"],
-  // The Grok layers are thin binds: the Live layers wrap the CLI clients the
-  // cli tests exercise directly, and the shared provider suite runs them.
-  ["integrations/grok/provider", "integrations/grok/cli tests and the shared search-provider suite"],
   // The Grok request schema and native-receipt predicates run inside the CLI
   // transport and the stream mapper both.
   ["integrations/grok/search/dto", "integrations/grok/cli tests and search mapper tests"],
@@ -83,16 +76,12 @@ const coveredElsewhere = new Map([
   ["integrations/shared/browser", "integrations/github home-browser tests and integrations/browser reader tests"],
   // The remaining thin binds and secondary halves of split adapter files run
   // inside the suites named beside them.
-  ["acquisition/infra/factories/live", "app/layers AcquisitionLive tests and the source-catalog repository tests"],
   ["integrations/github/activity", "app/layers AcquisitionLive tests (missing storage state) and conduit tests"],
   ["integrations/github/catalog", "integrations/github client tests"],
   ["integrations/github/event/mapper", "integrations/github event dto tests and app/layers AcquisitionLive tests"],
   ["integrations/github/home/dto", "integrations/github home mapper and home-browser tests"],
   ["integrations/github/repository/dto", "integrations/github repository mapper tests and client tests"],
   ["integrations/rss/dto", "integrations/rss mapper tests parse through it"],
-  ["integrations/rss/feed", "app/layers AcquisitionLive tests and rss client tests"],
-  ["integrations/web-page/dto", "integrations/web-page mapper tests extract through it"],
-  ["integrations/web-page/feed", "app/layers AcquisitionLive tests and web-page client tests"],
   // Categories and title cleaning run in the Daily AI flow; the category enum
   // is also locked verbatim by the golden registration snapshot.
   ["editorial/domain/daily-ai/value-objects/daily-ai", "daily-ai flow tests and the golden registration snapshot"]

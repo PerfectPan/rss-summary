@@ -35,7 +35,7 @@ export { collectIndustrySources, collectRssFeeds } from "./application/use-cases
 export { addCatalogFeed, listCatalogFeeds, removeCatalogFeed } from "./application/use-cases/manage-source-catalog.js";
 export { decodeFeedsJson } from "./infra/models/feeds.js";
 export { decodeIndustryJson } from "./infra/models/industry-feeds.js";
-export { SourceCatalogStoreLive } from "./infra/factories/live.js";
+export { SourceCatalogStoreLive } from "./infra/repository/source-catalog-file.js";
 export { SearchBudgetRepositoryLive } from "./infra/repository/search-budget-file.js";
 export { isSearchFailure } from "./domain/search/adapters/search-failure.js";
 export {

@@ -43,6 +43,7 @@ import {
   type RssAutomationPresentation,
   type RssAutomationPresentationKind
 } from "../render/automation.js";
+import { RSS_SUMMARY_SYSTEM_PROMPT } from "./profile.js";
 
 export { createCodexResetSchedule } from "./codex-reset.js";
 
@@ -114,9 +115,6 @@ export interface CreateRssSummarySchedulesOptions {
     readonly researchArticle?: (input: unknown) => Promise<RivusArticleResearchResult>;
   };
 }
-
-const RSS_SCHEDULE_SYSTEM_PROMPT =
-  "严格遵循任务指定的 rss-summary Tool 协议。编辑阶段只能依据 Tool 返回的 evidence 生成结构化草稿，禁止补写事实；如果 render 返回 SUBSCRIPTION_SUMMARY_VALIDATION_FAILED、DAILY_AI_DRAFT_VALIDATION_FAILED 或 NEWS_DRAFT_VALIDATION_FAILED，依据错误原因修正无效条目并重新调用 render，最多重试两次；禁止回退到来源标题；若任务要求在无更新时返回抑制标记，则原样返回该标记，否则最终只原样返回 render 阶段或工具返回的 markdown。";
 
 const SAFE_TOOL_NAMES: Readonly<Record<string, string>> = {
   [RSS_SUMMARY_TOOL_ID]: "rss_summary_generate_digest",
@@ -372,7 +370,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
       run: {
         type: "pi_job",
-        systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT,
+        systemPrompt: RSS_SUMMARY_SYSTEM_PROMPT,
         tools: [subscriptionsTool, researchTool],
         toolOutput: { name: subscriptionsTool.name, text: subscriptionDeliveryText }
       },
@@ -384,7 +382,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       cron: "10 9 * * *",
       timeZone,
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
-      run: { type: "pi_job", systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT, tools: [dailyAiTool] },
+      run: { type: "pi_job", systemPrompt: RSS_SUMMARY_SYSTEM_PROMPT, tools: [dailyAiTool] },
       delivery: makeDelivery("daily-ai", "Daily AI Digest"),
       createInput: ({ occurrence }) => ({ text: rewriteLegacyToolIds(aiTemplate.createInput({ occurrence }).text) })
     },
@@ -393,7 +391,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       cron: "30 12 * * *",
       timeZone,
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
-      run: { type: "pi_job", systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT, tools: [newsTool] },
+      run: { type: "pi_job", systemPrompt: RSS_SUMMARY_SYSTEM_PROMPT, tools: [newsTool] },
       delivery: makeDelivery("news", "午间新闻简报"),
       createInput: ({ occurrence }) => ({ text: rewriteLegacyToolIds(noonTemplate.createInput({ occurrence }).text) })
     },
@@ -402,7 +400,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       cron: "0 19 * * *",
       timeZone,
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
-      run: { type: "pi_job", systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT, tools: [newsTool] },
+      run: { type: "pi_job", systemPrompt: RSS_SUMMARY_SYSTEM_PROMPT, tools: [newsTool] },
       delivery: makeDelivery("news", "晚间新闻简报"),
       createInput: ({ occurrence }) => ({
         text: rewriteLegacyToolIds(eveningTemplate.createInput({ occurrence }).text)
@@ -413,7 +411,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
       cron: "30 9 * * *",
       timeZone,
       suppressPrefix: "RIVUS_AUTOMATION_SUPPRESSED:",
-      run: { type: "pi_job", systemPrompt: RSS_SCHEDULE_SYSTEM_PROMPT, tools: [industryTool] },
+      run: { type: "pi_job", systemPrompt: RSS_SUMMARY_SYSTEM_PROMPT, tools: [industryTool] },
       delivery: makeDelivery("industry", "行业前沿简报"),
       createInput: ({ occurrence }) => ({
         text: rewriteLegacyToolIds(industryTemplate.createInput({ occurrence }).text)

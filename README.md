@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/PerfectPan/rss-summary/actions/workflows/ci.yml/badge.svg)](https://github.com/PerfectPan/rss-summary/actions/workflows/ci.yml)
 
-本地 TypeScript 定时信息简报 CLI、便携 Agent skills 与 Rivus 插件，包含四类产品：
+本地 TypeScript 定时信息简报 CLI、便携 Agent skills 与 Rivus 插件，包含五个注册产品（`subscriptions` / `frontier` / `news` / `daily-ai` / `research`），对应四类定时简报与五个默认定时任务（午/晚间新闻共用 `news` 产品）：
 
 - **我的订阅（`digest` / `morning-feed-digest`）**：合并 GitHub Home 与 `feeds.json` 个人博客。区分仓库（保留 stars/语言等确定性事实）、PR 与文章；Rivus 定时任务先由 AI 二次精选并按需研究原文/视频，再只为入选的 PR/文章生成有来源依据的中文摘要（长度与校验规则见 [Rivus 插件文档](docs/development/rivus-plugin.md)）。空选不推送，渲染失败只记内部错误。
 - **行业前沿（`industry` / `daily-industry-brief`）**：只跟踪 `industry-feeds.json` 中的官方 RSS/Atom 与已验证列表页；论文只进入研究队列，不直接推送未研究标题。
@@ -95,7 +95,9 @@ rss-summary industry --json --day "$(TZ=Asia/Shanghai date +%F)" --only-new --dr
 rss-summary feeds add --url "https://github.blog/feed" --name "GitHub Blog" --tags "github,ai"
 rss-summary feeds list
 
-# 手动调研与检查 CLI 运行审计产物
+# 手动调研（add / read / search）与检查 CLI 运行审计产物
+rss-summary research add --file research-suggestions.txt
+rss-summary research read --url https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/
 rss-summary research search --query "TypeScript release" --domains devblogs.microsoft.com
 rss-summary runs list
 rss-summary runs failures
@@ -114,7 +116,7 @@ rss-summary runs show <run-label>
 
 Home feed 可见性取决于 `.state/github-home-storage.json` 对应的 GitHub 账号，与机器身份无关。Rivus 集成的安装、绑定、环境变量与验证步骤见 [docs/development/rivus-plugin.md](docs/development/rivus-plugin.md)。
 
-`industry-feeds.json` 缺省类型为 RSS/Atom，`type: "page"` 仅用于已验证的官方列表页（规则与站点列表见 [Official Web Page Sources RFC](https://github.com/PerfectPan/rss-summary/blob/main/docs/plans/rfc-official-web-page-sources.md)）；未设覆盖变量时读取包内注册表，显式覆盖路径不存在会直接报错。
+`industry-feeds.json` 缺省类型为 RSS/Atom，`type: "page"` 仅用于已验证的官方列表页（规则与站点列表见 [Official Web Page Sources](docs/reference/official-web-page-sources.md)）；未设覆盖变量时读取包内注册表，显式覆盖路径不存在会直接报错。
 
 ## Architecture & Development
 

@@ -13,10 +13,9 @@
     "docs/development/rivus-plugin.md",
     "docs/reference/configuration.md",
     "docs/reference/glm-search.md",
-    "docs/reference/glm-search-review.md",
-    "docs/reference/news-search-best-practices.md",
     "docs/reference/news-search-budget.md",
     "docs/reference/grok-x-search.md",
+    "docs/reference/official-web-page-sources.md",
     "industry-feeds.json",
     "news-topics.json",
     "README.md"

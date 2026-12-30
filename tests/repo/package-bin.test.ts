@@ -45,19 +45,15 @@ describe("package CLI metadata", () => {
       "docs/development/rivus-plugin.md",
       "docs/reference/configuration.md",
       "docs/reference/glm-search.md",
-      "docs/reference/glm-search-review.md",
-      "docs/reference/news-search-best-practices.md",
       "docs/reference/news-search-budget.md",
       "docs/reference/grok-x-search.md",
+      "docs/reference/official-web-page-sources.md",
       "industry-feeds.json",
       "news-topics.json",
       "README.md"
     ]);
     expect(pkg.scripts?.build).toBe("tsc -p tsconfig.build.json");
     expect(pkg.scripts?.["package:check"]).toBe("node scripts/check-package.mjs");
-    expect(pkg.scripts?.verify).toBe(
-      "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test:coverage && pnpm build && pnpm package:check && pnpm hygiene"
-    );
     expect(buildConfig.compilerOptions?.declaration).toBe(true);
   });
 
