@@ -1,10 +1,5 @@
 import * as rivusAgent from "@rivus/agent";
-import {
-  RIVUS_PLUGIN_API_VERSION,
-  type RivusAutomationTemplate,
-  type RivusPlugin,
-  type RivusPluginRegistry
-} from "@rivus/agent";
+import { RIVUS_PLUGIN_API_VERSION, type RivusPlugin, type RivusPluginRegistry } from "@rivus/agent";
 
 import { omitUndefined } from "../../kernel/index.js";
 import { products } from "../products/index.js";
@@ -22,7 +17,7 @@ import {
 import { createDailyAiToolExecutor, RSS_SUMMARY_DAILY_AI_TOOL_ID } from "../products/daily-ai/tool.js";
 import { createArticleResearchExecutor, type RivusArticleResearchResult } from "../products/research/tool.js";
 import { RSS_SUMMARY_RESEARCH_TOOL_ID } from "../products/shared/tool-ids.js";
-import { RSS_SUMMARY_SYSTEM_PROMPT } from "./profile.js";
+import { resolveHostPresentationAdapter, RSS_SUMMARY_SYSTEM_PROMPT, type HostPresentationReader } from "./profile.js";
 
 export const RSS_SUMMARY_PROFILE_ID = "rss-digest";
 
@@ -35,59 +30,6 @@ type RssSummaryPluginDependencies = {
 };
 
 type RivusDailyAiToolResult = Awaited<ReturnType<ReturnType<typeof createDailyAiToolExecutor>>>;
-
-type HostPresentationReader = (value: unknown) => unknown;
-
-function acceptsSchemaVersion(readPresentation: HostPresentationReader, schemaVersion: number): boolean {
-  try {
-    readPresentation({ schemaVersion, title: "probe", meta: [], sections: [] });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Adapt automation presentation callbacks to the installed Rivus host:
- * - hosts without `readAutomationPresentation` (e.g. 0.12.7) receive the template unchanged;
- * - v2 hosts (e.g. 0.24.0) receive `schemaVersion: 2`;
- * - v1 hosts (e.g. 0.18.0) receive `schemaVersion: 1`;
- * - unknown future schema versions omit `createPresentation` so the host falls back to Markdown.
- * @internal
- */
-export function resolveHostPresentationAdapter(
-  readPresentation: HostPresentationReader | undefined
-): (automation: RivusAutomationTemplate) => RivusAutomationTemplate {
-  if (!readPresentation || acceptsSchemaVersion(readPresentation, 2)) {
-    return (automation) => automation;
-  }
-  if (acceptsSchemaVersion(readPresentation, 1)) {
-    return (automation) => {
-      if (!automation.createPresentation) {
-        return automation;
-      }
-      const render = automation.createPresentation;
-      return {
-        ...automation,
-        createPresentation: (output) => {
-          const presentation = { ...render(output) };
-          // Set schemaVersion 1 at runtime for v1 hosts without violating v2 compile-time types.
-          Object.defineProperty(presentation, "schemaVersion", {
-            value: 1,
-            enumerable: true,
-            writable: true,
-            configurable: true
-          });
-          return presentation;
-        }
-      };
-    };
-  }
-  return (automation) => {
-    const { createPresentation: _createPresentation, ...rest } = automation;
-    return rest;
-  };
-}
 
 export function createRssSummaryPlugin(dependencies: RssSummaryPluginDependencies = {}): RivusPlugin {
   const executeDigest = createSubscriptionsToolExecutor(omitUndefined({ generateDigest: dependencies.generateDigest }));

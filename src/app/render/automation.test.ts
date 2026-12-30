@@ -38,7 +38,7 @@ describe("app/render/automation presentation", () => {
         title: "大型简报",
         meta: Array.from({ length: 8 }, (_, index) => `说明 ${index + 1}`),
         sections,
-        trailing: [],
+        trailing: [{ kind: "plain", text: "尾部提示应保留在第 12 节。" }],
         variant: "daily-ai"
       },
       "daily-ai"
@@ -46,6 +46,7 @@ describe("app/render/automation presentation", () => {
     expect(presentation.meta).toHaveLength(6);
     expect(presentation.sections).toHaveLength(12);
     expect(presentation.sections[0]?.items).toHaveLength(40);
+    expect(presentation.sections[11]?.items[39]?.note).toBe("尾部提示应保留在第 12 节。");
     expect(() => readAutomationPresentation(presentation)).not.toThrow();
   });
 

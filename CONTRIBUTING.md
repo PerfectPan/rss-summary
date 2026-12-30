@@ -29,7 +29,7 @@ Run CLI help locally without linking via `pnpm exec rss-summary --help`; full CL
 ## CI Execution Policy
 
 - `.github/workflows/ci.yml` runs **Verify** (`pnpm peers check`, `pnpm test:layout`, `pnpm check`, `pnpm duplicates`, `pnpm knip`, `pnpm knip:production`, `pnpm build`, `pnpm package:check`, and `pnpm hygiene`) and **Coverage** (`pnpm test:coverage`) on PRs to `main` and pushes to `main`.
-- `.github/workflows/review.yml` runs repository hygiene, conventional PR title, and PR description checks on PRs (including Drafts) and pushes to `main`.
+- `.github/workflows/review.yml` runs repository hygiene on PRs (including Drafts) and pushes to `main`, conventional PR title checks on PRs, and PR description checks on non-bot PRs.
 - Confirm all jobs executed and passed for the current head before merging; a skipped or stale job is not safety evidence.
 - Local `pnpm verify` runs the full sequence in one command: `test:layout`, `check`, `duplicates`, `knip`, `knip:production`, `test:coverage`, `build`, `package:check`, and `hygiene` (`scripts/hygiene.mjs`, `scripts/lint-docs.mjs`, and `gh repo-checks repository`).
 - Shared checks (`PerfectPan/gh-repo-checks`) are configured in [`.github/repo-checks.conf`](.github/repo-checks.conf). `.githooks/pre-commit` runs `git diff --cached --check` and `gh repo-checks repository --staged` when the extension is installed (if missing, it warns and skips repository checks); `.githooks/pre-push` blocks direct pushes to `main`. On new repos, apply branch protection via `gh repo-checks protect --apply` requiring `repository checks`, `conventional PR title`, `PR description`, **Verify**, and **Coverage**.

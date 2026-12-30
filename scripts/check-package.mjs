@@ -185,26 +185,40 @@ const report = await assertRivusPluginConforms({
   plugin
 });
 if (report.pluginId !== "rss-summary") throw new Error("Unexpected Plugin conformance report");
-if (typeof rivusAgent.readAutomationPresentation === "function") {
-  const automations = [];
-  plugin.register({
-    registerAgentProfile: () => undefined,
-    registerAutomation: (automation) => automations.push(automation),
-    registerSkill: () => undefined,
-    registerTool: () => undefined
-  });
-  if (automations.length !== 5) throw new Error("Expected 5 registered automations");
-  for (const automation of automations) {
-    if (typeof automation.createPresentation !== "function") {
-      throw new Error("Missing createPresentation for " + automation.id);
-    }
-    const presentation = automation.createPresentation({
-      occurrence: "2026-08-13T01:00:00.000Z",
-      text: "# 标题\\n\\n说明\\n\\n## 模型发布\\n\\n1. 新模型发布 [↗ #1](https://example.com/a)\\n"
-    });
-    rivusAgent.readAutomationPresentation(presentation);
+const hostLabel = ${JSON.stringify(label)};
+const readPresentation = rivusAgent.readAutomationPresentation;
+if (hostLabel === "0.24.0" && typeof readPresentation !== "function") {
+  throw new Error("Expected readAutomationPresentation for host " + hostLabel);
+}
+const automations = [];
+plugin.register({
+  registerAgentProfile: () => undefined,
+  registerAutomation: (automation) => automations.push(automation),
+  registerSkill: () => undefined,
+  registerTool: () => undefined
+});
+if (automations.length !== 5) throw new Error("Expected 5 registered automations");
+const expectedSchemaVersion = typeof readPresentation === "function" ? 2 : 1;
+for (const automation of automations) {
+  if (typeof automation.createPresentation !== "function") {
+    throw new Error("Missing createPresentation for " + automation.id);
   }
-}`
+  const presentation = automation.createPresentation({
+    occurrence: "2026-08-13T01:00:00.000Z",
+    text: "# 标题\\n\\n说明\\n\\n## 模型发布\\n\\n1. 新模型发布 [↗ #1](https://example.com/a)\\n"
+  });
+  if (presentation?.schemaVersion !== expectedSchemaVersion) {
+    throw new Error(
+      "[" + hostLabel + "] " + automation.id + " expected schemaVersion " + expectedSchemaVersion + ", received " + presentation?.schemaVersion
+    );
+  }
+  if (typeof readPresentation === "function") {
+    readPresentation(presentation);
+  }
+}
+process.stdout.write(
+  "check-package [" + hostLabel + "]: verified 5 automation presentations (schemaVersion " + expectedSchemaVersion + ")\\n"
+);`
       ],
       consumer
     );

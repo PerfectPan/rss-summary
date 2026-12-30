@@ -224,14 +224,15 @@ export function renderAutomationPresentation(
       title: bounded(heading, 80)
     };
   });
-  const lastItem = items.flat().at(-1);
+  const visibleSections = sections.filter((section) => section.items.length > 0).slice(0, 12);
+  const lastItem = visibleSections.at(-1)?.items.at(-1);
   const footnote = replayTrailing(view.trailing, meta, lastItem);
   return omitUndefined({
     footnote,
     kind,
     meta,
     schemaVersion: 2 as const,
-    sections: sections.filter((section) => section.items.length > 0).slice(0, 12),
+    sections: visibleSections,
     title: bounded(view.title, 120)
   });
 }

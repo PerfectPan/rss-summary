@@ -13,7 +13,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import rssSummaryPlugin, {
   createRssSummaryPlugin,
-  resolveHostPresentationAdapter,
   RSS_SUMMARY_DAILY_AI_AUTOMATION_ID,
   RSS_SUMMARY_DAILY_AI_TOOL_ID,
   RSS_SUMMARY_EVENING_AUTOMATION_ID,
@@ -27,6 +26,7 @@ import rssSummaryPlugin, {
   RSS_SUMMARY_TOOL_ID
 } from "./plugin.js";
 import type { RssAutomationPresentation } from "../render/automation.js";
+import { resolveHostPresentationAdapter } from "./profile.js";
 
 function presentationTemplate(template: RivusAutomationTemplate): RivusAutomationTemplate & {
   createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
@@ -420,7 +420,7 @@ describe("rss-summary Rivus Plugin", () => {
     expect(presentationTemplate(v1).createPresentation(sample).schemaVersion).toBe(1);
 
     const legacy = resolveHostPresentationAdapter(undefined)(dailyAi);
-    expect(legacy).toBe(dailyAi);
+    expect(presentationTemplate(legacy).createPresentation(sample).schemaVersion).toBe(1);
 
     const future = resolveHostPresentationAdapter(() => {
       throw new Error("unsupported schema");
