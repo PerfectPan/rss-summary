@@ -2,7 +2,7 @@ import { Effect } from "effect";
 
 import type { DigestDocument } from "./output.js";
 import { subscriptionSummaryMaxLength } from "../../../editorial/index.js";
-import { shiftCalendarDay } from "../../../kernel/index.js";
+import { omitUndefined, shiftCalendarDay } from "../../../kernel/index.js";
 import { runPluginEffect } from "../../runtime.js";
 import { loadEnvConfig, type AppConfig } from "../../config/env.js";
 import { buildDigestDocument } from "./flow.js";
@@ -99,10 +99,10 @@ export async function collectRivusDigest(
     ...(input.rssOnly !== undefined || rssOnly ? { rssOnly } : { rssOnly: false })
   };
   const document = await runPluginEffect((dependencies.buildDigestDocument ?? buildDigestDocument)(config));
-  return {
-    ...(day ? { day } : {}),
+  return omitUndefined({
+    day: day || undefined,
     document
-  };
+  });
 }
 
 export async function generateRivusDigest(
@@ -236,5 +236,5 @@ export const subscriptionsToolDescriptor: Pick<
 export function createSubscriptionsToolExecutor(
   dependencies: { generateDigest?: (input: unknown) => Promise<RivusDigestResult> } = {}
 ) {
-  return createRivusSubscriptionExecutor(dependencies.generateDigest ? { generate: dependencies.generateDigest } : {});
+  return createRivusSubscriptionExecutor(omitUndefined({ generate: dependencies.generateDigest }));
 }

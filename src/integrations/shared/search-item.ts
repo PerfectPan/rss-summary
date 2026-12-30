@@ -24,11 +24,11 @@ export function itemFromSearchResult(
       name: result.siteName ?? result.url,
       url: result.url
     },
-    content: {
+    content: omitUndefined({
       title: result.title,
-      ...(options.excerpt ? { excerpt: options.excerpt } : {}),
+      excerpt: options.excerpt || undefined,
       url: result.url
-    },
+    }),
     publishedAt: options.publishedAt,
     provenance: options.provenance,
     credibility: options.credibility,
@@ -37,11 +37,11 @@ export function itemFromSearchResult(
       position: result.rankPosition,
       score: options.rankScore
     }),
-    display: {
-      ...(result.siteName ? { label: result.siteName } : {}),
+    display: omitUndefined({
+      label: result.siteName || undefined,
       reference: result.url,
       facts: []
-    }
+    })
   };
 }
 

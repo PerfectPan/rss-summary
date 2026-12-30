@@ -162,34 +162,34 @@ export function createRivusSubscriptionExecutor(
       collect(input.request)
     );
     if (input.phase === "collect") {
-      return {
-        ...(collected.day ? { day: collected.day } : {}),
+      return omitUndefined({
+        day: collected.day || undefined,
         editorialContract: {
-          outputShape: "Array<{ref, summary}>",
+          outputShape: "Array<{ref, summary}>" as const,
           summaryLength: subscriptionSummaryLength,
-          summaryPolicy: "write summaries only for evidence with summaryPolicy=required"
+          summaryPolicy: "write summaries only for evidence with summaryPolicy=required" as const
         },
         evidence: buildSubscriptionEvidence(collected.document),
         generatedAt: collected.document.generatedAt,
-        phase: "collect"
-      };
+        phase: "collect" as const
+      });
     }
 
     if (input.phase === "select") {
       const evidence = buildSubscriptionEvidence(collected.document);
       const selection = validateSubscriptionSelectionDraft(input.selection, evidence);
-      return {
-        ...(collected.day ? { day: collected.day } : {}),
+      return omitUndefined({
+        day: collected.day || undefined,
         editorialContract: {
-          decisionShape: "Array<{ref, selected, reason}>",
-          selectionPolicy: "select only items worth sending; an empty selection suppresses delivery"
+          decisionShape: "Array<{ref, selected, reason}>" as const,
+          selectionPolicy: "select only items worth sending; an empty selection suppresses delivery" as const
         },
         evidence: buildSubscriptionEvidence(collected.document),
         generatedAt: collected.document.generatedAt,
-        phase: "select",
+        phase: "select" as const,
         selectedCount: selection.decisions.filter((item) => item.selected).length,
         selection: selection.decisions
-      };
+      });
     }
 
     const evidence = buildSubscriptionEvidence(collected.document);
@@ -220,17 +220,17 @@ export function createRivusSubscriptionExecutor(
       ? applyEditorialSelectionToAudit(document.audit as RunAudit, effectiveSelection.decisions, selectedCount)
       : undefined;
     cache.delete(key);
-    return {
+    return omitUndefined({
       candidateCount: document.candidates.length - paperCandidateCount,
       generatedAt: document.generatedAt,
       markdown: renderViewMarkdown(digestView(document, { summaries: editorial.summaries })),
       paperCandidateCount,
-      phase: "render",
+      phase: "render" as const,
       selectedCount,
       selection: effectiveSelection.decisions,
-      ...(document.windowLabel ? { windowLabel: document.windowLabel } : {}),
-      ...(audit ? { audit } : {})
-    };
+      windowLabel: document.windowLabel || undefined,
+      audit: audit || undefined
+    });
   };
 }
 

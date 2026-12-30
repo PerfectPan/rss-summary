@@ -133,11 +133,11 @@ function presentItem(item: ViewItem, kind: RssAutomationPresentationKind): Autom
     item.shape === "featured" || item.shape === "card"
       ? bounded(item.headline, 240)
       : bounded(collapseListItemHeadline(item.headline), 240);
-  return {
+  return omitUndefined({
     headline,
-    ...(notes.length > 0 ? { note: bounded(notes.join(" · "), 400, kind === "subscriptions") } : {}),
+    note: notes.length > 0 ? bounded(notes.join(" · "), 400, kind === "subscriptions") : undefined,
     sources
-  };
+  });
 }
 
 /**

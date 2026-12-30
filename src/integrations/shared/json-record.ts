@@ -19,7 +19,10 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 }
 
 export function asRecord(value: unknown): Record<string, unknown> {
-  return isPlainObject(value) ? value : {};
+  if (!isPlainObject(value)) {
+    return {};
+  }
+  return value;
 }
 
 export function asRecordOrNull(value: unknown): Record<string, unknown> | null {

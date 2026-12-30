@@ -35,7 +35,10 @@ function retrySchedule(attemptBase = 0) {
     Schedule.addDelay((metadata) =>
       Effect.gen(function* () {
         const sample = yield* Random.next;
-        const error = isSearchFailure(metadata.input) ? metadata.input : {};
+        let error: { retryAfterMs?: number } = {};
+        if (isSearchFailure(metadata.input)) {
+          error = metadata.input;
+        }
         return Duration.millis(retryDelayMs(error, metadata.attempt + attemptBase, () => sample));
       })
     )

@@ -21,15 +21,15 @@ src/
 
 Business modules follow one internal shape (`domain/<concept>/` with agent-kit building blocks `value-objects/`, `policies/`, `errors/`, `events/`, `aggregates/` [`SearchBudget` only], `entities/`, `factories/`, `services/`, plus `index.ts`; `application/` with `ports.ts`, optional `errors.ts`, `use-cases/`, `services/`; `infra/` with `repository/`, `models/`, `factories/`, `notifier/`, `platform/`; and module `index.ts`). Single-capability integrations stay flat (`client.ts`, `dto.ts`, `mapper.ts`, port layer); multi-capability services sharing one transport split into capability subdirs (`search/`, `reader/`). No `adapters/` directories exist anywhere (see [`CONTEXT.md`](../../CONTEXT.md)).
 
-| Module | Owns | Never does |
-| --- | --- | --- |
-| **kernel** | `Result`, time windows, text helpers | import any module |
-| **acquisition** | `Item`, source catalog, `SearchBudget`, collection/search ports & use cases | editorial judgments |
-| **reading** | `Document`, URL safety, `read-original` & reader ports | credibility or window judgments |
-| **editorial** | identity/dedup, scoring, presentation depth, quotas, news/Daily AI/evidence validation | any IO or state |
-| **delivery** | seen/researched ledger, receipts, notifier, run/diagnostics storage | content judgments |
-| **integrations** | per-service ACL: transport, DTO decoding, mapping, port layers | business rules or sibling-service imports |
-| **app** | cross-module orchestration (`products/`), Rivus/CLI hosts, rendering, env config, `layers.ts` | module business rules |
+| Module           | Owns                                                                                          | Never does                                |
+| ---------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **kernel**       | `Result`, time windows, text helpers                                                          | import any module                         |
+| **acquisition**  | `Item`, source catalog, `SearchBudget`, collection/search ports & use cases                   | editorial judgments                       |
+| **reading**      | `Document`, URL safety, `read-original` & reader ports                                        | credibility or window judgments           |
+| **editorial**    | identity/dedup, scoring, presentation depth, quotas, news/Daily AI/evidence validation        | any IO or state                           |
+| **delivery**     | seen/researched ledger, receipts, notifier, run/diagnostics storage                           | content judgments                         |
+| **integrations** | per-service ACL: transport, DTO decoding, mapping, port layers                                | business rules or sibling-service imports |
+| **app**          | cross-module orchestration (`products/`), Rivus/CLI hosts, rendering, env config, `layers.ts` | module business rules                     |
 
 Modules never call each other's use cases, and products under `src/app/products/` never import each other (shared composition lives in `products/shared/`). Daily AI composes `collectXAccountPosts` (acquisition) with `buildIndustryDocument` (`app/products/shared/industry.ts`).
 
@@ -37,17 +37,17 @@ Modules never call each other's use cases, and products under `src/app/products/
 
 Authoritative rules live in `scripts/architecture/boundaries.ts`, enforced with zero violations by `tests/repo/architecture.test.ts` (sibling `*.test.ts` may use `node:*`, Effect, and substitute layers, but cross-module imports still go through `index.ts`).
 
-| Scope | May import | Never |
-| --- | --- | --- |
-| `kernel` | nothing | any module |
-| `acquisition`, `reading`, `delivery` | `kernel` | other modules, `src/integrations/` |
-| `editorial` | `kernel`; `acquisition` & `reading` (`import type` only) | runtime module imports, `src/integrations/` |
-| `app` | all modules (via `index.ts` only), `src/integrations/` | module internals |
-| `domain/<concept>/` | sibling concepts (via `index.ts`), `kernel`, upstream module types | Effect/external packages, `node:*`, IO, implicit clock (`Date.now()`/`new Date()`), source vocabulary (`github`, `rss`, `doubao`, `grok`, `glm`, `deepseek`, `arxiv`, `x.com`) |
-| `application/` | own domain, `kernel`, Effect | own infra, `src/integrations/`, `node:*`, `process.env`, `console` |
-| `infra/` | own domain/application/infra, `kernel`, Effect, `node:*`, allow-listed packages | `src/integrations/`, other modules' internals |
-| `integrations/<service>/` | module `index.ts`, `kernel`, Effect, `node:*`, allow-listed parsers, `integrations/shared/` | another service, `app`, module internals, `Effect.run*` |
-| `integrations/shared/` | module `index.ts`, `kernel`, Effect, `node:*` (`playwright` only in `browser.ts`) | any concrete service |
+| Scope                                | May import                                                                                  | Never                                                                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kernel`                             | nothing                                                                                     | any module                                                                                                                                                                     |
+| `acquisition`, `reading`, `delivery` | `kernel`                                                                                    | other modules, `src/integrations/`                                                                                                                                             |
+| `editorial`                          | `kernel`; `acquisition` & `reading` (`import type` only)                                    | runtime module imports, `src/integrations/`                                                                                                                                    |
+| `app`                                | all modules (via `index.ts` only), `src/integrations/`                                      | module internals                                                                                                                                                               |
+| `domain/<concept>/`                  | sibling concepts (via `index.ts`), `kernel`, upstream module types                          | Effect/external packages, `node:*`, IO, implicit clock (`Date.now()`/`new Date()`), source vocabulary (`github`, `rss`, `doubao`, `grok`, `glm`, `deepseek`, `arxiv`, `x.com`) |
+| `application/`                       | own domain, `kernel`, Effect                                                                | own infra, `src/integrations/`, `node:*`, `process.env`, `console`                                                                                                             |
+| `infra/`                             | own domain/application/infra, `kernel`, Effect, `node:*`, allow-listed packages             | `src/integrations/`, other modules' internals                                                                                                                                  |
+| `integrations/<service>/`            | module `index.ts`, `kernel`, Effect, `node:*`, allow-listed parsers, `integrations/shared/` | another service, `app`, module internals, `Effect.run*`                                                                                                                        |
+| `integrations/shared/`               | module `index.ts`, `kernel`, Effect, `node:*` (`playwright` only in `browser.ts`)           | any concrete service                                                                                                                                                           |
 
 Source vocabulary is banned across all business-module layers except a narrow documented allowlist in `scripts/architecture/boundaries.ts` for locked external surfaces (run-audit kinds, receipts, budget keys, persisted literals, reader method names).
 
@@ -59,12 +59,12 @@ Source vocabulary is banned across all business-module layers except a narrow do
 
 The user's relationship to a source determines the product (GitHub Home is personalized subscriptions; public GitHub Repository Search and Hacker News discovery are intentionally absent):
 
-| Product | Sources | State |
-| --- | --- | --- |
-| **My subscriptions** | GitHub Home + `feeds.json` personal blogs | `.state/feed-state.json` |
-| **Industry frontier** | curated official RSS/Atom + verified pages in `industry-feeds.json` | `.state/industry-state.json` |
-| **Noon/evening news** | rotating event-intent queries in `news-topics.json` | operational search budget + raw cache |
-| **Daily AI Digest** | subscribed X accounts (Grok) + non-paper `industry-feeds.json` sources | delivery receipt + local diagnostics + shared search budget |
+| Product               | Sources                                                                | State                                                       |
+| --------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **My subscriptions**  | GitHub Home + `feeds.json` personal blogs                              | `.state/feed-state.json`                                    |
+| **Industry frontier** | curated official RSS/Atom + verified pages in `industry-feeds.json`    | `.state/industry-state.json`                                |
+| **Noon/evening news** | rotating event-intent queries in `news-topics.json`                    | operational search budget + raw cache                       |
+| **Daily AI Digest**   | subscribed X accounts (Grok) + non-paper `industry-feeds.json` sources | delivery receipt + local diagnostics + shared search budget |
 
 ```mermaid
 flowchart LR
@@ -128,16 +128,16 @@ Uses structured event-intent queries (`news-topics.json`) rotating by local day 
 
 CLI `digest` / `industry` runs write paired `.state/runs/YYYY-MM-DD/<subscriptions|frontier>-HHMMSS-<run-id>.{json,md}` artifacts (`FEED_RUN_LOG_DIR`; inspect via `rss-summary runs ...`) recording source health, stage counts, per-candidate decisions, and delivery status. State files round-trip byte-for-byte (`tests/golden/state-roundtrip.test.ts`; no database):
 
-| File | Owner | Content |
-| --- | --- | --- |
-| `.state/feed-state.json` | delivery | subscription seen/researched ledger |
-| `.state/industry-state.json` | delivery | frontier delivery/research state |
-| `.state/codex-reset.json` | delivery | confirmed [Codex reset notifications](../development/rivus-plugin.md#codex-reset-watch) by post ID |
-| `.state/news-search.json` | acquisition | primary news/X request budget + raw response cache |
-| `.state/deepseek-search.json` | acquisition | independent DeepSeek budget + raw cache (`DEEPSEEK_SEARCH_STATE_FILE`) |
-| `.state/runs/` | delivery | append-only CLI run audits |
-| `.state/daily-ai/<sha256>-<phase>.json` | delivery | Daily AI write-only diagnostics snapshots (not read on retries; retries use in-memory cache of up to 8 entries cleared on render success) |
-| `.state/video-research/` | reading | transcripts, key frames, vision records |
+| File                                    | Owner       | Content                                                                                                                                   |
+| --------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `.state/feed-state.json`                | delivery    | subscription seen/researched ledger                                                                                                       |
+| `.state/industry-state.json`            | delivery    | frontier delivery/research state                                                                                                          |
+| `.state/codex-reset.json`               | delivery    | confirmed [Codex reset notifications](../development/rivus-plugin.md#codex-reset-watch) by post ID                                        |
+| `.state/news-search.json`               | acquisition | primary news/X request budget + raw response cache                                                                                        |
+| `.state/deepseek-search.json`           | acquisition | independent DeepSeek budget + raw cache (`DEEPSEEK_SEARCH_STATE_FILE`)                                                                    |
+| `.state/runs/`                          | delivery    | append-only CLI run audits                                                                                                                |
+| `.state/daily-ai/<sha256>-<phase>.json` | delivery    | Daily AI write-only diagnostics snapshots (not read on retries; retries use in-memory cache of up to 8 entries cleared on render success) |
+| `.state/video-research/`                | reading     | transcripts, key frames, vision records                                                                                                   |
 
 - **Tests**: sibling `<name>.test.ts` unit tests (`scripts/check-test-layout.mjs`) + `tests/{golden,fixtures,repo,support}/`.
 - **Extension points**: personal feeds via `rss-summary feeds add`; frontier RSS/page sources in `industry-feeds.json` (pages require same-origin prefix, explicit dates, policy review, fixtures, live dry-run); scoring/depth in `src/editorial/domain/subscription/policies/{scoring,presentation}.ts`; new external service under `src/integrations/<service>/` wired in `app/layers.ts`; new search provider via `SearchProvider`; new channel via View IR + `Notifier`; new host under `src/app/` iterating `products`.

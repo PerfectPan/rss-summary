@@ -155,7 +155,10 @@ function resolveDefaultTarget(env: Readonly<Record<string, string | undefined>>)
     }
   }
   const chatId = env.RIVUS_SCHEDULE_FEISHU_CHAT_ID?.trim();
-  return chatId ? { chatId } : {};
+  if (chatId) {
+    return { chatId };
+  }
+  return {};
 }
 
 function escapeFeishuMarkdown(value: string): string {
@@ -322,9 +325,7 @@ export function createRssSummarySchedules(options: CreateRssSummarySchedulesOpti
   const timeZone = options.timeZone ?? "Asia/Shanghai";
   const deps = options.dependencies ?? {};
 
-  const executeDigest = createSubscriptionsToolExecutor(
-    deps.generateDigest ? { generateDigest: deps.generateDigest } : {}
-  );
+  const executeDigest = createSubscriptionsToolExecutor(omitUndefined({ generateDigest: deps.generateDigest }));
   const executeDailyAi = deps.generateDailyAiDigest ?? createDailyAiToolExecutor();
   const executeNews = deps.generateNewsBrief ?? createNewsToolExecutor();
   const executeResearch = deps.researchArticle ?? createArticleResearchExecutor();

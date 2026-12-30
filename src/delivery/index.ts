@@ -6,12 +6,12 @@ export { filterUndelivered, filterUnresearched, markDelivered, type FeedState } 
 /** @internal */
 export { createEmptyFeedState } from "./domain/ledger/index.js";
 export { createDailyAiDeliveryReceipt, type DailyAiDeliveryReceipt } from "./domain/receipt/index.js";
-export { type RunAudit, type RunSourceResult } from "./domain/run-audit/index.js";
+export type { RunAudit, RunSourceResult } from "./domain/run-audit/index.js";
 /** @internal */
-export { type RunDelivery } from "./domain/run-audit/index.js";
+export type { RunDelivery } from "./domain/run-audit/index.js";
 export { Notifier, FeedStateStore, RunArchive, DiagnosticsStore } from "./application/ports.js";
 /** @internal */
-export { type DailyAiDiagnosticSnapshot } from "./application/ports.js";
+export type { DailyAiDiagnosticSnapshot } from "./application/ports.js";
 export { deliver } from "./application/use-cases/deliver.js";
 export { recordResearch } from "./application/use-cases/record-research.js";
 export {

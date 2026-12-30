@@ -9,19 +9,19 @@ The Host owns scheduling, model execution, channel rendering, Feishu delivery, c
 
 ## Registered surface
 
-| Kind | ID | Purpose |
-| --- | --- | --- |
-| Agent profile | `rss-digest` | Allows only the five rss-summary Tools |
-| Tool | `rss-summary/generate-digest` | GitHub Home + explicitly subscribed personal RSS |
-| Tool | `rss-summary/research-article` | read an article or research video transcripts and visual key frames |
-| Tool | `rss-summary/generate-industry-brief` | curated official feeds and verified pages; papers stay pending |
-| Tool | `rss-summary/generate-news-brief` | bounded noon/evening authoritative web news |
-| Tool | `rss-summary/generate-daily-ai-digest` | two-phase grounded Daily AI evidence editing and rendering |
-| Automation | `rss-summary/morning-feed-digest` | previous Asia/Shanghai calendar day's personal subscriptions |
-| Automation | `rss-summary/daily-ai-digest` | rolling 24-hour Daily AI Digest ending at the occurrence |
-| Automation | `rss-summary/daily-industry-brief` | current local calendar day's frontier updates |
-| Automation | `rss-summary/noon-news-brief` | current day 00:00 through noon occurrence |
-| Automation | `rss-summary/evening-news-brief` | current day 12:30 through evening occurrence |
+| Kind          | ID                                     | Purpose                                                             |
+| ------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| Agent profile | `rss-digest`                           | Allows only the five rss-summary Tools                              |
+| Tool          | `rss-summary/generate-digest`          | GitHub Home + explicitly subscribed personal RSS                    |
+| Tool          | `rss-summary/research-article`         | read an article or research video transcripts and visual key frames |
+| Tool          | `rss-summary/generate-industry-brief`  | curated official feeds and verified pages; papers stay pending      |
+| Tool          | `rss-summary/generate-news-brief`      | bounded noon/evening authoritative web news                         |
+| Tool          | `rss-summary/generate-daily-ai-digest` | two-phase grounded Daily AI evidence editing and rendering          |
+| Automation    | `rss-summary/morning-feed-digest`      | previous Asia/Shanghai calendar day's personal subscriptions        |
+| Automation    | `rss-summary/daily-ai-digest`          | rolling 24-hour Daily AI Digest ending at the occurrence            |
+| Automation    | `rss-summary/daily-industry-brief`     | current local calendar day's frontier updates                       |
+| Automation    | `rss-summary/noon-news-brief`          | current day 00:00 through noon occurrence                           |
+| Automation    | `rss-summary/evening-news-brief`       | current day 12:30 through evening occurrence                        |
 
 All Tools have `observe` risk: they never send messages, write business seen state, or write CLI run artifacts. News and X-account collection persist operational request budgets and raw search cache; Daily AI writes diagnostics-only snapshots under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (fallback `.state/daily-ai`). Official sources come from packaged `industry-feeds.json` ([Official Web Page Sources](https://github.com/PerfectPan/rss-summary/blob/main/docs/plans/rfc-official-web-page-sources.md)); public GitHub Repository Search and Hacker News discovery are intentionally absent.
 

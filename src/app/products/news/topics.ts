@@ -99,7 +99,7 @@ function parseGlmQuery(value: unknown, context: string): NonNullable<NewsTopicQu
       sourceQueries[domain] = text;
     }
   }
-  return { query, domains: [...new Set(domains)], ...(sourceQueries ? { sourceQueries } : {}) };
+  return omitUndefined({ query, domains: [...new Set(domains)], sourceQueries });
 }
 
 function parseQuery(value: unknown, topicId: string, queryIndex: number, queryIds: Set<string>): NewsTopicQuery {

@@ -85,7 +85,7 @@ function memoryDriver(dailyLimit: number, cacheable: boolean): BudgetDriver {
     presentCache: presentCachedPage,
     decodePage: (page) =>
       omitUndefined({
-        ...(page.provider === "doubao" || page.provider === "grok" ? { provider: page.provider } : {}),
+        provider: page.provider === "doubao" || page.provider === "grok" ? page.provider : undefined,
         logId: page.logId,
         resultCount: page.resultCount,
         timeCostMs: page.timeCostMs,

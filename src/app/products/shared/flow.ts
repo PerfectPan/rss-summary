@@ -2,6 +2,7 @@ import { Effect } from "effect";
 
 import { deliver, FeedStateStore, markDelivered, type FeedState, type RunAudit } from "../../../delivery/index.js";
 import type { CandidateProject } from "../../../editorial/index.js";
+import { omitUndefined } from "../../../kernel/index.js";
 import type { AppConfig } from "../../config/env.js";
 import type { AppServices } from "../../layers.js";
 
@@ -21,18 +22,19 @@ export function runProductFlow<D extends { candidates: CandidateProject[]; gener
       config.outputFormat === "markdown"
         ? document.candidates.filter((candidate) => candidate.category !== "paper")
         : document.candidates;
-    yield* deliver({
-      runLogDir: config.runLogDir,
-      audit,
-      output,
-      dryRun: config.dryRun,
-      ...(config.onlyNew && !config.dryRun
-        ? {
-            afterSend: FeedStateStore.use((store) =>
-              store.save(stateFile, markDelivered(state, deliveredCandidates.flatMap(eventIds), document.generatedAt))
-            )
-          }
-        : {})
-    });
+    yield* deliver(
+      omitUndefined({
+        runLogDir: config.runLogDir,
+        audit,
+        output,
+        dryRun: config.dryRun,
+        afterSend:
+          config.onlyNew && !config.dryRun
+            ? FeedStateStore.use((store) =>
+                store.save(stateFile, markDelivered(state, deliveredCandidates.flatMap(eventIds), document.generatedAt))
+              )
+            : undefined
+      })
+    );
   });
 }

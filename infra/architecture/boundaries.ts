@@ -10,14 +10,7 @@ import type { AreaRule, BoundaryManifest, ContextRule } from "@perfectpan/lint-c
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
-export const modules = [
-  "kernel",
-  "acquisition",
-  "reading",
-  "editorial",
-  "delivery",
-  "app",
-] as const;
+export const modules = ["kernel", "acquisition", "reading", "editorial", "delivery", "app"] as const;
 
 export type ModuleName = (typeof modules)[number];
 
@@ -40,35 +33,18 @@ const integrationServices = [
   "grok",
   "rss",
   "video",
-  "web-page",
+  "web-page"
 ] as const;
 
-const products = [
-  "daily-ai",
-  "frontier",
-  "news",
-  "research",
-  "subscriptions",
-] as const;
+const products = ["daily-ai", "frontier", "news", "research", "subscriptions"] as const;
 
-const effectPackages = [
-  "effect",
-  "effect/**",
-  "@effect/platform-node",
-  "@effect/platform-node/**",
-] as const;
+const effectPackages = ["effect", "effect/**", "@effect/platform-node", "@effect/platform-node/**"] as const;
 
 const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
 
 const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
 
-const integrationDependsOn = [
-  "kernel",
-  "acquisition",
-  "reading",
-  "editorial",
-  "delivery",
-] as const;
+const integrationDependsOn = ["kernel", "acquisition", "reading", "editorial", "delivery"] as const;
 
 const allContextRefs = [
   "context:kernel",
@@ -77,7 +53,7 @@ const allContextRefs = [
   "context:editorial",
   "context:delivery",
   "context:integrations/shared",
-  ...integrationServices.map((service) => `context:integrations/${service}` as const),
+  ...integrationServices.map((service) => `context:integrations/${service}` as const)
 ] as const;
 
 const productAreaNames = products.map((product) => `app-products-${product}` as const);
@@ -86,7 +62,7 @@ const integrationContexts: Record<string, ContextRule> = {
   "integrations/shared": {
     kind: "integration",
     entry: false,
-    dependsOn: [...integrationDependsOn],
+    dependsOn: [...integrationDependsOn]
   },
   ...Object.fromEntries(
     integrationServices.map((service): [string, ContextRule] => [
@@ -94,10 +70,10 @@ const integrationContexts: Record<string, ContextRule> = {
       {
         kind: "integration",
         entry: false,
-        dependsOn: [...integrationDependsOn, "integrations/shared"],
-      },
-    ]),
-  ),
+        dependsOn: [...integrationDependsOn, "integrations/shared"]
+      }
+    ])
+  )
 };
 
 const appExternals = [...effectPackages, ...rivusPackages] as const;
@@ -109,7 +85,7 @@ const appNonProductAreaDefs = [
   ["app-rivus", "src/app/rivus"],
   ["app-layers", "src/app/layers.ts"],
   ["app-runtime", "src/app/runtime.ts"],
-  ["app-products-index", "src/app/products/index.ts"],
+  ["app-products-index", "src/app/products/index.ts"]
 ] as const;
 
 const appNonProductAreaNames = appNonProductAreaDefs.map(([name]) => name);
@@ -123,9 +99,9 @@ const appNonProductAreas: Record<string, AreaRule> = Object.fromEntries(
       imports: [...appNonProductAreaNames, "app-products-shared", ...productAreaNames, ...allContextRefs],
       external: appExternals,
       workspace: "none",
-      nodeBuiltins: true,
-    },
-  ]),
+      nodeBuiltins: true
+    }
+  ])
 );
 
 const productAreas: Record<string, AreaRule> = {
@@ -134,7 +110,7 @@ const productAreas: Record<string, AreaRule> = {
     imports: [...appBaseAreaNames, "app-products-shared", ...allContextRefs],
     external: appExternals,
     workspace: "none",
-    nodeBuiltins: true,
+    nodeBuiltins: true
   },
   ...Object.fromEntries(
     products.map((product): [string, AreaRule] => [
@@ -144,15 +120,15 @@ const productAreas: Record<string, AreaRule> = {
         imports: [...appBaseAreaNames, "app-products-shared", `app-products-${product}`, ...allContextRefs],
         external: appExternals,
         workspace: "none",
-        nodeBuiltins: true,
-      },
-    ]),
-  ),
+        nodeBuiltins: true
+      }
+    ])
+  )
 };
 
 export const boundaries: BoundaryManifest = {
   root,
-  manifestPath: "scripts/architecture/boundaries.ts",
+  manifestPath: "infra/architecture/boundaries.ts",
   packages: {
     "rss-summary": {
       folder: ".",
@@ -162,39 +138,35 @@ export const boundaries: BoundaryManifest = {
         kernel: {
           kind: "kernel",
           entry: false,
-          dependsOn: [],
+          dependsOn: []
         },
         acquisition: {
           kind: "module",
           entry: "index.ts",
-          dependsOn: ["kernel"],
+          dependsOn: ["kernel"]
         },
         reading: {
           kind: "module",
           entry: "index.ts",
-          dependsOn: ["kernel"],
+          dependsOn: ["kernel"]
         },
         editorial: {
           kind: "module",
           entry: "index.ts",
-          dependsOn: [
-            "kernel",
-            { context: "acquisition", kind: "type" },
-            { context: "reading", kind: "type" },
-          ],
+          dependsOn: ["kernel", { context: "acquisition", kind: "type" }, { context: "reading", kind: "type" }]
         },
         delivery: {
           kind: "module",
           entry: "index.ts",
-          dependsOn: ["kernel"],
+          dependsOn: ["kernel"]
         },
-        ...integrationContexts,
+        ...integrationContexts
       },
       areas: {
         ...appNonProductAreas,
-        ...productAreas,
-      },
-    },
+        ...productAreas
+      }
+    }
   },
   layers: {
     domain: {
@@ -204,7 +176,7 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: false,
-      kindGated: false,
+      kindGated: false
     },
     application: {
       path: "application",
@@ -213,7 +185,7 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: false,
-      kindGated: false,
+      kindGated: false
     },
     infra: {
       path: "infra",
@@ -222,7 +194,7 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: true,
-      kindGated: false,
+      kindGated: false
     },
     kernel: {
       path: ".",
@@ -231,7 +203,7 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: false,
-      kindGated: false,
+      kindGated: false
     },
     integration: {
       path: ".",
@@ -240,58 +212,49 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: true,
-      kindGated: false,
-    },
+      kindGated: false
+    }
   },
   kinds: {
     kernel: ["kernel"],
     module: ["domain", "application", "infra"],
-    integration: ["integration"],
+    integration: ["integration"]
   },
   pinned: {
-    playwright: ["src/integrations/shared/browser.ts"],
+    playwright: ["src/integrations/shared/browser.ts"]
   },
   syntax: [
     {
       tag: "effect-run",
       message: "Effect.run* may only be called in src/app/runtime.ts (test files excepted)",
       selectors: ["CallExpression[callee.object.name='Effect'][callee.property.name=/^run/]"],
-      in: { packages: ["rss-summary"], except: ["src/app/runtime.ts"] },
+      in: { packages: ["rss-summary"], except: ["src/app/runtime.ts"] }
     },
     {
       tag: "clock",
       message: "domain/ may not call Date.now() or new Date() without arguments",
       selectors: [
         "NewExpression[callee.name='Date'][arguments.length=0]",
-        "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
       ],
-      in: { layers: ["domain"] },
+      in: { layers: ["domain"] }
     },
     {
       tag: "process-env",
       message: "application/ may not read process.env",
       selectors: ["MemberExpression[object.name='process'][property.name='env']"],
-      in: { layers: ["application"] },
+      in: { layers: ["application"] }
     },
     {
       tag: "console",
       message: "application/ may not call console",
       selectors: ["MemberExpression[object.name='console'][property.name=/^(?:debug|error|info|log|warn)$/]"],
-      in: { layers: ["application"] },
-    },
-  ],
+      in: { layers: ["application"] }
+    }
+  ]
 };
 
-export const sourceVocabulary = [
-  "github",
-  "rss",
-  "doubao",
-  "grok",
-  "glm",
-  "deepseek",
-  "arxiv",
-  "x.com",
-] as const;
+export const sourceVocabulary = ["github", "rss", "doubao", "grok", "glm", "deepseek", "arxiv", "x.com"] as const;
 
 /**
  * Occurrences of the source vocabulary that are part of a locked external
@@ -326,7 +289,7 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/delivery/application/ports.ts": ["grok"],
   // Host/display-name normalization rules for news source quality filtering,
   // not coupling to repository GitHub/X collection services.
-  "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"],
+  "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"]
 };
 
 /**
@@ -341,7 +304,7 @@ export const domainBuildingBlocks = [
   "factories",
   "errors",
   "events",
-  "services",
+  "services"
 ] as const;
 
 /** The only loose files `application/` may keep at its root (plus their tests). */
@@ -351,10 +314,4 @@ export const applicationRootFiles = ["ports.ts", "errors.ts"] as const;
 export const applicationRootDirs = ["use-cases", "services"] as const;
 
 /** The only subdirectories `infra/` may contain at its root. */
-export const infraRootDirs = [
-  "repository",
-  "models",
-  "factories",
-  "notifier",
-  "platform",
-] as const;
+export const infraRootDirs = ["repository", "models", "factories", "notifier", "platform"] as const;

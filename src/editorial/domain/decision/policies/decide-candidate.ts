@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../../../kernel/index.js";
 import {
   presentationDecisionForCandidate,
   type CandidateProject,
@@ -18,15 +19,20 @@ export function decideCandidate(
   const presentation = presentationDecisionForCandidate(candidate, presentationPolicy);
   const depth: PresentationDepth = presentation.depth;
   const presentationReasonCode: PresentationReasonCode = presentation.reasonCode;
-  return {
+  const status: CandidateDecision["status"] = selected
+    ? depth === "research"
+      ? "research-pending"
+      : "selected"
+    : "filtered";
+  return omitUndefined({
     key: identify(candidate),
     label: candidate.label ?? candidate.repo,
-    ...(candidate.url ? { url: candidate.url } : {}),
+    url: candidate.url || undefined,
     score: candidate.score,
     depth,
     presentationReasonCode,
-    ...(presentation.evidence ? { presentationEvidence: presentation.evidence } : {}),
-    status: selected ? (depth === "research" ? "research-pending" : "selected") : "filtered",
+    presentationEvidence: presentation.evidence || undefined,
+    status,
     reason: selected
       ? depth === "research"
         ? "requires source verification before publication"
@@ -34,5 +40,5 @@ export function decideCandidate(
           ? `selected for expanded summary: ${presentation.reasonCode}${presentation.evidence ? ` (${presentation.evidence})` : ""}`
           : "selected for one-line delivery"
       : reasonWhenFiltered(candidate)
-  };
+  });
 }

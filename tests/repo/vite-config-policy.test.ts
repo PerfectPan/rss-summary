@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { checkViteConfigPolicy } from "@perfectpan/lint-config/vite-config-policy";
 import { describe, expect, it } from "vite-plus/test";
 
-import { boundaries } from "../../scripts/architecture/boundaries.js";
+import { boundaries } from "../../infra/architecture/boundaries.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 

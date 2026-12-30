@@ -150,8 +150,7 @@ dry-run checks cover dated links, canonical URLs and source health. Blog card ti
 reading-time labels. Changelog paragraphs are retained only when the enclosing article identifies
 one update, so summaries cannot borrow a neighboring entry's changes. Framer serves `/blog` with a
 308 to `/blog/` and answers `/blog/<slug>` with a 404, so the registered URL keeps its trailing slash
-and article links resolve under `/blog/`. xAI remains excluded while its direct fetch returns HTTP
-403.
+and article links resolve under `/blog/`. xAI remains excluded while its direct fetch returns HTTP 403.
 
 ## Operational Consequences
 

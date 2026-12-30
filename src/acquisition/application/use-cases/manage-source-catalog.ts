@@ -14,32 +14,30 @@ function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-export const addCatalogFeed = (
+function updateCatalog(
   path: string,
-  input: FeedSubscriptionInput
-): Effect.Effect<FeedSubscription[], Error, SourceCatalogStore> =>
-  Effect.gen(function* () {
+  mutate: (feeds: FeedSubscription[]) => FeedSubscription[]
+): Effect.Effect<FeedSubscription[], Error, SourceCatalogStore> {
+  return Effect.gen(function* () {
     const store = yield* SourceCatalogStore;
     const feeds = yield* store.loadFeeds(path);
     const next = yield* Effect.try({
-      try: () => addFeedSubscription(feeds, input),
+      try: () => mutate(feeds),
       catch: asError
     });
     yield* store.saveFeeds(path, next);
     return next;
   });
+}
+
+export const addCatalogFeed = (
+  path: string,
+  input: FeedSubscriptionInput
+): Effect.Effect<FeedSubscription[], Error, SourceCatalogStore> =>
+  updateCatalog(path, (feeds) => addFeedSubscription(feeds, input));
 
 export const removeCatalogFeed = (
   path: string,
   url: string
 ): Effect.Effect<FeedSubscription[], Error, SourceCatalogStore> =>
-  Effect.gen(function* () {
-    const store = yield* SourceCatalogStore;
-    const feeds = yield* store.loadFeeds(path);
-    const next = yield* Effect.try({
-      try: () => removeFeedSubscription(feeds, url),
-      catch: asError
-    });
-    yield* store.saveFeeds(path, next);
-    return next;
-  });
+  updateCatalog(path, (feeds) => removeFeedSubscription(feeds, url));

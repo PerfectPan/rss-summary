@@ -117,12 +117,12 @@ export function applyScoringContext(acquired: Acquired, context: ScoringContext)
       subject: {
         ...item.subject,
         name: repository.fullName,
-        profile: {
-          ...(repository.description ? { description: repository.description } : {}),
+        profile: omitUndefined({
+          description: repository.description || undefined,
           keywords: [...repository.topics, ...(repository.language ? [repository.language] : [])],
           popularity: repository.stargazersCount,
-          ...(repository.pushedAt ? { lastActiveAt: repository.pushedAt } : {})
-        }
+          lastActiveAt: repository.pushedAt || undefined
+        })
       },
       routing: { ...item.routing, record: repository }
     }
@@ -141,16 +141,16 @@ export function refreshRouting(acquired: Acquired): Acquired {
   const record = acquired.item.routing?.record;
   const followed = acquired.item.provenance.actor?.followed ?? false;
   const routing = next.item.routing;
-  return {
-    card: acquired.card,
-    item: {
-      ...next.item,
-      provenance: {
-        ...next.item.provenance,
-        ...(next.item.provenance.actor ? { actor: { ...next.item.provenance.actor, followed } } : {})
-      },
-      subject: profile ? { ...next.item.subject, name: acquired.item.subject.name, profile } : next.item.subject,
-      ...(routing && record ? { routing: { ...routing, record } } : {})
-    }
+  const provenance = next.item.provenance.actor
+    ? { ...next.item.provenance, actor: { ...next.item.provenance.actor, followed } }
+    : next.item.provenance;
+  const item: Item = {
+    ...next.item,
+    provenance,
+    subject: profile ? { ...next.item.subject, name: acquired.item.subject.name, profile } : next.item.subject
   };
+  if (routing && record) {
+    item.routing = { ...routing, record };
+  }
+  return { card: acquired.card, item };
 }

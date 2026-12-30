@@ -32,14 +32,16 @@ export function validateDoubaoInput(input: SearchInputContract): void {
   }
 }
 
+const DOUBAO_DEFAULTS = {
+  apiKeyEnv: "DOUBAO_SEARCH_API_KEY",
+  baseUrl: "https://open.feedcoopapi.com/search_api/web_search"
+} as const;
+
 export class DoubaoSearchClient {
   private readonly config: ResolvedSearchClientConfig;
 
   constructor(options: SearchClientOptions) {
-    this.config = resolveSearchClientConfig(options, {
-      apiKeyEnv: "DOUBAO_SEARCH_API_KEY",
-      baseUrl: "https://open.feedcoopapi.com/search_api/web_search"
-    });
+    this.config = resolveSearchClientConfig(options, DOUBAO_DEFAULTS);
   }
 
   async search(input: SearchInput): Promise<SearchPage> {

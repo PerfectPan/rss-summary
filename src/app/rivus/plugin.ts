@@ -1,5 +1,6 @@
 import { RIVUS_PLUGIN_API_VERSION, type RivusPlugin, type RivusPluginRegistry } from "@rivus/agent";
 
+import { omitUndefined } from "../../kernel/index.js";
 import { products, type PresentationAutomation } from "../products/index.js";
 import { generateRivusIndustryBrief, type RivusIndustryBriefResult } from "../products/frontier/tool.js";
 import { createNewsToolExecutor, type RivusNewsBriefOutput } from "../products/news/tool.js";
@@ -31,9 +32,7 @@ function presentationAutomation(template: PresentationAutomation): PresentationA
 }
 
 export function createRssSummaryPlugin(dependencies: RssSummaryPluginDependencies = {}): RivusPlugin {
-  const executeDigest = createSubscriptionsToolExecutor(
-    dependencies.generateDigest ? { generateDigest: dependencies.generateDigest } : {}
-  );
+  const executeDigest = createSubscriptionsToolExecutor(omitUndefined({ generateDigest: dependencies.generateDigest }));
   const executeNewsBriefWithDefaults = dependencies.generateNewsBrief ?? createNewsToolExecutor();
   const executeIndustryBrief = dependencies.generateIndustryBrief ?? generateRivusIndustryBrief;
   const executeDailyAiDigest = dependencies.generateDailyAiDigest ?? createDailyAiToolExecutor();

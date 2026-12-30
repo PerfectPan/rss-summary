@@ -2,6 +2,7 @@ import { Effect, Fiber, Random } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vite-plus/test";
 
+import { omitUndefined } from "../../../kernel/index.js";
 import { retryDelayMs, retryEffect, searchWithRetry } from "./with-retry.js";
 import { NewsSearchError, type SearchInput } from "../../domain/search/index.js";
 
@@ -22,7 +23,7 @@ describe("search retry delay", () => {
     { random: 1, attempt: 2, retryAfterMs: undefined, delay: 750 },
     { random: 0, attempt: 1, retryAfterMs: 1500, delay: 1500 }
   ])("attempt $attempt random $random waits $delay ms", ({ random, attempt, retryAfterMs, delay }) => {
-    expect(retryDelayMs(retryAfterMs === undefined ? {} : { retryAfterMs }, attempt, () => random)).toBe(delay);
+    expect(retryDelayMs(omitUndefined({ retryAfterMs }), attempt, () => random)).toBe(delay);
   });
 
   it.each([
@@ -32,7 +33,7 @@ describe("search retry delay", () => {
     { random: 0, retryAfterMs: 1500, delays: [1500, 1500] }
   ])("TestClock sleeps $delays for random $random", async ({ random, retryAfterMs, delays }) => {
     let attempts = 0;
-    const error = new NewsSearchError("http_429", "rate limit", retryAfterMs === undefined ? {} : { retryAfterMs });
+    const error = new NewsSearchError("http_429", "rate limit", omitUndefined({ retryAfterMs }));
     const program = Effect.gen(function* () {
       const fiber = yield* retryEffect(async () => {
         attempts += 1;

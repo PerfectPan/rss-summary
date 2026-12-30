@@ -80,9 +80,7 @@ for (const file of markdownFiles) {
     if (isPackagedDoc) {
       const targetRel = path.relative(repositoryRoot, resolved).split(path.sep).join("/");
       if (!isPackagedPath(targetRel, packagedEntries)) {
-        failures.push(
-          `${relativeFile}: packaged doc links to unpackaged file -> ${target} (resolved ${targetRel})`
-        );
+        failures.push(`${relativeFile}: packaged doc links to unpackaged file -> ${target} (resolved ${targetRel})`);
       }
     }
   }

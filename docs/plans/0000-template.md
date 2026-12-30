@@ -127,8 +127,8 @@ Order tasks so each one leaves the repository buildable and reviewable. Group ta
 
 ### 6.4 Validation ledger
 
-| Batch | Command or evidence | Expected result |
-| --- | --- | --- |
+| Batch   | Command or evidence               | Expected result  |
+| ------- | --------------------------------- | ---------------- |
 | <batch> | <exact command, log, or artifact> | <pass condition> |
 
 ### 6.5 Rollback per batch
@@ -139,17 +139,17 @@ State the smallest reversible batch, how to revert it, and any persisted-data or
 
 Keep this when more than one person delivers the change. Mark unconfirmed owners and dates as "unconfirmed". Estimates must state their basis, assumptions, and dependencies. An estimate is not a team commitment.
 
-| Batch or component | Owner | Depends on | Effort | When |
-| --- | --- | --- | --- | --- |
-| <batch> | <owner> | <dependency> | <range or person-days> | <range> |
+| Batch or component | Owner   | Depends on   | Effort                 | When    |
+| ------------------ | ------- | ------------ | ---------------------- | ------- |
+| <batch>            | <owner> | <dependency> | <range or person-days> | <range> |
 
 State cross-component compatibility and the required release order when batches ship separately.
 
 ## 7. Risks, open questions, and follow-up
 
-| Item | Type | Impact | Owner | Next step or deadline |
-| --- | --- | --- | --- | --- |
-| <item> | risk / open question / follow-up | <impact> | <owner> | <next step> |
+| Item   | Type                             | Impact   | Owner   | Next step or deadline |
+| ------ | -------------------------------- | -------- | ------- | --------------------- |
+| <item> | risk / open question / follow-up | <impact> | <owner> | <next step>           |
 
 ## Appendix
 

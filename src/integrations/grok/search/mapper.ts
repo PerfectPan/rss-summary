@@ -162,7 +162,10 @@ function buildGrokAudit(
   end: Record<string, unknown>,
   rejectedResults: number
 ): GrokSearchAudit {
-  const usage = isPlainObject(end.usage) ? end.usage : {};
+  let usage: Record<string, unknown> = {};
+  if (isPlainObject(end.usage)) {
+    usage = end.usage;
+  }
   return {
     nativeTools: [...nativeTools],
     nativeCallCount: calls.size,

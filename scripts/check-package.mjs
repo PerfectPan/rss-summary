@@ -6,6 +6,56 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+function requireFile(path) {
+  if (!existsSync(path)) {
+    throw new Error(`Packed package is missing ${path}`);
+  }
+}
+
+function npmLsEffectJson(consumer) {
+  try {
+    return execFileSync("npm", ["ls", "effect", "--json"], { cwd: consumer, encoding: "utf8" });
+  } catch (error) {
+    if (typeof error?.stdout === "string" && error.stdout.trim().length > 0) {
+      return error.stdout;
+    }
+    throw error;
+  }
+}
+
+function rssSummaryEffectVersion(node) {
+  const edge = node?.dependencies?.["rss-summary"];
+  return edge?.dependencies?.effect?.version;
+}
+
+function collectEffectVersions(node, versions = new Set()) {
+  if (!node || typeof node !== "object") {
+    return versions;
+  }
+  for (const [name, child] of Object.entries(node.dependencies ?? {})) {
+    if (name === "effect" && child && typeof child === "object" && typeof child.version === "string") {
+      versions.add(child.version);
+    }
+    collectEffectVersions(child, versions);
+  }
+  return versions;
+}
+
+function run(command, args, cwd, env) {
+  const options = { cwd, encoding: "utf8", env: env ?? process.env };
+  try {
+    return execFileSync(command, args, options);
+  } catch (error) {
+    if (error?.stdout) {
+      process.stdout.write(error.stdout);
+    }
+    if (error?.stderr) {
+      process.stderr.write(error.stderr);
+    }
+    throw error;
+  }
+}
+
 const repository = fileURLToPath(new URL("..", import.meta.url));
 const configuredCoreArchive = process.env.RIVUS_CORE_PACKAGE_TGZ?.trim();
 const configuredCoreSha256 = process.env.RIVUS_CORE_PACKAGE_SHA256?.trim().toLowerCase();
@@ -75,7 +125,7 @@ try {
     }
     const otherCopies = [...collectEffectVersions(effectTree)]
       .filter((version) => version !== expectedEffectVersion)
-      .sort();
+      .sort((a, b) => a.localeCompare(b));
     if (otherCopies.length > 0) {
       process.stdout.write(`check-package [${label}]: note — other effect copies: ${otherCopies.join(", ")}\n`);
     }
@@ -153,54 +203,4 @@ if (report.pluginId !== "rss-summary") throw new Error("Unexpected Plugin confor
   }
 } finally {
   await rm(root, { force: true, recursive: true });
-}
-
-function requireFile(path) {
-  if (!existsSync(path)) {
-    throw new Error(`Packed package is missing ${path}`);
-  }
-}
-
-function npmLsEffectJson(consumer) {
-  try {
-    return execFileSync("npm", ["ls", "effect", "--json"], { cwd: consumer, encoding: "utf8" });
-  } catch (error) {
-    if (typeof error?.stdout === "string" && error.stdout.trim().length > 0) {
-      return error.stdout;
-    }
-    throw error;
-  }
-}
-
-function rssSummaryEffectVersion(node) {
-  const edge = node?.dependencies?.["rss-summary"];
-  return edge?.dependencies?.effect?.version;
-}
-
-function collectEffectVersions(node, versions = new Set()) {
-  if (!node || typeof node !== "object") {
-    return versions;
-  }
-  for (const [name, child] of Object.entries(node.dependencies ?? {})) {
-    if (name === "effect" && child && typeof child === "object" && typeof child.version === "string") {
-      versions.add(child.version);
-    }
-    collectEffectVersions(child, versions);
-  }
-  return versions;
-}
-
-function run(command, args, cwd, env) {
-  const options = { cwd, encoding: "utf8", env: env ?? process.env };
-  try {
-    return execFileSync(command, args, options);
-  } catch (error) {
-    if (error?.stdout) {
-      process.stdout.write(error.stdout);
-    }
-    if (error?.stderr) {
-      process.stderr.write(error.stderr);
-    }
-    throw error;
-  }
 }

@@ -1,3 +1,4 @@
+import { omitUndefined } from "../../kernel/index.js";
 import type { GlmPage } from "../../reading/index.js";
 
 import { GlmSearchClient } from "./search/provider.js";
@@ -23,18 +24,23 @@ export function createGlmResearch(options: { apiKey: string; fetch?: typeof fetc
     throw new Error("GLM_CODING_API_KEY is required.");
   }
   const apiKey = options.apiKey.trim();
-  const client = new GlmSearchClient({
-    apiKey,
-    ...(options.fetch ? { fetch: options.fetch } : {}),
-    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {})
-  });
+  const client = new GlmSearchClient(
+    omitUndefined({
+      apiKey,
+      fetch: options.fetch,
+      timeoutMs: options.timeoutMs || undefined
+    })
+  );
   return {
     search: (query, domains, recency, observe, location) => client.search(query, domains, recency, observe, location),
     read: (url) =>
-      readGlmPage(url, {
-        apiKey,
-        ...(options.fetch ? { fetch: options.fetch } : {}),
-        ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {})
-      })
+      readGlmPage(
+        url,
+        omitUndefined({
+          apiKey,
+          fetch: options.fetch,
+          timeoutMs: options.timeoutMs || undefined
+        })
+      )
   };
 }

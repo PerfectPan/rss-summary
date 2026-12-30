@@ -49,14 +49,16 @@ export function deepSeekOutgoingQuery(query: string, sinceDay?: string): string 
   return `${keywords} ${operator}`;
 }
 
+const DEEPSEEK_DEFAULTS = {
+  apiKeyEnv: "DEEPSEEK_API_KEY",
+  baseUrl: "https://api.deepseek.com/v1/tools/search"
+} as const;
+
 export class DeepSeekSearchClient {
   private readonly config: ResolvedSearchClientConfig;
 
   constructor(options: SearchClientOptions) {
-    this.config = resolveSearchClientConfig(options, {
-      apiKeyEnv: "DEEPSEEK_API_KEY",
-      baseUrl: "https://api.deepseek.com/v1/tools/search"
-    });
+    this.config = resolveSearchClientConfig(options, DEEPSEEK_DEFAULTS);
   }
 
   async search(input: SearchInput): Promise<SearchPage> {

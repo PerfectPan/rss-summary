@@ -19,7 +19,7 @@ export { addFeedSubscription } from "./domain/source/index.js";
 /** @internal */
 export { parseFeedSubscriptions, parseIndustrySources } from "./domain/source/index.js";
 export { listingPublicationType } from "./domain/source/policies/publication.js";
-export { type FeedSubscription, type IndustrySource, type WebPageSubscription } from "./domain/source/index.js";
+export type { FeedSubscription, IndustrySource, WebPageSubscription } from "./domain/source/index.js";
 export {
   GitHubActivity,
   GitHubCatalog,
@@ -56,7 +56,8 @@ export {
   type SearchUsage
 } from "./domain/search/index.js";
 /** @internal */
-export { type NewsSearchResult } from "./domain/search/index.js";
+export type { NewsSearchResult } from "./domain/search/index.js";
+export { instantSchema } from "./application/services/cache-request.js";
 export { searchBudgetDefaults } from "./application/services/budget-defaults.js";
 export { SearchBudgetRepository, SearchProvider } from "./application/ports.js";
 export { retrySearchEffect } from "./application/services/with-retry.js";

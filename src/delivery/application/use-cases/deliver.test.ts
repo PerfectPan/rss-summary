@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Effect, Layer } from "effect";
 
+import { omitUndefined } from "../../../kernel/index.js";
 import { deliver, Notifier, RunArchive, type RunAudit, type RunDelivery } from "../../index.js";
 
 function audit(): RunAudit {
@@ -26,13 +27,15 @@ function runDeliver(
 ): Promise<void> {
   return Effect.runPromise(
     Effect.provide(
-      deliver({
-        runLogDir: ".state/runs",
-        audit: audit(),
-        output,
-        dryRun: extra.dryRun ?? false,
-        ...(extra.afterSend ? { afterSend: extra.afterSend } : {})
-      }),
+      deliver(
+        omitUndefined({
+          runLogDir: ".state/runs",
+          audit: audit(),
+          output,
+          dryRun: extra.dryRun ?? false,
+          afterSend: extra.afterSend
+        })
+      ),
       Layer.mergeAll(
         Layer.succeed(Notifier, notifier),
         Layer.succeed(RunArchive, {

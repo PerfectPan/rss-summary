@@ -1,11 +1,9 @@
 import { Schema } from "effect";
 
+import { instantSchema as instantWithTimezoneSchema } from "../../../acquisition/index.js";
 import { isPlainObject } from "../../shared/json-record.js";
 
 const handleSchema = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_]{1,15}$/u));
-const instantWithTimezoneSchema = Schema.String.check(
-  Schema.makeFilter((value: string) => /(?:Z|[+-]\d{2}:\d{2})$/u.test(value) && Number.isFinite(Date.parse(value)))
-);
 
 /** One native-search post as the CLI contract requires it. */
 export const postSchema = Schema.Struct({

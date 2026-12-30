@@ -1,4 +1,4 @@
-import { canonicalizeUrl } from "../../../../kernel/text.js";
+import { canonicalizeUrl, omitUndefined } from "../../../../kernel/index.js";
 import type {
   SubscriptionEditorialItem,
   SubscriptionEvidence,
@@ -80,11 +80,11 @@ function optionalResearchFields(entry: object): {
   const content = "content" in entry ? entry.content : undefined;
   const fetchedUrl = "fetchedUrl" in entry ? entry.fetchedUrl : undefined;
   const title = "title" in entry ? entry.title : undefined;
-  return {
-    ...(typeof content === "string" ? { content } : {}),
-    ...(typeof fetchedUrl === "string" ? { fetchedUrl } : {}),
-    ...(typeof title === "string" ? { title } : {})
-  };
+  return omitUndefined({
+    content: typeof content === "string" ? content : undefined,
+    fetchedUrl: typeof fetchedUrl === "string" ? fetchedUrl : undefined,
+    title: typeof title === "string" ? title : undefined
+  });
 }
 
 export function validateSubscriptionResearch(value: unknown, evidence: SubscriptionEvidence[]): SubscriptionResearch[] {

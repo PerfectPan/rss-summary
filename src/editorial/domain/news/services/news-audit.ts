@@ -34,15 +34,18 @@ export function buildNewsAudit(
   const queries = requests.map(({ query, topic, input }, index): NewsQueryAuditDraft => {
     const result = settled[index]!;
     const queryDecisions = decisions.filter(({ hit }) => hit.queryId === query.id);
+    const base = {
+      queryId: query.id,
+      query: input?.query ?? query.text,
+      intent: query.intent,
+      topicId: topic.id,
+      topicLabel: topic.label
+    };
     if (result._tag === "Rejected") {
       const deferred = ["query_deferred", "local_budget_exhausted"].includes(result.reason.code ?? "");
       const status: NewsQueryAuditDraft["status"] = result.reason.code !== undefined && deferred ? "skipped" : "failed";
       return omitUndefined({
-        queryId: query.id,
-        query: input?.query ?? query.text,
-        intent: query.intent,
-        topicId: topic.id,
-        topicLabel: topic.label,
+        ...base,
         status,
         fetched: 0,
         accepted: 0,
@@ -52,25 +55,22 @@ export function buildNewsAudit(
         error: result.reason.message
       });
     }
-    return {
-      queryId: query.id,
-      query: input?.query ?? query.text,
-      intent: query.intent,
-      topicId: topic.id,
-      topicLabel: topic.label,
-      status: "ok",
-      ...(result.value.logId ? { logId: result.value.logId } : {}),
-      ...(result.value.provider ? { provider: result.value.provider } : {}),
-      ...(result.value.searchUsage ? { searchUsage: result.value.searchUsage } : {}),
-      ...(result.value.fallback ? { fallback: result.value.fallback } : {}),
-      ...(result.value.providerFallback ? { providerFallback: result.value.providerFallback } : {}),
-      ...(result.value.mergedSources ? { mergedSources: result.value.mergedSources } : {}),
-      ...(result.value.receipt ? { receipt: result.value.receipt } : {}),
+    const status: NewsQueryAuditDraft["status"] = "ok";
+    return omitUndefined({
+      ...base,
+      status,
+      logId: result.value.logId || undefined,
+      provider: result.value.provider || undefined,
+      searchUsage: result.value.searchUsage || undefined,
+      fallback: result.value.fallback || undefined,
+      providerFallback: result.value.providerFallback || undefined,
+      mergedSources: result.value.mergedSources || undefined,
+      receipt: result.value.receipt || undefined,
       reportedResultCount: result.value.resultCount,
       fetched: result.value.results.length,
       accepted: queryDecisions.filter(({ status }) => status === "accepted").length,
       rejected: rejectionCounts(queryDecisions)
-    };
+    });
   });
   const acceptedHits = decisions.filter(({ status }) => status === "accepted").length;
   return {

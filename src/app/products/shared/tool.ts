@@ -1,7 +1,13 @@
+import type { RivusAutomationTemplate } from "@rivus/agent";
 import type { RunAudit } from "../../../delivery/index.js";
 import { Option, Schema } from "effect";
 
-import { calendarDayAtOffset } from "../../../kernel/index.js";
+import { calendarDayAtOffset, omitUndefined } from "../../../kernel/index.js";
+import type { RssAutomationPresentation } from "../../render/automation.js";
+
+export type PresentedAutomationTemplate = RivusAutomationTemplate & {
+  createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
+};
 
 export type RivusToolResult = {
   candidateCount: number;
@@ -87,12 +93,12 @@ export function rivusToolResult(
   markdown: string
 ): RivusToolResult {
   const paperCandidateCount = document.candidates.filter((candidate) => candidate.category === "paper").length;
-  return {
+  return omitUndefined({
     candidateCount: document.candidates.length - paperCandidateCount,
     generatedAt: document.generatedAt,
     markdown,
     paperCandidateCount,
-    ...(document.windowLabel ? { windowLabel: document.windowLabel } : {}),
-    ...(document.audit ? { audit: document.audit } : {})
-  };
+    windowLabel: document.windowLabel || undefined,
+    audit: document.audit || undefined
+  });
 }

@@ -17,7 +17,7 @@ import {
   checkManifestIntegration,
   type SourceInput,
   type Violation
-} from "../../scripts/architecture/check.js";
+} from "../../infra/architecture/check.js";
 import viteConfig from "../../vite.config.js";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -210,7 +210,7 @@ const boundaryCases: readonly Case[] = [
     "kernel rejects relative escape outside src",
     PKG,
     fresh("src/kernel/text.ts"),
-    'import { boundaries } from "../../scripts/architecture/boundaries.js";\nexport const text = boundaries;\n',
+    'import { boundaries } from "../../infra/architecture/boundaries.js";\nexport const text = boundaries;\n',
     "relative-escape"
   ),
   rejects(

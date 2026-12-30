@@ -17,6 +17,7 @@ import { executeNewsBrief, newsEditorialPolicy } from "../products/news/tool.js"
 import { newsView } from "../render/layouts/news.js";
 import { renderViewMarkdown } from "../render/markdown.js";
 import { runPluginEffect } from "../runtime.js";
+import { omitUndefined } from "../../kernel/index.js";
 import { cacheKey, parsePhaseInput, resolveCachedCollection } from "./phases.js";
 
 export type RivusNewsToolResult =
@@ -115,22 +116,22 @@ export function createRivusNewsExecutor(
     const collected = await resolveCachedCollection(cache, key, phase === "collect", () => collect(request));
     const { evidence, candidateById } = projectNewsEvidencePool(collected.candidates);
     if (phase === "collect") {
-      return {
-        phase: "collect",
+      return omitUndefined({
+        phase: "collect" as const,
         day: collected.result.day,
         edition: collected.result.edition,
         windowLabel: collected.result.windowLabel,
         generatedAt: collected.result.generatedAt,
         warnings: collected.result.warnings,
-        ...(collected.result.sourceStatus ? { sourceStatus: collected.result.sourceStatus } : {}),
+        sourceStatus: collected.result.sourceStatus || undefined,
         topics: collected.result.topics,
         evidence,
         editorialContract: {
-          outputShape: "Array<{topicId, headline, summary, sourceName, refs}>",
-          maxItems: 8,
+          outputShape: "Array<{topicId, headline, summary, sourceName, refs}>" as const,
+          maxItems: 8 as const,
           selectionPolicy: newsEditorialPolicy
         }
-      };
+      });
     }
 
     const validated = validateNewsEditorialDraft(record.draft, evidence, collected.result.topics);
@@ -156,15 +157,15 @@ export function createRivusNewsExecutor(
     if (validated.issues.length === 0) {
       cache.delete(key);
     }
-    return {
-      phase: "render",
+    return omitUndefined({
+      phase: "render" as const,
       day: collected.result.day,
       edition: collected.result.edition,
       generatedAt: collected.result.generatedAt,
       windowLabel: collected.result.windowLabel,
       itemCount: stories.length,
       warnings: collected.result.warnings,
-      ...(collected.result.sourceStatus ? { sourceStatus: collected.result.sourceStatus } : {}),
+      sourceStatus: collected.result.sourceStatus || undefined,
       stories,
       topics: collected.result.topics,
       editorialIssues: validated.issues,
@@ -181,6 +182,6 @@ export function createRivusNewsExecutor(
           timezoneOffset: process.env.FEED_TIMEZONE_OFFSET ?? "+08:00"
         })
       )
-    };
+    });
   };
 }

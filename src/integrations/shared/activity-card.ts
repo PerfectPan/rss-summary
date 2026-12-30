@@ -1,4 +1,5 @@
 import type { Acquired, ActivityCardDto, ActivityType, Item, ItemKind, SignalType } from "../../acquisition/index.js";
+import { omitUndefined } from "../../kernel/index.js";
 
 /**
  * The historical activity-card projection shared by every source service:
@@ -23,25 +24,25 @@ export function publicationAcquired(card: ActivityCardDto): Acquired {
     item: {
       id: card.id,
       kind,
-      subject: {
+      subject: omitUndefined({
         key: `publication:${card.htmlUrl ?? card.id}`,
         name: card.actor,
-        ...(card.sourceUrl ? { url: card.sourceUrl } : {})
-      },
-      content: {
-        ...(card.title ? { title: card.title } : {}),
-        ...(card.summary ? { excerpt: card.summary } : {}),
-        ...(card.htmlUrl ? { url: card.htmlUrl } : {})
-      },
+        url: card.sourceUrl || undefined
+      }),
+      content: omitUndefined({
+        title: card.title || undefined,
+        excerpt: card.summary || undefined,
+        url: card.htmlUrl || undefined
+      }),
       publishedAt: { value: card.createdAt, precision: "instant" },
       provenance: { origin: card.sourceUrl ?? card.actor },
       credibility: { tier: "unrated" },
       signals: [{ type: signal, label }],
-      display: {
-        ...(card.title ? { label: card.title } : {}),
-        ...(card.htmlUrl ? { reference: card.htmlUrl } : {}),
+      display: omitUndefined({
+        label: card.title || undefined,
+        reference: card.htmlUrl || undefined,
         facts: [...(card.tags ?? [])]
-      }
+      })
     }
   };
 }
@@ -127,30 +128,31 @@ function displayLabel(card: ActivityCardDto): string | undefined {
 export function itemFromGitHubCard(card: ActivityCardDto): Item {
   const signal = signalFor(card);
   const reference = card.htmlUrl;
+  const label = displayLabel(card);
   return {
     id: card.id,
     kind: kindFor(card.type),
-    subject: {
+    subject: omitUndefined({
       key: subjectKey(card),
       name: card.repo || card.actor,
-      ...(reference ? { url: reference } : {})
-    },
-    content: {
-      ...(card.title ? { title: card.title } : {}),
-      ...(card.summary ? { excerpt: card.summary } : {}),
-      ...(reference ? { url: reference } : {})
-    },
+      url: reference || undefined
+    }),
+    content: omitUndefined({
+      title: card.title || undefined,
+      excerpt: card.summary || undefined,
+      url: reference || undefined
+    }),
     publishedAt: { value: card.createdAt, precision: "instant" },
-    provenance: {
+    provenance: omitUndefined({
       origin: reference || (card.repo ? `https://github.com/${card.repo}` : card.actor),
-      ...(card.actor ? { actor: { name: card.actor, followed: false } } : {})
-    },
+      actor: card.actor ? { name: card.actor, followed: false } : undefined
+    }),
     credibility: { tier: "unrated" },
     signals: signal ? [signal] : [],
-    display: {
-      ...(displayLabel(card) ? { label: displayLabel(card) } : {}),
-      ...(reference ? { reference } : {}),
+    display: omitUndefined({
+      label: label || undefined,
+      reference: reference || undefined,
       facts: []
-    }
+    })
   };
 }

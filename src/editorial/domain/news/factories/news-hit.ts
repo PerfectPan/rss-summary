@@ -38,10 +38,10 @@ export function projectNewsHit(
     publishDay: result.publishDay,
     rankScore: result.rankScore,
     authInfoDescription: result.authInfoDescription,
-    credibility: {
+    credibility: omitUndefined({
       tier: credibility.tier,
-      ...(credibility.method ? { method: credibility.method } : {})
-    },
+      method: credibility.method || undefined
+    }),
     authorityRank: credibility.rank,
     topicId: binding.topicId,
     topicLabel: binding.topicLabel,

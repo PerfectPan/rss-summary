@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 
+import { omitUndefined } from "../../kernel/index.js";
 import type { DocumentMaterials, VideoFrame, VideoVisuals } from "../../reading/index.js";
 import { asRecord, text } from "../shared/json-record.js";
 
@@ -52,12 +53,12 @@ async function validateVideoFrame(value: unknown, realDirectory: string, indices
     throw new Error("Frame is not a PNG.");
   }
   const ocrText = text(frame.ocrText);
-  return {
+  return omitUndefined({
     index: frame.index,
     timestampSeconds: frame.timestamp,
     imagePath,
-    ...(ocrText ? { ocrText: ocrText.slice(0, 1_000) } : {})
-  };
+    ocrText: ocrText ? ocrText.slice(0, 1_000) : undefined
+  });
 }
 
 async function extractVideoFrames(options: CaptureVideoFramesOptions, directory: string): Promise<VideoFrame[]> {
@@ -156,16 +157,16 @@ export async function captureVideoFrames(
         }
       }
       const analyzedCount = frames.filter((frame) => frame.visualText).length;
-      visuals = {
-        status: analyzedCount === frames.length ? "analyzed" : analyzedCount > 0 ? "partial" : "unavailable",
+      const status: VideoVisuals["status"] =
+        analyzedCount === frames.length ? "analyzed" : analyzedCount > 0 ? "partial" : "unavailable";
+      visuals = omitUndefined({
+        status,
         frames,
-        ...(analyzedCount < frames.length
-          ? {
-              reason:
-                "Some frame images could not be analyzed; only visualText entries are verified visual observations."
-            }
-          : {})
-      };
+        reason:
+          analyzedCount < frames.length
+            ? "Some frame images could not be analyzed; only visualText entries are verified visual observations."
+            : undefined
+      });
     } catch {
       visuals = {
         status: "unavailable",

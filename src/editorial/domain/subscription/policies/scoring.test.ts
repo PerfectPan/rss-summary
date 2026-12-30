@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { omitUndefined } from "../../../../kernel/index.js";
 import { type ActivityCardDto, type RepositoryMetadata } from "../../../../acquisition/index.js";
 import { candidateIdentity, projectActivity } from "../../../../integrations/shared/index.js";
 import { normalizeEvent } from "../../../../integrations/github/index.js";
@@ -62,19 +63,21 @@ function scoreEvents(
   } = {}
 ) {
   const [candidate] = buildCandidateProjects(
-    events.map((event, index) => ({
-      id: event.id ?? String(index + 1),
-      type: event.type,
-      actor: event.actor ?? "someone",
-      repo: "example/repo",
-      createdAt: `2026-08-15T02:00:${String(index).padStart(2, "0")}Z`,
-      ...(event.action ? { action: event.action } : {}),
-      ...(event.prNumber ? { prNumber: event.prNumber } : {}),
-      ...(event.title ? { title: event.title } : {}),
-      ...(event.summary ? { summary: event.summary } : {}),
-      source: event.type === "article" || event.type === "paper" ? ("rss" as const) : undefined,
-      sourceName: event.type === "article" || event.type === "paper" ? (event.actor ?? "someone") : undefined
-    })),
+    events.map((event, index) =>
+      omitUndefined({
+        id: event.id ?? String(index + 1),
+        type: event.type,
+        actor: event.actor ?? "someone",
+        repo: "example/repo",
+        createdAt: `2026-08-15T02:00:${String(index).padStart(2, "0")}Z`,
+        action: event.action || undefined,
+        prNumber: event.prNumber || undefined,
+        title: event.title || undefined,
+        summary: event.summary || undefined,
+        source: event.type === "article" || event.type === "paper" ? ("rss" as const) : undefined,
+        sourceName: event.type === "article" || event.type === "paper" ? (event.actor ?? "someone") : undefined
+      })
+    ),
     {
       followees: options.followees ?? new Set<string>(),
       interests: options.interests ?? [],

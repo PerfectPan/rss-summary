@@ -9,7 +9,7 @@ const config: KnipConfig = {
   workspaces: {
     ".": {
       // The bin source and vite.config.ts are auto-detected entries.
-      project: ["src/**/*.ts!", "scripts/**/*.mjs", "tests/support/**/*.ts"]
+      project: ["src/**/*.ts!", "infra/**/*.ts", "scripts/**/*.mjs", "tests/**/*.ts"]
     }
   }
 };

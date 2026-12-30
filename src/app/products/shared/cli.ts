@@ -14,7 +14,7 @@ export function writeUsage(stdout: Writable, lines: readonly string[]): void {
   stdout.write(`Usage:\n${lines.map((line) => `  ${line}`).join("\n")}\n`);
 }
 
-export async function runProductCommand(
+async function runProductCommand(
   argv: string[],
   deps: { stderr?: Writable } = {},
   flow: (config: AppConfig) => Effect.Effect<void, Error, AppServices>
@@ -22,6 +22,20 @@ export async function runProductCommand(
   const stderr = deps.stderr ?? process.stderr;
   const config = Effect.map(loadEnvConfig(), (base) => applyCliArgs(base, parseCliArgs(argv)));
   return runCliEffect(Effect.flatMap(config, flow), { stderr, layer: appLayerFromConfig(config) });
+}
+
+export function runRenderedProductCommand<T>(
+  argv: string[],
+  deps: { stdout?: Writable; stderr?: Writable },
+  run: (
+    config: AppConfig,
+    render: (document: T, format: AppConfig["outputFormat"]) => string
+  ) => Effect.Effect<void, Error, AppServices>,
+  renderers: { json: (document: T) => string; markdown: (document: T) => string }
+): Promise<number> {
+  return runProductCommand(argv, deps, (resolved) =>
+    run(resolved, (document, format) => (format === "json" ? renderers.json(document) : renderers.markdown(document)))
+  );
 }
 
 function camelCase(value: string): string {

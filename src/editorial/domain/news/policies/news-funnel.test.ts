@@ -8,7 +8,7 @@ import {
   selectNewsStories,
   selectNewsStoriesWithAudit
 } from "./news-funnel.js";
-import { parsePublishTime } from "../../../../kernel/index.js";
+import { omitUndefined, parsePublishTime } from "../../../../kernel/index.js";
 
 const window = {
   since: Date.parse("2026-07-29T00:00:00+08:00"),
@@ -85,10 +85,10 @@ function hit(
   } = merged;
   return {
     ...rest,
-    credibility: {
+    credibility: omitUndefined({
       tier: resolved.tier,
-      ...(resolved.method ? { method: resolved.method } : {})
-    },
+      method: resolved.method || undefined
+    }),
     authorityRank: resolved.rank
   };
 }
