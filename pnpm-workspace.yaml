@@ -15,7 +15,6 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
     vitest: "*"
-pmOnFail: warn
 minimumReleaseAgeExclude:
   - "@effect/platform-node-shared@4.2.3"
   - "@effect/platform-node@4.2.3"
