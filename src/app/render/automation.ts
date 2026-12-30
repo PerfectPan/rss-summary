@@ -19,7 +19,7 @@ export type RssAutomationPresentation = {
   footnote?: string;
   kind: RssAutomationPresentationKind;
   meta: string[];
-  schemaVersion: 1;
+  schemaVersion: 2;
   sections: Array<{
     id: string;
     items: AutomationPresentationItem[];
@@ -220,7 +220,7 @@ export function renderAutomationPresentation(
     footnote,
     kind,
     meta,
-    schemaVersion: 1 as const,
+    schemaVersion: 2 as const,
     sections: sections.filter((section) => section.items.length > 0),
     title: bounded(view.title, 120)
   });

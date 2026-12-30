@@ -8,7 +8,7 @@ describe("package manager", () => {
       packageManager?: string;
     };
 
-    expect(pkg.packageManager).toBe("pnpm@11.7.0");
+    expect(pkg.packageManager).toBe("pnpm@12.31.0");
     expect(existsSync(new URL("../../package-lock.json", import.meta.url))).toBe(false);
     expect(existsSync(new URL("../../pnpm-lock.yaml", import.meta.url))).toBe(true);
     expect(readFileSync(new URL("../../pnpm-workspace.yaml", import.meta.url), "utf8")).toContain("esbuild: true");

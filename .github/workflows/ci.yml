@@ -13,28 +13,34 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+
+      - name: Install gh-repo-checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh extension install PerfectPan/gh-repo-checks --pin v1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: "^26.13.1"
-          check-latest: true
-
-      - name: Enable pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 11.7.0
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check peer dependencies
+        run: pnpm peers check
+
       - name: Verify
-        run: pnpm verify
+        run: pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm build && pnpm package:check && pnpm hygiene
 
   coverage:
     name: Coverage
@@ -43,21 +49,19 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: "^26.13.1"
-          check-latest: true
-
-      - name: Enable pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 11.7.0
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Coverage gate
-        run: pnpm test:layout && pnpm test:coverage
+        run: pnpm test:coverage

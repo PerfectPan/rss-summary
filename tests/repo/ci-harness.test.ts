@@ -9,7 +9,7 @@ describe("CI harness", () => {
     };
 
     expect(pkg.scripts?.verify).toBe(
-      "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test && pnpm build && pnpm package:check"
+      "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test:coverage && pnpm build && pnpm package:check && pnpm hygiene"
     );
     expect(pkg.scripts?.check).toBe("vp check");
     expect(pkg.scripts?.lint).toBe("vp lint");
@@ -28,11 +28,11 @@ describe("CI harness", () => {
     expect(workflow).toContain("push:");
     expect(workflow).toContain("branches: [main]");
     expect(workflow).toContain('node-version: "^26.13.1"');
-    expect(workflow).toContain("check-latest: true");
+    expect(workflow).not.toContain("check-latest: true");
     expect(readFileSync(new URL("../../.node-version", import.meta.url), "utf8").trim()).toBe("26");
     expect(workflow).toContain("pnpm install --frozen-lockfile");
-    expect(workflow).toContain("pnpm verify");
-    expect(workflow).toContain("pnpm test:layout && pnpm test:coverage");
+    expect(workflow).toContain("pnpm peers check");
+    expect(workflow).toContain("pnpm test:coverage");
   });
 
   it("keeps sibling tests runnable and excluded from coverage and the build", () => {

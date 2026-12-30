@@ -144,7 +144,7 @@ describe("rss-summary/rivus-schedules", () => {
       kind: "news",
       meta: ["0 条重要动态 · 00:00–12:30", "本期未发现符合条件的新资讯。"],
       footnote: "采集说明：3 组查询由 DeepSeek 补充采集",
-      schemaVersion: 1,
+      schemaVersion: 2,
       sections: [],
       title: "午间热点 · 2026-12-09"
     }).card as {
@@ -256,7 +256,7 @@ describe("rss-summary/rivus-schedules", () => {
       renderRssPresentationToFeishuCard({
         kind: "news",
         meta: [],
-        schemaVersion: 1,
+        schemaVersion: 2,
         sections: [],
         title: "Empty"
       })

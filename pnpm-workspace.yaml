@@ -1,20 +1,13 @@
+registry: https://registry.npmjs.org/
+saveExact: true
 allowBuilds:
   "@google/genai": false
   esbuild: true
   protobufjs: false
-minimumReleaseAgeExclude:
-  - "@rivus/agent@0.1.1 || 0.18.0"
-  - "@rivus/gateway@0.18.0"
-  - "@rivus/platform@0.18.0"
-  - "@rivus/runtime@0.18.0"
-catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
-  vitest: 5.1.2
-  vite-plus: 1.10.0
-  "@vitest/coverage-v8": 5.1.2
+  vite-plus: true
 overrides:
-  vite: "catalog:"
-  vitest: "catalog:"
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest@*: 5.1.2
 peerDependencyRules:
   allowAny:
     - vite
@@ -23,3 +16,8 @@ peerDependencyRules:
     vite: "*"
     vitest: "*"
 pmOnFail: warn
+minimumReleaseAgeExclude:
+  - "@effect/platform-node-shared@4.2.3"
+  - "@effect/platform-node@4.2.3"
+  - effect@4.2.3
+  - tsx@4.23.18

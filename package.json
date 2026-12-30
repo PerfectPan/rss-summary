@@ -4,7 +4,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": "^24.11.0 || ^26.13.1"
   },
@@ -44,6 +44,9 @@
     "duplicates:audit": "jscpd --config node_modules/@perfectpan/lint-config/jscpd-audit.json src scripts tests/support --absolute --output tmp/duplicates-audit --ignore '**/node_modules/**,**/dist/**,**/coverage/**,**/*.json' --format 'typescript,javascript'",
     "feeds": "tsx src/app/cli/main.ts feeds",
     "fmt": "vp fmt",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "hygiene": "node scripts/hygiene.mjs && node scripts/lint-docs.mjs && gh repo-checks repository",
     "knip": "knip",
     "knip:production": "knip --production",
     "lint": "vp lint",
@@ -52,42 +55,44 @@
     "test:coverage": "vp test run --coverage",
     "test:layout": "node scripts/check-test-layout.mjs",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test && pnpm build && pnpm package:check"
+    "verify": "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test:coverage && pnpm build && pnpm package:check && pnpm hygiene"
   },
   "devDependencies": {
-    "@perfectpan/lint-config": "github:PerfectPan/lint-config#v0.13.0",
-    "@rivus/agent": "0.18.0",
-    "@types/he": "^1.2.3",
-    "@types/node": "^24.0.0",
-    "@vitest/coverage-v8": "catalog:",
-    "eslint": "^10.17.0",
-    "eslint-import-resolver-typescript": "^4.4.6",
-    "eslint-plugin-boundaries": "^7.4.5",
-    "jscpd": "5.4.3",
-    "knip": "6.55.0",
-    "oxlint-plugin-eslint": "^1.99.0",
-    "tsx": "^4.20.0",
-    "typescript": "^7.0.2",
-    "vite": "catalog:",
-    "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "@perfectpan/lint-config": "github:PerfectPan/lint-config#v0.14.0",
+    "@rivus/agent": "0.24.0",
+    "@types/he": "1.2.3",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "eslint-import-resolver-typescript": "4.4.6",
+    "eslint-plugin-boundaries": "7.4.5",
+    "jscpd": "5.5.0",
+    "knip": "6.59.0",
+    "oxlint-plugin-eslint": "1.100.0",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "dependencies": {
-    "@effect/platform-node": "4.0.0",
-    "cheerio": "^1.2.0",
-    "effect": "4.0.0",
-    "fast-xml-parser": "^5.9.3",
-    "he": "^1.2.0",
-    "playwright": "^1.61.1"
+    "@effect/platform-node": "4.2.3",
+    "cheerio": "1.2.0",
+    "effect": "4.2.3",
+    "fast-xml-parser": "5.12.2",
+    "he": "2.0.0",
+    "playwright": "1.66.1"
   },
   "peerDependencies": {
     "@rivus/agent": "*"
   },
   "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "^26.13.1",
-      "onFail": "error"
-    }
+    "runtime": [
+      {
+        "name": "node",
+        "version": "^26.13.1",
+        "onFail": "error"
+      }
+    ]
   }
 }

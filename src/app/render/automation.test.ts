@@ -70,7 +70,7 @@ describe("app/render/automation presentation", () => {
     expect(renderAutomationPresentation(view, "daily-ai")).toEqual({
       kind: "daily-ai",
       meta: ["23 条可信动态 · 来源可追溯 · 质量不足不凑数"],
-      schemaVersion: 1,
+      schemaVersion: 2,
       sections: [
         {
           id: "1-models",

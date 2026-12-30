@@ -38,7 +38,7 @@ describe("package CLI metadata", () => {
       default: "./dist/app/rivus/plugin.js"
     });
     expect(pkg.peerDependencies?.["@rivus/agent"]).toBe("*");
-    expect(pkg.devDependencies?.["@rivus/agent"]).toBe("0.18.0");
+    expect(pkg.devDependencies?.["@rivus/agent"]).toBe("0.24.0");
     expect(pkg.engines?.node).toBe("^24.11.0 || ^26.13.1");
     expect(pkg.files).toEqual([
       "dist",
@@ -56,7 +56,7 @@ describe("package CLI metadata", () => {
     expect(pkg.scripts?.build).toBe("tsc -p tsconfig.build.json");
     expect(pkg.scripts?.["package:check"]).toBe("node scripts/check-package.mjs");
     expect(pkg.scripts?.verify).toBe(
-      "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test && pnpm build && pnpm package:check"
+      "pnpm test:layout && pnpm check && pnpm duplicates && pnpm knip && pnpm knip:production && pnpm test:coverage && pnpm build && pnpm package:check && pnpm hygiene"
     );
     expect(buildConfig.compilerOptions?.declaration).toBe(true);
   });

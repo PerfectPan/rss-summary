@@ -390,7 +390,7 @@ describe("rss-summary Rivus Plugin", () => {
         text: "# Daily AI Digest · 2026-07-29\n\n1 条可信动态\n\n## 模型发布\n\n1. 新模型上线 [↗ #1](https://example.test/model)"
       })
     ).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       sections: [{ items: [{ headline: "新模型上线" }], title: "模型发布" }]
     });
   });

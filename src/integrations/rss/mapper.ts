@@ -1,4 +1,4 @@
-import he from "he";
+import { decode } from "he";
 
 import type { Acquired, ActivityCardDto } from "../../acquisition/index.js";
 import type { FeedSubscription } from "../../acquisition/index.js";
@@ -76,7 +76,7 @@ function cleanSummary(value: string | undefined): string | undefined {
     .trim();
   // Match web-page/dto.ts summary cap so full-article <content:encoded> feeds
   // (e.g. METR's 700KB reports) cannot overflow downstream editorial inputs.
-  const cleaned = cleanBoilerplate(he.decode(stripped));
+  const cleaned = cleanBoilerplate(decode(stripped));
   return cleaned ? Array.from(cleaned).slice(0, MAX_SUMMARY_LENGTH).join("").trim() || undefined : undefined;
 }
 
