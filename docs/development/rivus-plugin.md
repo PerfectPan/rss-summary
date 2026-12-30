@@ -9,35 +9,35 @@ The Host owns scheduling, model execution, channel rendering, Feishu delivery, c
 
 ## Registered surface
 
-| Kind | ID | Purpose |
-| --- | --- | --- |
-| Agent profile | `rss-digest` | Allows only the five rss-summary Tools |
-| Tool | `rss-summary/generate-digest` | GitHub Home + explicitly subscribed personal RSS |
-| Tool | `rss-summary/research-article` | read an article or research video transcripts and visual key frames |
-| Tool | `rss-summary/generate-industry-brief` | curated official feeds and verified pages; papers stay pending |
-| Tool | `rss-summary/generate-news-brief` | bounded noon/evening authoritative web news |
-| Tool | `rss-summary/generate-daily-ai-digest` | two-phase grounded Daily AI evidence editing and rendering |
-| Automation | `rss-summary/morning-feed-digest` | previous Asia/Shanghai calendar day's personal subscriptions |
-| Automation | `rss-summary/daily-ai-digest` | rolling 24-hour Daily AI Digest ending at the occurrence |
-| Automation | `rss-summary/daily-industry-brief` | current local calendar day's frontier updates |
-| Automation | `rss-summary/noon-news-brief` | current day 00:00 through noon occurrence |
-| Automation | `rss-summary/evening-news-brief` | current day 12:30 through evening occurrence |
+| Kind          | ID                                     | Purpose                                                             |
+| ------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| Agent profile | `rss-digest`                           | Allows only the five rss-summary Tools                              |
+| Tool          | `rss-summary/generate-digest`          | GitHub Home + explicitly subscribed personal RSS                    |
+| Tool          | `rss-summary/research-article`         | read an article or research video transcripts and visual key frames |
+| Tool          | `rss-summary/generate-industry-brief`  | curated official feeds and verified pages; papers stay pending      |
+| Tool          | `rss-summary/generate-news-brief`      | bounded noon/evening authoritative web news                         |
+| Tool          | `rss-summary/generate-daily-ai-digest` | two-phase grounded Daily AI evidence editing and rendering          |
+| Automation    | `rss-summary/morning-feed-digest`      | previous Asia/Shanghai calendar day's personal subscriptions        |
+| Automation    | `rss-summary/daily-ai-digest`          | rolling 24-hour Daily AI Digest ending at the occurrence            |
+| Automation    | `rss-summary/daily-industry-brief`     | current local calendar day's frontier updates                       |
+| Automation    | `rss-summary/noon-news-brief`          | current day 00:00 through noon occurrence                           |
+| Automation    | `rss-summary/evening-news-brief`       | current day 12:30 through evening occurrence                        |
 
-All Tools have `observe` risk: they never send messages, write business seen state, or write CLI run artifacts. News and X-account collection persist operational request budgets and raw search cache; Daily AI writes diagnostics-only snapshots under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (fallback `.state/daily-ai`). Official sources come from packaged `industry-feeds.json` ([Official Web Page Sources](https://github.com/PerfectPan/rss-summary/blob/main/docs/plans/rfc-official-web-page-sources.md)); public GitHub Repository Search and Hacker News discovery are intentionally absent.
+All Tools have `observe` risk: they never send messages, write business seen state, or write CLI run artifacts. News and X-account collection persist operational request budgets and raw search cache; Daily AI writes diagnostics-only snapshots under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (fallback `.state/daily-ai`). Official sources come from packaged `industry-feeds.json` ([Official Web Page Sources](../reference/official-web-page-sources.md)); public GitHub Repository Search and Hacker News discovery are intentionally absent.
 
 ## Install
 
-Build and verify before installing into Rivus (runtime Node `^24.11.0 || ^26.13.1`, dev/CI Node `^26.13.1`, `pnpm@11.7.0`; full workflow in [`CONTRIBUTING.md`](https://github.com/PerfectPan/rss-summary/blob/main/CONTRIBUTING.md)):
+Build and verify before installing into Rivus (runtime Node `^24.11.0 || ^26.13.1`, dev/CI Node `^26.13.1`, `pnpm@12.31.0`; full workflow in [`CONTRIBUTING.md`](https://github.com/PerfectPan/rss-summary/blob/main/CONTRIBUTING.md)):
 
 ```bash
 cd /path/to/rss-summary && pnpm install && pnpm verify
 cd /path/to/rivus-project && npm install /path/to/rss-summary
 ```
 
-`@rivus/agent` peer is `*` (tests pin `0.18.0`; `pnpm package:check` validates the `0.12.7` baseline by default). This package runs `effect@4.0.0` internally, completes all Effects before returning Promises and plain data (staying isolated from hosts carrying Effect 3 or another Effect 4 copy), and never crosses the boundary with `Effect` or `Stream` values. Override the package-check target without touching the lockfile:
+`@rivus/agent` peer is `*` (dev/tests pin `0.24.0`; `pnpm package:check` runs triple-host tarball verification against `@rivus/agent@0.12.7`, `0.18.0`, and `0.24.0` by default, passing all 5 registered automation presentations through each host's `readAutomationPresentation` decoder when present). `src/app/rivus/plugin.ts` probes `@rivus/agent`'s `readAutomationPresentation` export and emits `schemaVersion: 2` for `0.24.0` hosts, `schemaVersion: 1` for hosts without that export on `@rivus/agent` (such as `0.12.7` and `0.18.0`), and omits `createPresentation` (Markdown fallback) for unknown future versions. All presentation fields are capped in UTF-16 code units (footnote `240`, note `400`, items/section `40`, sections `12`, meta `6`) without splitting surrogate pairs. This package runs `effect@4.2.3` internally, completes all Effects before returning Promises and plain data (staying isolated from hosts carrying Effect 3 or another Effect 4 copy), and never crosses the boundary with `Effect` or `Stream` values. Override the package-check target without touching the lockfile:
 
 ```bash
-RIVUS_CORE_PACKAGE_VERSION=0.18.0 pnpm package:check
+RIVUS_CORE_PACKAGE_VERSION=0.24.0 pnpm package:check
 
 RIVUS_CORE_PACKAGE_TGZ=/absolute/path/to/rivus-agent.tgz \
 RIVUS_CORE_PACKAGE_SHA256=<sha256-of-that-archive> \
@@ -132,15 +132,15 @@ Scheduled runs use a three-phase contract calling `occurrence`, `window: "previo
 1. **`collect`**: returns typed evidence and deterministic repository facts.
 2. **`select`**: model decides every item with a reason (rejecting low-value stars, duplicates, or title-only noise).
 3. **`research-article`** (`mode: "auto"`): routes YouTube/MP4/WebM links directly to Summarize and returns on failure without falling back to browser/HTTP/GLM (host prerequisites in [README](../../README.md#setup); vision/dir env vars in [configuration.md](../reference/configuration.md)); for regular public article URLs, only `mode: "auto"` cascades browser-first (`RSS_ARTICLE_BROWSER_*`) → HTTP → optional GLM fallback (`mode: "browser"` / `"http"` do not cascade). Video research extracts captions/audio plus up to 6 key frames, rejects description-only or path/OCR-only claims, caps downloads at 1 GB / stages at 10 min / per-frame vision at 2 min, deletes temp media, and stores full artifacts under `.state/video-research` (gitignored).
-4. **`render`**: accepts selection, bounded research evidence, and `Array<{ref, summary}>` (~300 Chinese chars on one topic, hard limit 360 Unicode code points; native schedule may trim overlong drafts at complete sentence boundaries before validation). Selected `summaryPolicy=required` items whose research is missing or failed are excluded before draft validation. Validation checks refs, numeric grounding, and length — any invalid or missing required summary fails the entire `render` call with `SUBSCRIPTION_SUMMARY_VALIDATION_FAILED` so the Agent fixes invalid entries and resubmits the full draft (never substituting RSS text). Empty selections return `selectedCount: 0` and suppress delivery via `RIVUS_AUTOMATION_SUPPRESSED:`. Only the final successful `render` call supplies delivery content; missing/failed rendering records `missing_tool_output`.
+4. **`render`**: accepts selection, bounded research evidence, and `Array<{ref, summary}>` (~300 Chinese chars on one topic, hard limit 360 Unicode code points; native schedule may trim overlong drafts at complete sentence boundaries before validation). Only PRs and RSS articles with usable source text carry `summaryPolicy=required`; the pipeline never fetches full article bodies for RSS entries without usable excerpts. Selected `summaryPolicy=required` items whose research is missing or failed are excluded before draft validation. Validation checks unknown/duplicate refs, numeric grounding, and length — any invalid or missing required summary fails the entire `render` call with `SUBSCRIPTION_SUMMARY_VALIDATION_FAILED` so the Agent fixes invalid entries and resubmits the full draft (never substituting RSS text). Empty selections return `selectedCount: 0` and suppress delivery via `RIVUS_AUTOMATION_SUPPRESSED:`. Only the final successful `render` call supplies delivery content; missing/failed rendering records `missing_tool_output`.
 
 ### Daily AI (`generate-daily-ai-digest`)
 
-Covers `[occurrence - 24h, occurrence)` from non-paper `industry-feeds.json` sources plus subscribed X accounts (`DAILY_AI_X_HANDLES` in [configuration.md](../reference/configuration.md); explicit empty disables X; always via Grok, never calls broad news search). `collect` returns normalized evidence without truncating excerpts; `render` validates `{category, headline, refs, reason?}` per item and returns final Markdown, `deliveryReceipt`, and `audit.editorialIssues` (full `audit.decisions` stay in the diagnostics snapshot). Within one executor instance, `render` reuses an in-memory cache of up to 8 collected snapshots (evicted oldest-first and deleted upon render success); process restarts, cache eviction, or calling `render` again after a successful `render` re-collects and may spend shared X search budget. Disk files under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (fallback `.state/daily-ai`) are write-only diagnostics snapshots and are never loaded for retries.
+Covers `[occurrence - 24h, occurrence)` from non-paper `industry-feeds.json` sources plus subscribed X accounts (`DAILY_AI_X_HANDLES` in [configuration.md](../reference/configuration.md); explicit empty disables X; always via Grok, never calls broad news search). `collect` returns normalized evidence without truncating excerpts; `render` validates `{category, headline, refs, reason?}` per item (`reason` optional, max 240 chars, kept in diagnostics snapshots and omitted from Markdown) and returns final Markdown, `deliveryReceipt`, and `audit.editorialIssues` (full `audit.decisions` stay in the diagnostics snapshot). An explicit empty array is valid; a nonempty or malformed draft with no valid item returns `DAILY_AI_DRAFT_VALIDATION_FAILED`. Within one executor instance, `render` reuses an in-memory cache of up to 8 collected snapshots (evicted oldest-first and deleted upon render success); process restarts, cache eviction, or calling `render` again after a successful `render` re-collects and may spend shared X search budget. Disk files under `$RIVUS_DEPLOYMENT_STATE_DIR/rss-summary/daily-ai` (fallback `.state/daily-ai`) are write-only diagnostics snapshots and are never loaded for retries.
 
 ### Noon / Evening News (`generate-news-brief`)
 
-Supports two-phase `collect` → `render` (`src/app/rivus/news-phase.ts`) plus legacy single-phase when `phase` is omitted. In two-phase mode, `collect` returns up to 24 ranked candidate `evidence` items plus `editorialContract`, `warnings`, `sourceStatus`, and `topics`; `render` validates the Agent's Simplified Chinese draft (`NEWS_DRAFT_VALIDATION_FAILED`, or `itemCount: 0` suppressed by the Automation prompt via `RIVUS_AUTOMATION_SUPPRESSED: no news updates`) and returns `stories[]` plus `editorialIssues`. Omitting `phase` returns the single-phase response with per-query `audit.queries` (log IDs, rejection-reason counts, cache/fallback metadata) and aggregate `audit.counts` (dedup, topic-quota, and brief-cap counts); `scoreBreakdown` lives on `stories[]`. Provider defaults and budget rules live in [Grok X search](../reference/grok-x-search.md) and [News search budget](../reference/news-search-budget.md).
+Supports two-phase `collect` → `render` (`src/app/products/news/phases.ts`) plus legacy single-phase when `phase` is omitted. In two-phase mode, `collect` returns up to 24 ranked candidate `evidence` items plus `editorialContract`, `warnings`, `sourceStatus`, and `topics`; `render` validates the Agent's Simplified Chinese draft (`NEWS_DRAFT_VALIDATION_FAILED`, or `itemCount: 0` suppressed by the Automation prompt via `RIVUS_AUTOMATION_SUPPRESSED: no news updates`) and returns `stories[]` plus `editorialIssues`. Omitting `phase` returns the single-phase response with per-query `audit.queries` (log IDs, rejection-reason counts, cache/fallback metadata) and aggregate `audit.counts` (dedup, topic-quota, and brief-cap counts); `scoreBreakdown` lives on `stories[]`. Provider defaults and budget rules live in [Grok X search](../reference/grok-x-search.md) and [News search budget](../reference/news-search-budget.md).
 
 ## Verify
 

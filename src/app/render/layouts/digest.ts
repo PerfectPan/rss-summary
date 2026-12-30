@@ -1,10 +1,20 @@
-import type { DigestDocument } from "../../products/subscriptions/output.js";
+import type { CandidateProject } from "../../../editorial/index.js";
 import type { ViewDocument } from "../view.js";
 import { candidateBriefView } from "./candidate.js";
 
+export type DigestViewDocument = {
+  generatedAt: string;
+  displayDate?: string;
+  username?: string;
+  sourceMode?: "mixed" | "rss";
+  windowLabel?: string;
+  candidates: CandidateProject[];
+  audit?: unknown;
+};
+
 export function digestView(
-  document: DigestDocument,
-  options: { summaries?: ReadonlyMap<string, string> } = {}
+  document: DigestViewDocument,
+  options: { summaryFor?: (candidate: CandidateProject) => string | undefined } = {}
 ): ViewDocument {
   const date = document.displayDate ?? document.generatedAt.slice(0, 10);
   const publishableCount = document.candidates.filter((candidate) => candidate.category !== "paper").length;
@@ -28,10 +38,10 @@ export function digestView(
     pendingMessage: (count) => `另有 ${count} 篇论文等待原文核验，暂不直接推送。`,
     semanticSummaries: true,
     summaryLimit: 20,
-    summaries: options.summaries
+    summaryFor: options.summaryFor
   });
 }
 
-export function renderJsonDigest(document: DigestDocument): string {
+export function renderJsonDigest(document: DigestViewDocument): string {
   return `${JSON.stringify(document, null, 2)}\n`;
 }

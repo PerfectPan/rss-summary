@@ -1,5 +1,19 @@
 import type { FeedSubscription, FeedSubscriptionInput, IndustrySource } from "../index.js";
 
+type DecodedSourceRecord = {
+  readonly hasType: boolean;
+  readonly type?: string;
+  readonly url?: string;
+  readonly name?: string;
+  readonly tags?: readonly string[] | "invalid";
+  readonly pathPrefixes?: readonly string[] | "invalid";
+};
+
+export type DecodedSourceItem =
+  | { readonly kind: "url"; readonly value: string }
+  | { readonly kind: "record"; readonly value: DecodedSourceRecord }
+  | { readonly kind: "invalid" };
+
 function hostnameOf(value: string): string {
   try {
     return new URL(value).hostname.replace(/^www\./u, "");
@@ -8,8 +22,8 @@ function hostnameOf(value: string): string {
   }
 }
 
-function requireString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.trim().length === 0) {
+function requireString(value: string | undefined, label: string): string {
+  if (value === undefined || value.trim().length === 0) {
     throw new Error(`${label} is required.`);
   }
   return value.trim();
@@ -27,27 +41,27 @@ function ensureHttpUrl(value: string, label: string): void {
   }
 }
 
-function parseStringArray(value: unknown, label: string, required = true): string[] {
+function parseStringArray(value: readonly string[] | "invalid" | undefined, label: string, required = true): string[] {
   if (value === undefined && !required) {
     return [];
   }
-  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+  if (value === undefined || value === "invalid") {
     throw new Error(`${label} must be an array of strings.`);
   }
   return value.map((item) => item.trim()).filter(Boolean);
 }
 
-function optionalName(value: unknown, url: string): string {
-  return typeof value === "string" && value.trim() ? value.trim() : hostnameOf(url);
+function optionalName(value: string | undefined, url: string): string {
+  return value !== undefined && value.trim() ? value.trim() : hostnameOf(url);
 }
 
-function parseFeedSubscriptionRecord(record: object): FeedSubscription {
-  const url = requireString("url" in record ? record.url : undefined, "RSS feed url");
+function parseFeedSubscriptionRecord(record: DecodedSourceRecord): FeedSubscription {
+  const url = requireString(record.url, "RSS feed url");
   ensureHttpUrl(url, "RSS feed url");
   return {
-    name: optionalName("name" in record ? record.name : undefined, url),
+    name: optionalName(record.name, url),
     url,
-    tags: parseStringArray("tags" in record ? record.tags : undefined, "RSS feed tags", false)
+    tags: parseStringArray(record.tags, "RSS feed tags", false)
   };
 }
 
@@ -93,77 +107,62 @@ function parseUrlShorthand(url: string): FeedSubscription {
   return { name: hostnameOf(url), url, tags: [] };
 }
 
-function parseSourceList<T>(
-  value: string,
-  messages: { array: string; item: string },
+function parseSourceItems<T>(
+  items: readonly DecodedSourceItem[],
+  itemMessage: string,
   parseUrl: (url: string) => T,
-  parseRecord: (record: object) => T
+  parseRecord: (record: DecodedSourceRecord) => T
 ): T[] {
-  const parsed: unknown = JSON.parse(value);
-  if (!Array.isArray(parsed)) {
-    throw new Error(messages.array);
-  }
-
-  return parsed.map((item: unknown): T => {
+  return items.map((item): T => {
     // The URL-string shorthand builds the shape both domains give their entries.
-    if (typeof item === "string") {
-      return parseUrl(item);
+    if (item.kind === "url") {
+      return parseUrl(item.value);
     }
-    if (item === null || typeof item !== "object") {
-      throw new Error(messages.item);
+    if (item.kind !== "record") {
+      throw new Error(itemMessage);
     }
-    return parseRecord(item);
+    return parseRecord(item.value);
   });
 }
 
-export function parseFeedSubscriptions(value: string): FeedSubscription[] {
-  return parseSourceList(
-    value,
-    { array: "RSS feed configuration must be a JSON array.", item: "Each RSS feed must be a URL string or an object." },
-    parseUrlShorthand,
-    (record) => {
-      const type = "type" in record ? record.type : undefined;
-      if (type !== undefined && type !== "rss") {
-        throw new Error("Personal feed configuration only supports RSS or Atom sources.");
-      }
-      return parseFeedSubscriptionRecord(record);
+export const feedArrayErrorMessage = "RSS feed configuration must be a JSON array.";
+export const industryArrayErrorMessage = "Industry source configuration must be a JSON array.";
+
+export function parseFeedSubscriptionItems(items: readonly DecodedSourceItem[]): FeedSubscription[] {
+  return parseSourceItems(items, "Each RSS feed must be a URL string or an object.", parseUrlShorthand, (record) => {
+    if (record.hasType && record.type !== "rss") {
+      throw new Error("Personal feed configuration only supports RSS or Atom sources.");
     }
-  );
+    return parseFeedSubscriptionRecord(record);
+  });
 }
 
-export function parseIndustrySources(value: string): IndustrySource[] {
-  return parseSourceList(
-    value,
-    {
-      array: "Industry source configuration must be a JSON array.",
-      item: "Each industry source must be a URL string or an object."
-    },
+export function parseIndustrySourceItems(items: readonly DecodedSourceItem[]): IndustrySource[] {
+  return parseSourceItems(
+    items,
+    "Each industry source must be a URL string or an object.",
     parseUrlShorthand,
     (record) => {
-      const type = "type" in record ? record.type : undefined;
-      if (type === undefined || type === "rss") {
+      if (!record.hasType || record.type === "rss") {
         return parseFeedSubscriptionRecord(record);
       }
-      if (type !== "page") {
+      if (record.type !== "page") {
         throw new Error("Industry source type must be either 'rss' or 'page'.");
       }
 
-      const url = requireString("url" in record ? record.url : undefined, "Web page source url");
+      const url = requireString(record.url, "Web page source url");
       ensureHttpUrl(url, "Web page source url");
-      const pathPrefixes = parseStringArray(
-        "pathPrefixes" in record ? record.pathPrefixes : undefined,
-        "Web page source pathPrefixes"
-      );
+      const pathPrefixes = parseStringArray(record.pathPrefixes, "Web page source pathPrefixes");
       if (pathPrefixes.length === 0 || pathPrefixes.some((prefix) => !prefix.startsWith("/"))) {
         throw new Error("Web page source pathPrefixes must contain absolute path prefixes.");
       }
 
       return {
         type: "page",
-        name: optionalName("name" in record ? record.name : undefined, url),
+        name: optionalName(record.name, url),
         url,
         pathPrefixes,
-        tags: parseStringArray("tags" in record ? record.tags : undefined, "Web page source tags", false)
+        tags: parseStringArray(record.tags, "Web page source tags", false)
       };
     }
   );

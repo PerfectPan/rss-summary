@@ -1,18 +1,21 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { asRecord, chooseLongerText, text } from "./json-record.js";
+import { chooseLongerText, text, toPlainObject } from "./json-record.js";
 
 describe("json records", () => {
   it("keeps plain objects and drops arrays", () => {
-    expect(asRecord({ ok: true })).toEqual({ ok: true });
-    expect(asRecord(["slide"])).toEqual({});
-    expect(asRecord(null)).toEqual({});
+    expect(toPlainObject({ ok: true })).toEqual({ ok: true });
+    expect(toPlainObject(["slide"])).toEqual({});
+    expect(toPlainObject(null)).toEqual({});
   });
 
   it("trims text and drops empty strings", () => {
     expect(text("  caption  ")).toBe("caption");
     expect(text("   ")).toBeUndefined();
     expect(text(12)).toBe("12");
+    expect(text(-0)).toBe("-0");
+    expect(text(runInNewContext('new String("  vm-caption  ")'))).toBe("vm-caption");
   });
 
   it("keeps the longer optional text and prefers the first on ties", () => {

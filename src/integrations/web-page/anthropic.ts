@@ -1,5 +1,5 @@
 import type { CheerioAPI } from "cheerio";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
 
@@ -31,6 +31,7 @@ const featuredArticleSchema = Schema.Struct({
 });
 
 const featuredArticlesArraySchema = Schema.Array(Schema.Unknown);
+const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 function isAllowedAnthropicRowUrl(page: URL, url: string, pathPrefixes: string[]): boolean {
   const candidate = new URL(url);
@@ -125,9 +126,9 @@ function collectFeaturedScriptPayloads(scriptText: string): string[] {
     if (!literal) {
       continue;
     }
-    const decoded = parseJson(literal);
-    if (typeof decoded === "string" && decoded.includes('"featured"')) {
-      payloads.push(decoded);
+    const decoded = decodeString(parseJson(literal));
+    if (Option.isSome(decoded) && decoded.value.includes('"featured"')) {
+      payloads.push(decoded.value);
     }
   }
   return payloads;

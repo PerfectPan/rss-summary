@@ -50,6 +50,9 @@ describe("top-level CLI", () => {
     expect(output.join("")).toContain("rss-summary feeds remove --url <rss-url>");
     expect(output.join("")).toContain("rss-summary feeds delete --url <rss-url>");
     expect(output.join("")).toContain("rss-summary digest [--rss-only]");
+    expect(output.join("")).toContain("rss-summary research add [--file <path>] [--state-file .state/feed-state.json]");
+    expect(output.join("")).toContain("rss-summary research search --query <query> --domains <host,host>");
+    expect(output.join("")).toContain("rss-summary research read --url <public-url>");
     expect(output.join("")).toContain("rss-summary industry [--json]");
     expect(output.join("")).toContain("rss-summary runs list|failures");
   });

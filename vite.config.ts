@@ -1,7 +1,7 @@
 import { defineLint, fmt } from "@perfectpan/lint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-import { boundaries } from "./scripts/architecture/boundaries.js";
+import { boundaries } from "./infra/architecture/boundaries.js";
 
 /**
  * Vite+ unified config: Vitest + Oxlint (+ optional Oxfmt via `vp check` / `vp fmt`).
@@ -30,8 +30,9 @@ export default defineConfig({
 
   lint: defineLint({
     boundaries,
-    ignorePatterns: ["dist/**", "coverage/**", "node_modules/**", "scripts/**"],
+    ignorePatterns: ["dist/**", "coverage/**", "node_modules/**"],
     rules: {
+      "lint-config/no-empty-object-branch": "error",
       // The CLI reports diagnostics on stderr only; info goes through the renderers.
       "no-console": ["error", { allow: ["error", "warn"] }],
       // The typed-exit assertion helpers and the golden snapshot matchers
@@ -54,20 +55,8 @@ export default defineConfig({
 
   fmt: {
     ...fmt,
-    // Docs / JSON config are edited for content, not for Oxfmt churn.
-    ignorePatterns: [
-      ...fmt.ignorePatterns,
-      "dist/**",
-      "coverage/**",
-      "node_modules/**",
-      "docs/**",
-      "tests/fixtures/**",
-      "feeds.json",
-      "industry-feeds.json",
-      "news-topics.json",
-      "pnpm-lock.yaml",
-      "package.json",
-      "scripts/**"
-    ]
+    // feeds.json matches JSON.stringify(feeds, null, 2) written by `rss-summary feeds`.
+    // Fixtures and golden snapshots preserve exact bytes.
+    ignorePatterns: [...fmt.ignorePatterns, "feeds.json", "tests/fixtures/**", "tests/golden/__snapshots__/**"]
   }
 });

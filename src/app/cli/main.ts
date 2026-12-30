@@ -21,6 +21,10 @@ const cliUsage = [
   "rss-summary feeds list",
   "rss-summary feeds test",
   "rss-summary research add [--file <path>] [--state-file .state/feed-state.json]",
+  "rss-summary research add < suggestions.txt",
+  "rss-summary research search --query <query> --domains <host,host>",
+  "rss-summary research read --url <public-url>",
+  "rss-summary research help",
   "rss-summary runs list|failures",
   "rss-summary runs show <artifact-path-or-label>",
   "rss-summary industry [--json] [--day YYYY-MM-DD] [--only-new] [--dry-run]"

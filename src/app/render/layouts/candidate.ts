@@ -3,7 +3,6 @@ import {
   selectCandidatePresentationSections,
   type CandidateProject
 } from "../../../editorial/index.js";
-import { subscriptionEvidenceId } from "../../products/subscriptions/output.js";
 import type { ViewDocument, ViewItem } from "../view.js";
 
 /** @internal */
@@ -75,12 +74,15 @@ export type CandidateBriefLayoutOptions = {
   pendingMessage: (count: number) => string;
   semanticSummaries?: boolean;
   summaryLimit?: number;
-  summaries?: ReadonlyMap<string, string>;
+  summaryFor?: (candidate: CandidateProject) => string | undefined;
 };
 
-function featuredItem(candidate: CandidateProject, summaries?: ReadonlyMap<string, string>): ViewItem {
+function featuredItem(
+  candidate: CandidateProject,
+  summaryFor?: (candidate: CandidateProject) => string | undefined
+): ViewItem {
   const copy = candidateCopy(candidate, {
-    editorialSummary: summaries?.get(subscriptionEvidenceId(candidate))
+    editorialSummary: summaryFor?.(candidate)
   });
   return {
     shape: "featured",
@@ -114,7 +116,7 @@ export function candidateBriefView(options: CandidateBriefLayoutOptions): ViewDo
           {
             heading: options.featuredTitle,
             style: "strong" as const,
-            items: sections.summaries.map((candidate) => featuredItem(candidate, options.summaries))
+            items: sections.summaries.map((candidate) => featuredItem(candidate, options.summaryFor))
           }
         ]
       : []),

@@ -1,11 +1,9 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
+import { instantSchema as instantWithTimezoneSchema } from "../../../acquisition/index.js";
 import { isPlainObject } from "../../shared/json-record.js";
 
 const handleSchema = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_]{1,15}$/u));
-const instantWithTimezoneSchema = Schema.String.check(
-  Schema.makeFilter((value: string) => /(?:Z|[+-]\d{2}:\d{2})$/u.test(value) && Number.isFinite(Date.parse(value)))
-);
 
 /** One native-search post as the CLI contract requires it. */
 export const postSchema = Schema.Struct({
@@ -52,6 +50,8 @@ export type GrokRequest = typeof grokRequestSchema.Type;
 
 export { accountEntrySchema, accountHandleSchema, accountsResponseSchema, responseSchema };
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+
 export function isNativeCall(
   event: Record<string, unknown>
 ): event is Record<string, unknown> & { toolCallId: string } {
@@ -60,7 +60,7 @@ export function isNativeCall(
     isPlainObject(event.rawInput) &&
     event.rawInput.variant === "XSearch" &&
     event.rawInput.backend === true &&
-    typeof event.toolCallId === "string"
+    Option.isSome(decodeString(event.toolCallId))
   );
 }
 
@@ -69,19 +69,23 @@ export function isNativeReceipt(
   event: Record<string, unknown>,
   calls: Set<string>
 ): event is Record<string, unknown> & { rawOutput: { name: string } } {
-  return (
-    event.type === "tool_call_update" &&
-    typeof event.toolCallId === "string" &&
-    calls.has(event.toolCallId) &&
-    event.status === "completed" &&
-    isPlainObject(event.rawOutput) &&
-    typeof event.rawOutput.name === "string" &&
-    nativeToolNames.has(event.rawOutput.name)
-  );
+  const toolCallId = decodeString(event.toolCallId);
+  if (
+    event.type !== "tool_call_update" ||
+    Option.isNone(toolCallId) ||
+    !calls.has(toolCallId.value) ||
+    event.status !== "completed" ||
+    !isPlainObject(event.rawOutput)
+  ) {
+    return false;
+  }
+  const name = decodeString(event.rawOutput.name);
+  return Option.isSome(name) && nativeToolNames.has(name.value);
 }
 
 export function isNativeUpdate(event: Record<string, unknown>, calls: Set<string>): boolean {
-  return event.type === "tool_call_update" && typeof event.toolCallId === "string" && calls.has(event.toolCallId);
+  const toolCallId = decodeString(event.toolCallId);
+  return event.type === "tool_call_update" && Option.isSome(toolCallId) && calls.has(toolCallId.value);
 }
 
 /**

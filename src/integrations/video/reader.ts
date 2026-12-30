@@ -3,6 +3,7 @@ import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { promisify } from "node:util";
+import { Option, Schema } from "effect";
 import {
   isVideoResearchUrl,
   type ReadRequest,
@@ -10,7 +11,7 @@ import {
   validateResearchUrl,
   type VideoVisuals
 } from "../../reading/index.js";
-import { asRecord, text } from "../shared/json-record.js";
+import { text, toPlainObject } from "../shared/json-record.js";
 import { captureVideoFrames } from "./frames.js";
 
 type RunCommand = (
@@ -39,6 +40,7 @@ type VideoResearchOptions = {
 
 const execute = promisify(execFile);
 const MAX_CONTENT_CHARS = 5_500;
+const decodeTranscriptCharacters = Schema.decodeUnknownOption(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(80)));
 
 function parseTranscriptOutput(
   stdout: string,
@@ -54,14 +56,12 @@ function parseTranscriptOutput(
     }
     transcript = stdout.trim().slice("Transcript:".length).trim();
   } else {
-    const extracted = asRecord(asRecord(JSON.parse(stdout)).extracted);
+    const extracted = toPlainObject(toPlainObject(JSON.parse(stdout)).extracted);
     const source = text(extracted.transcriptSource);
     if (
       !source ||
       !["youtubei", "captionTracks", "whisper", "apify"].includes(source) ||
-      typeof extracted.transcriptCharacters !== "number" ||
-      !Number.isFinite(extracted.transcriptCharacters) ||
-      extracted.transcriptCharacters < 80
+      Option.isNone(decodeTranscriptCharacters(extracted.transcriptCharacters))
     ) {
       throw new Error("No captions or audio transcript were available for this video.");
     }

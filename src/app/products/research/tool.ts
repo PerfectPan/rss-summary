@@ -1,5 +1,5 @@
 import type { RivusToolDescriptor } from "@rivus/agent";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 
 import {
   readOriginal,
@@ -11,6 +11,7 @@ import {
 import { ReadingLive } from "../../layers.js";
 import { loadEnvConfig } from "../../config/env.js";
 import { runPluginEffect, runPluginEffectWith } from "../../runtime.js";
+import { decodeToolString, requireToolInput } from "../shared/tool.js";
 
 export type RivusArticleResearchResult = ReadOriginalResult & {
   tool: "article-research";
@@ -30,16 +31,10 @@ export type ArticleResearchToolDependencies = {
 
 type ArticleResearchMode = "auto" | "browser" | "http";
 
-const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
-
 function parseInput(value: unknown): { mode: ArticleResearchMode; ref: string; url: string } {
-  const decoded = decodeInputRecord(value);
-  if (Option.isNone(decoded)) {
-    throw new Error("Article research input must be an object.");
-  }
-  const record = decoded.value;
-  const ref = typeof record.ref === "string" ? record.ref.trim() : "";
-  const url = typeof record.url === "string" ? record.url.trim() : "";
+  const record = requireToolInput(value, "Article research");
+  const ref = Option.getOrElse(decodeToolString(record.ref), () => "").trim();
+  const url = Option.getOrElse(decodeToolString(record.url), () => "").trim();
   const mode = record.mode === undefined ? "auto" : record.mode;
   if (!ref) {
     throw new Error("Article research requires ref.");

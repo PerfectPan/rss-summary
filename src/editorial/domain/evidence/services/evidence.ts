@@ -5,7 +5,12 @@ import {
   type CandidateProject
 } from "../../subscription/index.js";
 import { SubscriptionDraftValidationError } from "../errors/subscription-draft.js";
-import { validateSubscriptionEditorialDraft, validateSubscriptionResearch } from "../policies/validation.js";
+import {
+  validateSubscriptionEditorialDraftEntries,
+  validateSubscriptionResearchEntries,
+  type DecodedSubscriptionEditorialDraft,
+  type DecodedSubscriptionResearch
+} from "../policies/validation.js";
 import type {
   EvidenceDocument,
   EvidenceIdentity,
@@ -76,14 +81,14 @@ export function assembleSubscriptionEvidence(
 }
 
 function validateSubscriptionEditorialItemsForRender(
-  value: unknown,
+  draft: DecodedSubscriptionEditorialDraft,
   evidence: SubscriptionEvidence[]
 ): SubscriptionEditorialItem[] {
   const requiredRefs = new Set(evidence.filter((item) => item.summaryPolicy === "required").map((item) => item.id));
-  if (requiredRefs.size === 0 && value === undefined) {
+  if (requiredRefs.size === 0 && draft.kind === "absent") {
     return [];
   }
-  if (!Array.isArray(value)) {
+  if (draft.kind !== "array") {
     throw new SubscriptionDraftValidationError(
       [...requiredRefs].map((ref) => ({ ref, message: "summary is missing" }))
     );
@@ -92,17 +97,15 @@ function validateSubscriptionEditorialItemsForRender(
   const issues: Array<{ ref: string; message: string }> = [];
   const seen = new Set<string>();
   const providedRefs = new Set<string>();
-  const entries: readonly unknown[] = value;
-  for (const entry of entries) {
-    const rawRef = entry !== null && typeof entry === "object" && "ref" in entry ? entry.ref : undefined;
-    const ref = typeof rawRef === "string" ? rawRef : "<missing-ref>";
+  for (const entry of draft.entries) {
+    const ref = entry.kind === "entry" && entry.ref !== undefined ? entry.ref : "<missing-ref>";
     if (providedRefs.has(ref)) {
       issues.push({ message: "duplicate reference", ref });
       continue;
     }
     providedRefs.add(ref);
     try {
-      const item = validateSubscriptionEditorialDraft([entry], evidence)[0];
+      const item = validateSubscriptionEditorialDraftEntries({ kind: "array", entries: [entry] }, evidence)[0];
       if (!item || seen.has(item.ref)) {
         continue;
       }
@@ -127,8 +130,11 @@ function validateSubscriptionEditorialItemsForRender(
 }
 
 /** Replace shallow feed excerpts with the Agent's fetched article evidence. */
-function mergeSubscriptionResearch(evidence: SubscriptionEvidence[], value: unknown): SubscriptionEvidence[] {
-  const entries = validateSubscriptionResearch(value, evidence);
+function mergeSubscriptionResearch(
+  evidence: SubscriptionEvidence[],
+  research: DecodedSubscriptionResearch
+): SubscriptionEvidence[] {
+  const entries = validateSubscriptionResearchEntries(research, evidence);
   if (entries.length === 0) {
     return evidence;
   }
@@ -146,11 +152,11 @@ function mergeSubscriptionResearch(evidence: SubscriptionEvidence[], value: unkn
   });
 }
 
-export function assembleSubscriptionEditorial(
+export function assembleSubscriptionEditorialFromDecoded(
   document: EvidenceDocument,
   identity: EvidenceIdentity,
-  draft?: unknown,
-  research?: unknown
+  draft: DecodedSubscriptionEditorialDraft = { kind: "absent" },
+  research: DecodedSubscriptionResearch = { kind: "absent" }
 ): SubscriptionEditorial {
   const evidence = mergeSubscriptionResearch(assembleSubscriptionEvidence(document, identity), research);
   const items = validateSubscriptionEditorialItemsForRender(draft, evidence);

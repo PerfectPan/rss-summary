@@ -26,6 +26,7 @@ import rssSummaryPlugin, {
   RSS_SUMMARY_TOOL_ID
 } from "./plugin.js";
 import type { RssAutomationPresentation } from "../render/automation.js";
+import { resolveHostPresentationAdapter } from "./profile.js";
 
 function presentationTemplate(template: RivusAutomationTemplate): RivusAutomationTemplate & {
   createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
@@ -390,8 +391,40 @@ describe("rss-summary Rivus Plugin", () => {
         text: "# Daily AI Digest · 2026-07-29\n\n1 条可信动态\n\n## 模型发布\n\n1. 新模型上线 [↗ #1](https://example.test/model)"
       })
     ).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       sections: [{ items: [{ headline: "新模型上线" }], title: "模型发布" }]
     });
+  });
+
+  it("adapts automation presentations across v2, v1, legacy, and unknown host decoders", () => {
+    const registrations = register(rssSummaryPlugin);
+    const dailyAi = registrations.automations.get(RSS_SUMMARY_DAILY_AI_AUTOMATION_ID)!;
+    const sample = {
+      occurrence: "2026-07-29T04:30:00.000Z",
+      text: "# Daily AI Digest · 2026-07-29\n\n1 条可信动态\n\n## 模型发布\n\n1. 新模型上线 [↗ #1](https://example.test/model)"
+    };
+    const v2 = resolveHostPresentationAdapter((value) => {
+      if ((value as { schemaVersion?: number }).schemaVersion !== 2) {
+        throw new Error("expected v2");
+      }
+      return value;
+    })(dailyAi);
+    expect(presentationTemplate(v2).createPresentation(sample).schemaVersion).toBe(2);
+
+    const v1 = resolveHostPresentationAdapter((value) => {
+      if ((value as { schemaVersion?: number }).schemaVersion !== 1) {
+        throw new Error("expected v1");
+      }
+      return value;
+    })(dailyAi);
+    expect(presentationTemplate(v1).createPresentation(sample).schemaVersion).toBe(1);
+
+    const legacy = resolveHostPresentationAdapter(undefined)(dailyAi);
+    expect(presentationTemplate(legacy).createPresentation(sample).schemaVersion).toBe(1);
+
+    const future = resolveHostPresentationAdapter(() => {
+      throw new Error("unsupported schema");
+    })(dailyAi);
+    expect(future.createPresentation).toBeUndefined();
   });
 });

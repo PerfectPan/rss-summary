@@ -1,9 +1,9 @@
-import type { RivusAutomationTemplate } from "@rivus/agent";
 import { Option, Schema } from "effect";
 
 import { subscriptionSummaryMaxLength } from "../../../editorial/index.js";
 import { automationPresentationForText, type RssAutomationPresentation } from "../../render/automation.js";
 import { RSS_SUMMARY_RESEARCH_TOOL_ID } from "../shared/tool-ids.js";
+import type { PresentedAutomationTemplate } from "../shared/tool.js";
 import { RSS_SUMMARY_TOOL_ID } from "./tool.js";
 
 export const RSS_SUMMARY_MORNING_AUTOMATION_ID = "rss-summary/morning-feed-digest";
@@ -82,9 +82,7 @@ export function subscriptionDeliveryText(result: unknown): string | undefined {
 const subscriptionsPresentation = (text: string): RssAutomationPresentation =>
   automationPresentationForText(text, "subscriptions");
 
-export function subscriptionsAutomation(profileId: string): RivusAutomationTemplate & {
-  createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
-} {
+export function subscriptionsAutomation(profileId: string): PresentedAutomationTemplate {
   return {
     createInput: ({ occurrence }) => ({
       text: `请严格按顺序完成“我的订阅”。select 和 render 沿用 collect 的 occurrence、window、onlyNew 和 rssOnly，不传 day（与 occurrence 互斥）。

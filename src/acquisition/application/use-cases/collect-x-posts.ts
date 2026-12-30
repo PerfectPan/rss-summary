@@ -2,9 +2,9 @@ import { Effect, Schema } from "effect";
 
 import { boundedInteger, omitUndefined } from "../../../kernel/index.js";
 import { calendarDayAtOffset } from "../../../kernel/time.js";
-import { type GrokAccountsRequest, type GrokProcessRequest, type XAccountBatchResult } from "../ports.js";
+import type { GrokAccountsRequest, GrokProcessRequest, XAccountBatchResult } from "../ports.js";
+import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
 import {
-  isSearchFailure,
   NewsSearchError,
   type NativeSearchReceipt,
   type SearchInput,

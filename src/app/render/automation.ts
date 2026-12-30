@@ -19,7 +19,7 @@ export type RssAutomationPresentation = {
   footnote?: string;
   kind: RssAutomationPresentationKind;
   meta: string[];
-  schemaVersion: 1;
+  schemaVersion: 2;
   sections: Array<{
     id: string;
     items: AutomationPresentationItem[];
@@ -29,12 +29,38 @@ export type RssAutomationPresentation = {
   title: string;
 };
 
-function bounded(value: string, maximum: number, countCodePoints = false): string {
+function sliceUtf16(value: string, maxUnits: number): string {
+  if (value.length <= maxUnits) {
+    return value;
+  }
+  const last = value.charCodeAt(maxUnits - 1);
+  return value.slice(0, last >= 0xd800 && last <= 0xdbff ? maxUnits - 1 : maxUnits);
+}
+
+function truncateNormalized(value: string, maximum: number, clauseBoundary = false): string {
   const normalized = value.replace(/\s+/gu, " ").trim();
   if (!normalized) {
     return "未命名";
   }
-  return countCodePoints ? Array.from(normalized).slice(0, maximum).join("") : normalized.slice(0, maximum);
+  if (normalized.length <= maximum) {
+    return normalized;
+  }
+  const slice = sliceUtf16(normalized, maximum - 1);
+  if (!clauseBoundary) {
+    return `${slice.trimEnd()}…`;
+  }
+  const cut = Math.max(
+    slice.lastIndexOf("；"),
+    slice.lastIndexOf("、"),
+    slice.lastIndexOf("，"),
+    slice.lastIndexOf(" ")
+  );
+  const trimmed = cut >= Math.floor(maximum * 0.6) ? slice.slice(0, cut).trimEnd() : slice.trimEnd();
+  return `${trimmed}…`;
+}
+
+function bounded(value: string, maximum: number): string {
+  return truncateNormalized(value, maximum);
 }
 
 function sourceLabel(url: string): string {
@@ -121,7 +147,7 @@ function baseSources(item: ViewItem): AutomationPresentationSource[] {
   }));
 }
 
-function presentItem(item: ViewItem, kind: RssAutomationPresentationKind): AutomationPresentationItem {
+function presentItem(item: ViewItem): AutomationPresentationItem {
   // The legacy parser deduped sources when the item was created and only then
   // let a `来源：` line relabel the last survivor, so keep that order.
   const sources = compactSources(baseSources(item));
@@ -133,11 +159,11 @@ function presentItem(item: ViewItem, kind: RssAutomationPresentationKind): Autom
     item.shape === "featured" || item.shape === "card"
       ? bounded(item.headline, 240)
       : bounded(collapseListItemHeadline(item.headline), 240);
-  return {
+  return omitUndefined({
     headline,
-    ...(notes.length > 0 ? { note: bounded(notes.join(" · "), 400, kind === "subscriptions") } : {}),
+    note: notes.length > 0 ? bounded(notes.join(" · "), 400) : undefined,
     sources
-  };
+  });
 }
 
 /**
@@ -145,30 +171,14 @@ function presentItem(item: ViewItem, kind: RssAutomationPresentationKind): Autom
  * footnote and resets the active item, plain notices join the last item's
  * note when one exists and otherwise land in meta (capped, then footnote).
  */
-function boundedFootnote(value: string, maximum = 400): string {
-  const normalized = value.replace(/\s+/gu, " ").trim();
-  if (!normalized) {
-    return "未命名";
-  }
-  if (normalized.length <= maximum) {
-    return normalized;
-  }
-  const slice = normalized.slice(0, maximum - 1);
-  const cut = Math.max(
-    slice.lastIndexOf("；"),
-    slice.lastIndexOf("、"),
-    slice.lastIndexOf("，"),
-    slice.lastIndexOf(" ")
-  );
-  const trimmed = cut >= Math.floor(maximum * 0.6) ? slice.slice(0, cut).trimEnd() : slice.trimEnd();
-  return `${trimmed}…`;
+function boundedFootnote(value: string, maximum = 240): string {
+  return truncateNormalized(value, maximum, true);
 }
 
 function replayTrailing(
   trailing: ViewDocument["trailing"],
   meta: string[],
-  lastItem: AutomationPresentationItem | undefined,
-  kind: RssAutomationPresentationKind
+  lastItem: AutomationPresentationItem | undefined
 ): string | undefined {
   let footnote: string | undefined;
   let active = lastItem;
@@ -179,7 +189,7 @@ function replayTrailing(
       continue;
     }
     if (active) {
-      active.note = bounded(active.note ? `${active.note} · ${entry.text}` : entry.text, 400, kind === "subscriptions");
+      active.note = bounded(active.note ? `${active.note} · ${entry.text}` : entry.text, 400);
       continue;
     }
     if (meta.length < 6) {
@@ -204,8 +214,8 @@ export function renderAutomationPresentation(
   view: ViewDocument,
   kind: RssAutomationPresentationKind = "generic"
 ): RssAutomationPresentation {
-  const meta = view.meta.map((line) => bounded(line, 80));
-  const items = view.sections.map((section) => section.items.map((item) => presentItem(item, kind)));
+  const meta = view.meta.slice(0, 6).map((line) => bounded(line, 80));
+  const items = view.sections.map((section) => section.items.slice(0, 40).map((item) => presentItem(item)));
   const sections = view.sections.map((section, index) => {
     const heading = normalizeSectionTitle(section.heading);
     return {
@@ -214,14 +224,15 @@ export function renderAutomationPresentation(
       title: bounded(heading, 80)
     };
   });
-  const lastItem = items.flat().at(-1);
-  const footnote = replayTrailing(view.trailing, meta, lastItem, kind);
+  const visibleSections = sections.filter((section) => section.items.length > 0).slice(0, 12);
+  const lastItem = visibleSections.at(-1)?.items.at(-1);
+  const footnote = replayTrailing(view.trailing, meta, lastItem);
   return omitUndefined({
     footnote,
     kind,
     meta,
-    schemaVersion: 1 as const,
-    sections: sections.filter((section) => section.items.length > 0),
+    schemaVersion: 2 as const,
+    sections: visibleSections,
     title: bounded(view.title, 120)
   });
 }

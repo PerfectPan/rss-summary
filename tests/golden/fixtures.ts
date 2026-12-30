@@ -7,7 +7,7 @@ export const PERSONAL_FEED_URL = "https://example.com/feed.xml";
 export const BROKEN_FEED_URL = "https://example.com/broken.xml";
 export const INDUSTRY_FEED_URL = "https://example.com/industry.xml";
 export const ARTICLE_URL = "https://example.com/deno-2-4";
-export const INDUSTRY_ARTICLE_URL = "https://example.com/industry-note";
+const INDUSTRY_ARTICLE_URL = "https://example.com/industry-note";
 export const INDUSTRY_PAGE_URL = "https://www.anthropic.com/news";
 export const DOUBAO_URL = "https://open.feedcoopapi.com/search_api/web_search";
 export const DEEPSEEK_URL = "https://api.deepseek.com/v1/tools/search";
@@ -119,7 +119,7 @@ export const GITHUB_REPOSITORY = {
   pushed_at: "2026-08-15T00:00:00Z"
 };
 
-export function snowflake(iso: string): string {
+function snowflake(iso: string): string {
   return ((BigInt(Date.parse(iso)) - 1288834974657n) << 22n).toString();
 }
 

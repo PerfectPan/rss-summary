@@ -94,7 +94,7 @@ export type CommandCapture = {
 
 let current: GoldenContext | undefined;
 
-export async function createContext(): Promise<GoldenContext> {
+async function createContext(): Promise<GoldenContext> {
   resetUuid();
   const root = await mkdtemp(join(tmpdir(), "rss-summary-golden-"));
   const previousArgv = [...process.argv];
@@ -159,7 +159,7 @@ export async function createContext(): Promise<GoldenContext> {
   return context;
 }
 
-export async function destroyContext(context: GoldenContext): Promise<void> {
+async function destroyContext(context: GoldenContext): Promise<void> {
   for (const restore of context.restore.reverse()) {
     restore();
   }
@@ -251,7 +251,7 @@ export function readTree(root: string): Record<string, string> {
   return out;
 }
 
-export function currentContext(): GoldenContext {
+function currentContext(): GoldenContext {
   if (!current) {
     throw new Error("Golden harness is not active.");
   }
@@ -286,7 +286,7 @@ export async function runCommand(argv: string[], context = currentContext()): Pr
   };
 }
 
-export function redact(value: string, roots: string[]): string {
+function redact(value: string, roots: string[]): string {
   let next = value.split(process.execPath).join("<node>");
   for (const root of [...roots].sort((left, right) => right.length - left.length)) {
     next = next.split(root).join("<tmp>");
@@ -294,7 +294,7 @@ export function redact(value: string, roots: string[]): string {
   return next;
 }
 
-export function redactValue(value: unknown, roots: string[]): unknown {
+function redactValue(value: unknown, roots: string[]): unknown {
   if (typeof value === "string") {
     return redact(value, roots);
   }

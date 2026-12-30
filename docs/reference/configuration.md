@@ -23,7 +23,7 @@ GITHUB_HOME_STORAGE_STATE=.state/github-home-storage.json
 # Browser-first article research (isolated Chrome/Chromium context).
 # RSS_ARTICLE_BROWSER_CHANNEL=chrome
 # RSS_ARTICLE_BROWSER_HEADLESS=true
-# RSS_ARTICLE_BROWSER_TIMEOUT_MS=30000
+# RSS_ARTICLE_BROWSER_TIMEOUT_MS=30000 # Minimum 5000 ms; smaller/invalid values fall back to 30000.
 # Optional GLM Reader fallback after browser AND HTTP fail in auto mode:
 # RSS_ARTICLE_GLM_FALLBACK=true
 
@@ -31,7 +31,7 @@ GITHUB_HOME_STORAGE_STATE=.state/github-home-storage.json
 # Fallback aliases when primary vars are unset: GITHUB_TOKEN, GH_USERNAME.
 GH_FEED_TOKEN=
 # GITHUB_TOKEN=
-GITHUB_USERNAME=PerfectPan
+GITHUB_USERNAME=
 # GH_USERNAME=
 
 # --- Delivery & Feed Window ---
@@ -79,7 +79,7 @@ FEED_RUN_LOG_DIR=.state/runs
 
 # Grok CLI (default for noon/evening news; always used for Daily AI X accounts).
 # NEWS_GROK_EXECUTABLE=grok # Executable path only; no extra args.
-# NEWS_GROK_MODEL=your-model-id # Omit for CLI default.
+# NEWS_GROK_MODEL=your-model-id # Pattern: /^[a-zA-Z0-9._-]+$/u; omit for CLI default.
 # NEWS_GROK_TIMEOUT_MS=120000 # 1000..180000 when set; multi-account default scales up to 300000.
 # NEWS_GROK_MAX_QUERIES=1 # 1..8, noon/evening news only.
 

@@ -9,7 +9,13 @@ import {
 import { runPluginEffect } from "../../runtime.js";
 import { digestView, renderJsonDigest } from "../../render/layouts/digest.js";
 import { renderViewMarkdown } from "../../render/markdown.js";
-import { parseCommandOptions, runCliCommand, runProductCommand, writeUsage, type Writable } from "../shared/cli.js";
+import {
+  parseCommandOptions,
+  runCliCommand,
+  runRenderedProductCommand,
+  writeUsage,
+  type Writable
+} from "../shared/cli.js";
 import { runSubscriptionFlow } from "./flow.js";
 
 /** `rss-summary digest [--rss-only] [digest options]` */
@@ -17,11 +23,10 @@ export async function runDigestCommand(
   argv: string[],
   deps: { stdout?: Writable; stderr?: Writable } = {}
 ): Promise<number> {
-  return runProductCommand(argv, deps, (resolved) =>
-    runSubscriptionFlow(resolved, (document, format) =>
-      format === "json" ? renderJsonDigest(document) : renderViewMarkdown(digestView(document))
-    )
-  );
+  return runRenderedProductCommand(argv, deps, runSubscriptionFlow, {
+    json: renderJsonDigest,
+    markdown: (document) => renderViewMarkdown(digestView(document))
+  });
 }
 
 type FeedsCommandDeps = {

@@ -1,6 +1,7 @@
 import { Clock, Duration, Effect, Random, Schedule } from "effect";
 
-import { isSearchFailure, type NewsSearchError, type SearchInput, type SearchPage } from "../../domain/search/index.js";
+import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
+import type { NewsSearchError, SearchInput, SearchPage } from "../../domain/search/index.js";
 
 const searchRetryLimit = 3;
 const retryBaseMs = 250;
@@ -35,7 +36,10 @@ function retrySchedule(attemptBase = 0) {
     Schedule.addDelay((metadata) =>
       Effect.gen(function* () {
         const sample = yield* Random.next;
-        const error = isSearchFailure(metadata.input) ? metadata.input : {};
+        let error: { retryAfterMs?: number } = {};
+        if (isSearchFailure(metadata.input)) {
+          error = metadata.input;
+        }
         return Duration.millis(retryDelayMs(error, metadata.attempt + attemptBase, () => sample));
       })
     )

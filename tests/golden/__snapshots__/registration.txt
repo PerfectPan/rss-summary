@@ -9,7 +9,7 @@
         "meta": [
           "一条固定说明"
         ],
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sections": [
           {
             "id": "1-models",
@@ -46,7 +46,7 @@
         "meta": [
           "一条固定说明"
         ],
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sections": [
           {
             "id": "1-models",
@@ -82,7 +82,7 @@
         "meta": [
           "一条固定说明"
         ],
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sections": [
           {
             "id": "1-models",
@@ -118,7 +118,7 @@
         "meta": [
           "一条固定说明"
         ],
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sections": [
           {
             "id": "1-models",
@@ -154,7 +154,7 @@
         "meta": [
           "一条固定说明"
         ],
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sections": [
           {
             "id": "1-models",

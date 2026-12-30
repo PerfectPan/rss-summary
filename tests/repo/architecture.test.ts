@@ -10,14 +10,16 @@ import {
   type Case,
   type CaseResult
 } from "@perfectpan/lint-config/boundaries";
+import { checkUnknownData } from "@perfectpan/lint-config/unknown-data";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   checkLocalBoundaries,
   checkManifestIntegration,
+  checkValueImportCycles,
   type SourceInput,
   type Violation
-} from "../../scripts/architecture/check.js";
+} from "../../infra/architecture/check.js";
 import viteConfig from "../../vite.config.js";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -116,7 +118,7 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "product imports shared and own sibling",
     PKG,
-    fresh("src/app/products/frontier/flow.ts"),
+    fresh("src/app/products/frontier/cli.ts"),
     [
       'import { buildIndustryDocument } from "../shared/industry.js";',
       'import { generateRivusIndustryBrief } from "./tool.js";',
@@ -128,9 +130,9 @@ const boundaryCases: readonly Case[] = [
     PKG,
     fresh("src/app/products/shared/industry.ts"),
     [
-      'import { candidateDecision } from "./candidate-decision.js";',
+      'import { runAuditDecisions } from "./candidates.js";',
       'import { collectIndustrySources } from "../../../acquisition/index.js";',
-      "export const industry = [candidateDecision, collectIndustrySources];"
+      "export const industry = [runAuditDecisions, collectIndustrySources];"
     ].join("\n")
   ),
   allowed(
@@ -143,7 +145,7 @@ const boundaryCases: readonly Case[] = [
     "undeclared product directory under app/products/ is rejected",
     PKG,
     fresh("src/app/products/podcasts/flow.ts"),
-    'import { runFrontierFlow } from "../frontier/flow.js";\nexport const flow = runFrontierFlow;\n',
+    'import { runIndustryCommand } from "../frontier/cli.js";\nexport const flow = runIndustryCommand;\n',
     "layer",
     "undeclared-source"
   ),
@@ -159,13 +161,13 @@ const boundaryCases: readonly Case[] = [
     "daily-ai rejects frontier value import",
     PKG,
     fresh("src/app/products/daily-ai/flow.ts"),
-    'import { runFrontierFlow } from "../frontier/flow.js";\nexport const flow = runFrontierFlow;\n',
+    'import { runIndustryCommand } from "../frontier/cli.js";\nexport const flow = runIndustryCommand;\n',
     "layer"
   ),
   rejects(
     "frontier rejects subscriptions import",
     PKG,
-    fresh("src/app/products/frontier/flow.ts"),
+    fresh("src/app/products/frontier/cli.ts"),
     'import { buildSubscriptionOutput } from "../subscriptions/output.js";\nexport const flow = buildSubscriptionOutput;\n',
     "layer"
   ),
@@ -187,7 +189,7 @@ const boundaryCases: readonly Case[] = [
     "daily-ai rejects frontier type import",
     PKG,
     fresh("src/app/products/daily-ai/tool.ts"),
-    'import type { FrontierFlowOptions } from "../frontier/flow.js";\nexport type Doc = FrontierFlowOptions;\n',
+    'import type { RivusIndustryBriefResult } from "../frontier/tool.js";\nexport type Doc = RivusIndustryBriefResult;\n',
     "layer"
   ),
   rejects(
@@ -210,7 +212,7 @@ const boundaryCases: readonly Case[] = [
     "kernel rejects relative escape outside src",
     PKG,
     fresh("src/kernel/text.ts"),
-    'import { boundaries } from "../../scripts/architecture/boundaries.js";\nexport const text = boundaries;\n',
+    'import { boundaries } from "../../infra/architecture/boundaries.js";\nexport const text = boundaries;\n',
     "relative-escape"
   ),
   rejects(
@@ -302,7 +304,7 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "infra rejects playwright",
     PKG,
-    fresh("src/acquisition/infra/factories/live.ts"),
+    fresh("src/acquisition/infra/factories/budgeted-search.ts"),
     'import { chromium } from "playwright";\nexport const browser = chromium;\n',
     "external-dependency",
     "pinned"
@@ -319,8 +321,8 @@ const boundaryCases: readonly Case[] = [
       'import { HttpClient } from "effect/http";',
       'import { SearchProvider } from "../../../acquisition/index.js";',
       'import { canonicalizeUrl } from "../../../kernel/text.js";',
-      'import { asRecord } from "../../shared/json-record.js";',
-      "export const provider = [Layer, readFile, HttpClient, SearchProvider, canonicalizeUrl, asRecord];"
+      'import { toPlainObject } from "../../shared/json-record.js";',
+      "export const provider = [Layer, readFile, HttpClient, SearchProvider, canonicalizeUrl, toPlainObject];"
     ].join("\n")
   ),
   allowed(
@@ -347,15 +349,15 @@ const boundaryCases: readonly Case[] = [
     "integration service rejects sibling service import",
     PKG,
     fresh("src/integrations/doubao/client.ts"),
-    'import { parseGrokSearchStream } from "../grok/search/mapper.js";\nexport const provider = parseGrokSearchStream;\n',
+    'import { parseGrokSearchStream } from "../grok/index.js";\nexport const provider = parseGrokSearchStream;\n',
     "context-dependency"
   ),
   rejects(
     "integrations/shared rejects concrete service import",
     PKG,
     fresh("src/integrations/shared/http.ts"),
-    'import { fetchGitHubHome } from "../github/home-browser.js";\nexport const http = fetchGitHubHome;\n',
-    "context-dependency"
+    'import { fetchGitHubHome } from "../github/index.js";\nexport const http = fetchGitHubHome;\n',
+    "layer"
   ),
   rejects(
     "integration service rejects app import",
@@ -376,6 +378,7 @@ const boundaryCases: readonly Case[] = [
     PKG,
     fresh("src/integrations/doubao/client.ts"),
     'import { chromium } from "playwright";\nexport const provider = chromium;\n',
+    "external-dependency",
     "pinned"
   ),
   rejects(
@@ -390,8 +393,8 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "acquisition infra rejects integrations import",
     PKG,
-    fresh("src/acquisition/infra/factories/live.ts"),
-    'import { RssFeedLive } from "../../../integrations/rss/feed.js";\nexport const live = RssFeedLive;\n',
+    fresh("src/acquisition/infra/factories/budgeted-search.ts"),
+    'import { RssFeedLive } from "../../../integrations/rss/index.js";\nexport const live = RssFeedLive;\n',
     "context-dependency"
   ),
   rejects(
@@ -405,7 +408,7 @@ const boundaryCases: readonly Case[] = [
     "editorial domain rejects integrations import",
     PKG,
     fresh("src/editorial/domain/news/policies/news-funnel.ts"),
-    'import { buildGrokXAccountAudit } from "../../../../integrations/grok/audit.js";\nexport const ranked = buildGrokXAccountAudit;\n',
+    'import { buildGrokXAccountAudit } from "../../../../integrations/grok/index.js";\nexport const ranked = buildGrokXAccountAudit;\n',
     "context-dependency"
   ),
 
@@ -421,6 +424,113 @@ const boundaryCases: readonly Case[] = [
     PKG,
     "src/editorial/domain/news/policies/news-funnel.test.ts",
     'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n'
+  ),
+
+  // Stage 4 stricter boundaries: context-kind, entry purity/exports, entries, syntax, globals, render, product->rivus
+  rejects(
+    "extension context rejects business domain directory",
+    PKG,
+    fresh("src/integrations/rss/domain/bad.ts"),
+    "export const bad = true;\n",
+    "context-kind"
+  ),
+  rejects(
+    "package entry rejects export star",
+    PKG,
+    "src/app/rivus/plugin.ts",
+    'export * from "./codex-reset.js";\n',
+    "entry-export"
+  ),
+  rejects(
+    "integration facade rejects export star",
+    PKG,
+    "src/integrations/rss/index.ts",
+    'export * from "./mapper.js";\n',
+    "facade-export-star"
+  ),
+  rejects(
+    "integration facade rejects local implementation export",
+    PKG,
+    "src/integrations/rss/index.ts",
+    "export const facadeLocalProbe = 1;\n",
+    "facade-purity"
+  ),
+  rejects(
+    "integration facade rejects top-level expression side effect",
+    PKG,
+    "src/integrations/rss/index.ts",
+    'performance.mark("probe");\n',
+    "facade-purity"
+  ),
+  rejects(
+    "production file rejects importing package entry",
+    PKG,
+    fresh("src/app/products/news/flow.ts"),
+    'import { createRssSummaryPlugin } from "../../rivus/plugin.js";\nexport const plugin = createRssSummaryPlugin;\n',
+    "entry"
+  ),
+  rejects(
+    "production file rejects structural guard typeof-object and isRecord name",
+    PKG,
+    fresh("src/app/config/parse.ts"),
+    'export function isRecord(value: unknown): boolean { return typeof value === "object"; }\n',
+    "structural-guard"
+  ),
+  rejects(
+    "adapter rejects non-whitelisted effect import",
+    PKG,
+    fresh("src/editorial/domain/daily-ai/adapters/bad.ts"),
+    'import { Effect } from "effect";\nexport const eff = Effect;\n',
+    "domain-effect"
+  ),
+  rejects(
+    "domain rejects forbidden ambient global",
+    PKG,
+    fresh("src/editorial/domain/news/policies/news-funnel.ts"),
+    "export const pid = process.pid;\n",
+    "domain-global"
+  ),
+  rejects(
+    "domain rejects Schema decode call",
+    PKG,
+    fresh("src/editorial/domain/news/policies/news-funnel.ts"),
+    'import { Schema } from "effect";\nexport const decode = Schema.decodeUnknownOption(Schema.String);\n',
+    "external-dependency",
+    "model-decode"
+  ),
+  rejects(
+    "app-render rejects products, integrations, effect, and node builtins",
+    PKG,
+    fresh("src/app/render/layouts/bad.ts"),
+    [
+      'import { readFileSync } from "node:fs";',
+      'import { Effect } from "effect";',
+      'import { subscriptionEvidenceId } from "../../products/subscriptions/output.js";',
+      'import { resetClient } from "../../../integrations/shared/index.js";',
+      "export const bad = [readFileSync, Effect, subscriptionEvidenceId, resetClient];"
+    ].join("\n"),
+    "external-dependency",
+    "layer",
+    "node-builtin"
+  ),
+  rejects(
+    "app product rejects importing app-rivus and app-cli",
+    PKG,
+    fresh("src/app/products/news/flow.ts"),
+    [
+      'import { createCodexResetSchedule } from "../../rivus/codex-reset.js";',
+      'import { runRunsCommand } from "../../cli/runs.js";',
+      "export const bad = [createCodexResetSchedule, runRunsCommand];"
+    ].join("\n"),
+    "layer"
+  ),
+  rejects(
+    "extension service rejects direct playwright import",
+    PKG,
+    fresh("src/integrations/rss/client.ts"),
+    'import { chromium } from "playwright";\nexport const bad = chromium;\n',
+    "external-dependency",
+    "pinned"
   )
 ];
 
@@ -490,13 +600,52 @@ describe("architecture boundaries", () => {
     expect(missingRules).toEqual([]);
   });
 
-  it("keeps the whole src tree free of local structural, vocabulary, and sibling-test violations", () => {
-    const files = walk(join(root, "src")).map((path) => ({
+  it("keeps production files free of unparsed unknown-data narrowing", async () => {
+    const result = await checkUnknownData({ root });
+    expect(result.problems).toEqual([]);
+    expect(result.exempted).toBe(0);
+  }, 30_000);
+
+  it("keeps src and tests free of local structural, vocabulary, and test-isolation violations", () => {
+    const files = [...walk(join(root, "src")), ...walk(join(root, "tests"))].map((path) => ({
       path: relative(root, path).split("\\").join("/"),
       source: readFileSync(path, "utf8")
     }));
 
     expect(checkLocalBoundaries(files)).toEqual([]);
+  });
+
+  it("keeps production src tree free of value-import cycles", () => {
+    const files = walk(join(root, "src")).map((path) => ({
+      path: relative(root, path).split("\\").join("/"),
+      source: readFileSync(path, "utf8")
+    }));
+
+    expect(checkValueImportCycles(files)).toEqual([]);
+  });
+
+  it("detects value-import cycles while ignoring type-only declarations", () => {
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import { b } from "./b.js";\nexport const a = b;\n' },
+        { path: "src/b.ts", source: 'import { a } from "./a.js";\nexport const b = a;\n' }
+      ])
+    ).toEqual([["src/a.ts", "src/b.ts"]]);
+
+    // Under verbatimModuleSyntax, inline `import { type A }` emits `import {} from "./a.js"` at runtime.
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import { b } from "./b.js";\nexport type A = typeof b;\n' },
+        { path: "src/b.ts", source: 'import { type A } from "./a.js";\nexport const b = 1 as unknown as A;\n' }
+      ])
+    ).toEqual([["src/a.ts", "src/b.ts"]]);
+
+    expect(
+      checkValueImportCycles([
+        { path: "src/a.ts", source: 'import type { B } from "./b.js";\nexport type A = { b?: B };\n' },
+        { path: "src/b.ts", source: 'import type { A } from "./a.js";\nexport type B = { a?: A };\n' }
+      ])
+    ).toEqual([]);
   });
 
   it.each(boundaryCases)("$name", (entry) => {
@@ -519,14 +668,16 @@ describe("architecture boundaries", () => {
           'import { collectRssFeeds } from "../acquisition/index.js";',
           'import { budget } from "../acquisition/infra/factories/budgeted-search.js";',
           'import { suite } from "../../tests/support/suite.js";',
+          'import { escaped } from "../../../src/acquisition/index.js";',
           'import { gone } from "../../../../outside.js";',
-          "export const value = [readFileSync, Effect, collectRssFeeds, budget, suite, gone];"
+          "export const value = [readFileSync, Effect, collectRssFeeds, budget, suite, escaped, gone];"
         ].join("\n")
       }
     ]);
 
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
       "src/kernel/text.test.ts deep-import",
+      "src/kernel/text.test.ts relative-escape",
       "src/kernel/text.test.ts relative-escape"
     ]);
   });
@@ -537,10 +688,10 @@ describe("architecture boundaries", () => {
       {
         path: file,
         source: [
-          '// import { hidden } from "../acquisition/infra/factories/live.js";',
-          '/* export { hidden } from "../acquisition/infra/factories/live.js"; */',
-          "const snippet = 'import { hidden } from \"../acquisition/infra/factories/live.js\"';",
-          'const dynamic = () => import("../acquisition/infra/factories/live.js");',
+          '// import { hidden } from "../acquisition/infra/factories/budgeted-search.js";',
+          '/* export { hidden } from "../acquisition/infra/factories/budgeted-search.js"; */',
+          "const snippet = 'import { hidden } from \"../acquisition/infra/factories/budgeted-search.js\"';",
+          'const dynamic = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [snippet, dynamic];"
         ].join("\n")
       }
@@ -632,12 +783,12 @@ describe("architecture boundaries", () => {
             source: "export const portsTest = true;\n"
           },
           {
-            path: "src/acquisition/infra/factories/live.ts",
+            path: "src/acquisition/infra/factories/budgeted-search.ts",
             source: "export const live = true;\n"
           },
           {
-            path: "src/acquisition/infra/platform/node-file-system.ts",
-            source: "export const platform = true;\n"
+            path: "src/acquisition/infra/repository/source-catalog-file.ts",
+            source: "export const repository = true;\n"
           }
         ])
       )
@@ -682,23 +833,63 @@ describe("architecture boundaries", () => {
     ]);
   });
 
-  it("lets sibling tests reach integrations at file level", () => {
+  it("enforces facade-only integration imports for cross-module and support tests while allowing own-service tests", () => {
     expect(
       rulesOf(
         checkLocalBoundaries([
           {
             path: "src/integrations/glm/search/provider.test.ts",
-            source:
-              'import { parseGrokStream } from "../../grok/search/mapper.js";\nexport const suite = parseGrokStream;\n'
+            source: 'import { parseGlmSearch } from "./mapper.js";\nexport const own = parseGlmSearch;\n'
           },
           {
-            path: "src/editorial/domain/news/policies/rank.test.ts",
+            path: "src/integrations/glm/search/shared.test.ts",
             source:
-              'import { pageAudit } from "../../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
+              'import { toPlainObject } from "../../shared/json-record.js";\nexport const shared = toPlainObject;\n'
+          },
+          {
+            path: "tests/support/ok-suite.ts",
+            source: [
+              'import { collectRssFeeds } from "../../src/acquisition/index.js";',
+              'import { normalizeProvider } from "../../src/integrations/grok/index.js";',
+              'import { omitUndefined } from "../../src/kernel/index.js";',
+              "export const suite = [collectRssFeeds, normalizeProvider, omitUndefined];"
+            ].join("\n")
           }
         ])
       )
     ).toEqual([]);
+
+    const violations = checkLocalBoundaries([
+      {
+        path: "src/integrations/glm/search/provider.test.ts",
+        source:
+          'import { parseGrokStream } from "../../grok/search/mapper.js";\nexport const suite = parseGrokStream;\n'
+      },
+      {
+        path: "src/editorial/domain/news/policies/rank.test.ts",
+        source: 'import { pageAudit } from "../../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
+      },
+      {
+        path: "src/app/products/daily-ai/flow.test.ts",
+        source: 'import { generateNewsBrief } from "../news/flow.js";\nexport const bad = generateNewsBrief;\n'
+      },
+      {
+        path: "tests/support/bad-suite.ts",
+        source: [
+          'import { withBudget } from "../../src/acquisition/application/services/with-budget.js";',
+          'import { normalizeProvider } from "../../src/integrations/grok/identity.js";',
+          "export const bad = [withBudget, normalizeProvider];"
+        ].join("\n")
+      }
+    ]);
+
+    expect(violations.map((v) => `${v.file} ${v.rule}`)).toEqual([
+      "src/app/products/daily-ai/flow.test.ts cross-product-test",
+      "src/editorial/domain/news/policies/rank.test.ts deep-import",
+      "src/integrations/glm/search/provider.test.ts deep-import",
+      "tests/support/bad-suite.ts deep-import",
+      "tests/support/bad-suite.ts deep-import"
+    ]);
   });
 
   it("handles regex literals and template literals when scanning sibling-test imports", () => {
@@ -707,7 +898,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-quote.test.ts",
         source: [
           "const re = /don't/;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = "'";`,
           "export const value = [re, lazy, end];"
         ].join("\n")
@@ -716,7 +907,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-comment.test.ts",
         source: [
           "const re = /[/*]/;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [re, lazy];"
         ].join("\n")
       },
@@ -724,7 +915,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/regex-snippet.test.ts",
         source: [
           "const re = /'/;",
-          `const snippet = 'import { x } from "../acquisition/infra/factories/live.js"';`,
+          `const snippet = 'import { x } from "../acquisition/infra/factories/budgeted-search.js"';`,
           "export const value = [re, snippet];"
         ].join("\n")
       },
@@ -741,7 +932,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/numeric-division.test.ts",
         source: [
           'const x = format(1 / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const value = [x, lazy, end];"
         ].join("\n")
@@ -750,7 +941,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/template-division.test.ts",
         source: [
           "const label = `${1 / 2}/items`;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "export const value = [label, lazy];"
         ].join("\n")
       },
@@ -758,7 +949,7 @@ describe("architecture boundaries", () => {
         path: "src/kernel/template-regex.test.ts",
         source: [
           "const s = `prefix ${/don't/.source}`;",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           "const end = 'x';",
           "export const value = [s, lazy, end];"
         ].join("\n")
@@ -768,7 +959,7 @@ describe("architecture boundaries", () => {
         source: [
           "declare const ok: boolean; declare const s: string;",
           "if (ok) /don't/.test(s);",
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = "'";`,
           "export const value = [lazy, end];"
         ].join("\n")
@@ -778,7 +969,7 @@ describe("architecture boundaries", () => {
         source: [
           "declare const value: number | undefined; declare const format: (a: number, b: string) => unknown;",
           'const x = format(value! / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const out = [x, lazy, end];"
         ].join("\n")
@@ -788,14 +979,14 @@ describe("architecture boundaries", () => {
         source: [
           "let count = 1; declare const format: (a: number, b: string) => unknown;",
           'const x = format(count++ / 2, "a/b");',
-          'const lazy = () => import("../acquisition/infra/factories/live.js");',
+          'const lazy = () => import("../acquisition/infra/factories/budgeted-search.js");',
           `const end = '"';`,
           "export const out = [x, lazy, end];"
         ].join("\n")
       },
       {
         path: "src/kernel/import-type.test.ts",
-        source: ['export type Live = typeof import("../acquisition/infra/factories/live.js");'].join("\n")
+        source: ['export type Live = typeof import("../acquisition/infra/factories/budgeted-search.js");'].join("\n")
       }
     ]);
 

@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { describe, it, vi } from "vite-plus/test";
 
 import { RSS_SUMMARY_NEWS_TOOL_ID } from "../../src/app/rivus/plugin.js";
+import { omitUndefined } from "../../src/kernel/index.js";
 import { DEEPSEEK_URL, DOUBAO_URL, FROZEN_NOW, deepSeekPayload, doubaoPayload, grokStream } from "./fixtures.js";
 import {
   errorRecord,
@@ -90,11 +91,15 @@ async function matchDoubao(
     throw new Error(`Unexpected fetch ${url}`);
   });
   const { tools } = registerPlugin();
-  const result = await executeTool(tools, RSS_SUMMARY_NEWS_TOOL_ID, {
-    edition: input.edition,
-    occurrence: input.occurrence,
-    ...(input.since ? { since: input.since } : {})
-  });
+  const result = await executeTool(
+    tools,
+    RSS_SUMMARY_NEWS_TOOL_ID,
+    omitUndefined({
+      edition: input.edition,
+      occurrence: input.occurrence,
+      since: input.since || undefined
+    })
+  );
   await matchSnapshot(name, { result, state: readTree(context.root) }, [context.root]);
 }
 
@@ -416,15 +421,17 @@ describe("golden news tool DeepSeek supplement", () => {
             enabled: true,
             sourcePolicy,
             maxItems: 2,
-            queries: queries.map((query) => ({
-              id: query.id,
-              text: query.id === "frontier-model-release" ? "OpenAI 正式发布新模型" : "Claude Code 发布重大版本",
-              intent: query.id === "frontier-model-release" ? "model-release" : "developer-change",
-              ...(query.deepseek ? { deepseek: { queries: query.deepseek } } : {}),
-              subjectAny: query.id === "frontier-model-release" ? ["OpenAI"] : ["OpenAI", "Claude Code"],
-              eventAny: ["正式发布"],
-              excludedAny: ["传闻"]
-            }))
+            queries: queries.map((query) =>
+              omitUndefined({
+                id: query.id,
+                text: query.id === "frontier-model-release" ? "OpenAI 正式发布新模型" : "Claude Code 发布重大版本",
+                intent: query.id === "frontier-model-release" ? "model-release" : "developer-change",
+                deepseek: query.deepseek ? { queries: query.deepseek } : undefined,
+                subjectAny: query.id === "frontier-model-release" ? ["OpenAI"] : ["OpenAI", "Claude Code"],
+                eventAny: ["正式发布"],
+                excludedAny: ["传闻"]
+              })
+            )
           }
         ],
         null,

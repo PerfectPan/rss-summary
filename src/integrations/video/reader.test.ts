@@ -2,6 +2,7 @@ import { access, readFile } from "node:fs/promises";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { omitUndefined } from "../../kernel/index.js";
 import type { DocumentMaterials, VideoVisuals } from "../../reading/index.js";
 import { transcriptEvidence, videoVisualEvidence } from "./evidence.js";
 import { VideoResearchClient } from "./reader.js";
@@ -239,11 +240,11 @@ describe("video research", () => {
       async () =>
         new Response(body ?? "", {
           status,
-          headers: {
-            ...(type ? { "content-type": type } : {}),
-            ...(size ? { "content-length": size } : {}),
-            ...(location ? { location } : {})
-          }
+          headers: omitUndefined({
+            "content-type": type || undefined,
+            "content-length": size || undefined,
+            location: location || undefined
+          })
         })
     );
     const client = createVideoClient({ fetch, runCommand, maxBytes: 10 });

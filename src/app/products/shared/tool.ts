@@ -1,7 +1,13 @@
+import type { RivusAutomationTemplate } from "@rivus/agent";
 import type { RunAudit } from "../../../delivery/index.js";
 import { Option, Schema } from "effect";
 
-import { calendarDayAtOffset } from "../../../kernel/index.js";
+import { calendarDayAtOffset, omitUndefined } from "../../../kernel/index.js";
+import type { RssAutomationPresentation } from "../../render/automation.js";
+
+export type PresentedAutomationTemplate = RivusAutomationTemplate & {
+  createPresentation(output: { occurrence: string; text: string }): RssAutomationPresentation;
+};
 
 export type RivusToolResult = {
   candidateCount: number;
@@ -12,45 +18,49 @@ export type RivusToolResult = {
   audit?: RunAudit;
 };
 
+const decodeNonEmptyString = Schema.decodeUnknownOption(Schema.NonEmptyString);
+const decodeBoolean = Schema.decodeUnknownOption(Schema.Boolean);
+
 function optionalField<T>(
   value: unknown,
   name: string,
-  predicate: (candidate: unknown) => candidate is T,
+  decode: (candidate: unknown) => Option.Option<T>,
   expected: string
 ): T | undefined {
   if (value === undefined) {
     return undefined;
   }
-  if (!predicate(value)) {
+  const decoded = decode(value);
+  if (Option.isNone(decoded)) {
     throw new Error(`${name} must be ${expected}.`);
   }
-  return value;
+  return decoded.value;
 }
 
 function optionalString(value: unknown, name: string): string | undefined {
-  return optionalField(
-    value,
-    name,
-    (candidate): candidate is string => typeof candidate === "string" && candidate.length > 0,
-    "a non-empty string"
-  );
+  return optionalField(value, name, decodeNonEmptyString, "a non-empty string");
 }
 
 export function optionalBoolean(value: unknown, name: string): boolean | undefined {
-  return optionalField(value, name, (candidate): candidate is boolean => typeof candidate === "boolean", "a boolean");
+  return optionalField(value, name, decodeBoolean, "a boolean");
 }
 
 const decodeInputRecord = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+export const decodeToolString = Schema.decodeUnknownOption(Schema.String);
 
-export function optionalToolInput(value: unknown, tool: string): Record<string, unknown> {
-  if (value === undefined) {
-    return {};
-  }
+export function requireToolInput(value: unknown, tool: string): Record<string, unknown> {
   const decoded = decodeInputRecord(value);
   if (Option.isNone(decoded)) {
     throw new Error(`${tool} input must be an object.`);
   }
   return decoded.value;
+}
+
+export function optionalToolInput(value: unknown, tool: string): Record<string, unknown> {
+  if (value === undefined) {
+    return {};
+  }
+  return requireToolInput(value, tool);
 }
 
 export function briefBaseInput(input: Record<string, unknown>) {
@@ -87,12 +97,12 @@ export function rivusToolResult(
   markdown: string
 ): RivusToolResult {
   const paperCandidateCount = document.candidates.filter((candidate) => candidate.category === "paper").length;
-  return {
+  return omitUndefined({
     candidateCount: document.candidates.length - paperCandidateCount,
     generatedAt: document.generatedAt,
     markdown,
     paperCandidateCount,
-    ...(document.windowLabel ? { windowLabel: document.windowLabel } : {}),
-    ...(document.audit ? { audit: document.audit } : {})
-  };
+    windowLabel: document.windowLabel || undefined,
+    audit: document.audit || undefined
+  });
 }

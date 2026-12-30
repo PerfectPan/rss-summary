@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { generateDailyAiDigest } from "./flow.js";
-import * as newsBrief from "../news/flow.js";
 import type { IndustryBriefDocument } from "../shared/industry.js";
 import type { XAccountPosts } from "../../../acquisition/index.js";
 import { requestUrl } from "../../../../tests/support/request-url.js";
@@ -152,7 +151,8 @@ describe("Daily AI subscriptions", () => {
   });
 
   it("never invokes broad news search, even with an invalid news mode and no search API keys", async () => {
-    const news = vi.spyOn(newsBrief, "generateRivusNewsBrief");
+    const fetchSpy = vi.fn<typeof fetch>(() => Promise.reject(new Error("unexpected network call")));
+    vi.stubGlobal("fetch", fetchSpy);
     try {
       const result = await generateDailyAiDigest(
         { occurrence },
@@ -165,11 +165,11 @@ describe("Daily AI subscriptions", () => {
           industry: async () => officialDocument()
         }
       );
-      expect(news).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
       expect(result.evidence).toHaveLength(1);
       expect(result.sourceAudit.xAccounts).toEqual([]);
     } finally {
-      news.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 

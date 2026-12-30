@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
 import type { PaginationOptions } from "../../acquisition/index.js";
@@ -38,6 +38,8 @@ export function readJson(path: string, options: GitHubRestOptions): Effect.Effec
   }).pipe((effect) => provideHttp(effect, options.fetch ?? fetch));
 }
 
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
 /** Received-events pages are fetched concurrently, like the historical client. */
 export function readReceivedEvents(
   username: string,
@@ -54,6 +56,10 @@ export function readReceivedEvents(
         ),
       { concurrency: "unbounded" }
     ),
-    (pages) => pages.flatMap((page) => (Array.isArray(page) ? page : [page]))
+    (pages) =>
+      pages.flatMap((page) => {
+        const items = decodeUnknownArray(page);
+        return Option.isSome(items) ? items.value : [page];
+      })
   );
 }

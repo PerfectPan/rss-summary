@@ -1,5 +1,7 @@
 import { Effect } from "effect";
 
+import { omitUndefined } from "../../kernel/index.js";
+
 /**
  * Playwright lives here and nowhere else: every service that needs a real
  * browser (GitHub Home's rendered feed and login, the article reader) launches
@@ -33,9 +35,13 @@ function asBrowserError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
 
+function loadPlaywright() {
+  return Effect.promise(() => import("playwright"));
+}
+
 export function launchBrowser(options: BrowserLaunchOptions) {
   return Effect.gen(function* () {
-    const playwright = yield* Effect.promise(() => import("playwright"));
+    const playwright = yield* loadPlaywright();
     return yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () => launchChromium(playwright, options),
@@ -72,15 +78,17 @@ export function openRequestContext(options: {
   extraHTTPHeaders?: Record<string, string>;
 }) {
   return Effect.gen(function* () {
-    const playwright = yield* Effect.promise(() => import("playwright"));
+    const playwright = yield* loadPlaywright();
     return yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
-          playwright.request.newContext({
-            baseURL: options.baseURL,
-            ...(options.storageState ? { storageState: options.storageState } : {}),
-            extraHTTPHeaders: options.extraHTTPHeaders ?? {}
-          }),
+          playwright.request.newContext(
+            omitUndefined({
+              baseURL: options.baseURL,
+              storageState: options.storageState || undefined,
+              extraHTTPHeaders: options.extraHTTPHeaders ?? {}
+            })
+          ),
         catch: asBrowserError
       }),
       (context) => Effect.promise(() => context.dispose())
@@ -105,7 +113,7 @@ export function renderPage(input: RenderPageOptions): Effect.Effect<RenderedPage
       const page = yield* openPage({
         browserChannel: input.browserChannel,
         headless: input.headless,
-        context: input.userAgent ? { userAgent: input.userAgent } : {}
+        context: omitUndefined({ userAgent: input.userAgent || undefined })
       });
       yield* Effect.tryPromise({
         try: () => page.goto(input.url, { timeout: input.timeoutMs, waitUntil: "commit" }),

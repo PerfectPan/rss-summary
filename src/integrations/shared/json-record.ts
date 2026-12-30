@@ -1,14 +1,26 @@
+import { Option, Schema } from "effect";
+
 const objectCtorString = Function.prototype.toString.call(Object);
+const decodeObject = Schema.decodeUnknownOption(Schema.ObjectKeyword);
+const decodeFinite = Schema.decodeUnknownOption(Schema.Finite);
+// Accept cross-realm boxed String objects via tag check so node:vm strings decode cleanly.
+const boxedStringSchema = Schema.declare(
+  (value): value is string => Object.prototype.toString.call(value) === "[object String]"
+);
+const decodeStringOrFinite = Schema.decodeUnknownOption(
+  Schema.Union([Schema.String, boxedStringSchema, Schema.Finite])
+);
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   // Equivalent plain-object check: `[object Object]`, then a null prototype or a prototype whose constructor is Object.
-  if (value === null || typeof value !== "object") {
+  const obj = decodeObject(value);
+  if (Option.isNone(obj)) {
     return false;
   }
-  if (Object.prototype.toString.call(value) !== "[object Object]") {
+  if (Object.prototype.toString.call(obj.value) !== "[object Object]") {
     return false;
   }
-  const proto: object | null = Object.getPrototypeOf(value);
+  const proto: object | null = Object.getPrototypeOf(obj.value);
   if (proto === null) {
     return true;
   }
@@ -18,33 +30,19 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   );
 }
 
-export function asRecord(value: unknown): Record<string, unknown> {
-  return isPlainObject(value) ? value : {};
+export function toPlainObject(value: unknown): Record<string, unknown> {
+  if (!isPlainObject(value)) {
+    return {};
+  }
+  return value;
 }
 
-export function asRecordOrNull(value: unknown): Record<string, unknown> | null {
+export function toPlainObjectOrNull(value: unknown): Record<string, unknown> | null {
   return isPlainObject(value) ? value : null;
 }
 
-function isObjectLike(value: unknown): value is object {
-  return value !== null && typeof value === "object";
-}
-
-function isStringValue(value: unknown): value is string {
-  // Primitive strings and boxed String objects; arrays are not strings.
-  return (
-    typeof value === "string" ||
-    (isObjectLike(value) && !Array.isArray(value) && Object.prototype.toString.call(value) === "[object String]")
-  );
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  // Finite primitive numbers only, so a boxed Number fails.
-  return typeof value === "number" && Number.isFinite(value);
-}
-
 export function number(value: unknown): number | undefined {
-  return isFiniteNumber(value) ? value : undefined;
+  return Option.getOrUndefined(decodeFinite(value));
 }
 
 function finiteNumberText(value: number): string {
@@ -53,14 +51,15 @@ function finiteNumberText(value: number): string {
 }
 
 export function text(value: unknown): string | undefined {
-  if (isStringValue(value)) {
-    const normalized = value.trim();
-    return normalized === "" ? undefined : normalized;
+  const decoded = decodeStringOrFinite(value);
+  if (Option.isNone(decoded)) {
+    return undefined;
   }
-  if (isFiniteNumber(value)) {
-    return finiteNumberText(value);
+  if (typeof decoded.value === "number") {
+    return finiteNumberText(decoded.value);
   }
-  return undefined;
+  const normalized = String.prototype.valueOf.call(decoded.value).trim();
+  return normalized === "" ? undefined : normalized;
 }
 
 /** Keeps the longer of two optional non-empty strings, preferring `first` on a tie. */

@@ -74,25 +74,25 @@ function publishQueryAudit(query: NewsQueryAuditDraft): NewsQueryAudit {
       error: query.error
     });
   }
-  return {
+  return omitUndefined({
     queryId: rest.queryId,
     query: rest.query,
     intent: rest.intent,
     topicId: rest.topicId,
     topicLabel: rest.topicLabel,
-    status: "ok",
-    ...(rest.logId ? { logId: rest.logId } : {}),
-    ...(rest.provider ? { provider: rest.provider } : {}),
-    ...(rest.searchUsage ? { searchUsage: rest.searchUsage } : {}),
-    ...(rest.fallback ? { fallback: rest.fallback } : {}),
-    ...(rest.providerFallback ? { providerFallback: rest.providerFallback } : {}),
-    ...(rest.mergedSources ? { mergedSources: rest.mergedSources } : {}),
-    ...(receipt ? { grok: receipt } : {}),
+    status: "ok" as const,
+    logId: rest.logId || undefined,
+    provider: rest.provider || undefined,
+    searchUsage: rest.searchUsage || undefined,
+    fallback: rest.fallback || undefined,
+    providerFallback: rest.providerFallback || undefined,
+    mergedSources: rest.mergedSources || undefined,
+    grok: receipt || undefined,
     reportedResultCount: rest.reportedResultCount,
     fetched: rest.fetched,
     accepted: rest.accepted,
     rejected: rest.rejected
-  };
+  });
 }
 
 const nativeReceiptSchema = Schema.Struct({
@@ -130,28 +130,28 @@ function normalizeSettlement(settlement: SearchSettlement): NewsQuerySettlement 
       (page.mergedSources
         ? page.mergedSources.some((source) => source.source === "grok" && source.contributed > 0)
         : page.results.length > 0);
-    const value: NewsQueryPage = {
-      ...(page.provider ? { provider: page.provider } : {}),
-      ...(page.searchUsage ? { searchUsage: page.searchUsage } : {}),
-      ...(page.fallback ? { fallback: page.fallback } : {}),
-      ...(page.providerFallback ? { providerFallback: page.providerFallback } : {}),
-      ...(page.mergedSources ? { mergedSources: page.mergedSources } : {}),
-      ...(page.logId ? { logId: page.logId } : {}),
+    const value: NewsQueryPage = omitUndefined({
+      provider: page.provider || undefined,
+      searchUsage: page.searchUsage || undefined,
+      fallback: page.fallback || undefined,
+      providerFallback: page.providerFallback || undefined,
+      mergedSources: page.mergedSources || undefined,
+      logId: page.logId || undefined,
       resultCount: page.resultCount,
       results: page.results,
-      ...(receipt ? { receipt } : {}),
-      ...(grokContributed ? { modelCompiled: true } : {})
-    };
+      receipt: receipt || undefined,
+      modelCompiled: grokContributed ? (true as const) : undefined
+    });
     return { _tag: "Fulfilled", value };
   }
   const reason = settlement.reason;
   const tagged = isSearchFailure(reason);
   const grokReceipt = tagged && "grok" in reason ? readNativeReceipt(reason.grok) : undefined;
-  const failure: NewsQueryFailure = {
-    ...(tagged ? { code: reason.code } : {}),
+  const failure: NewsQueryFailure = omitUndefined({
+    code: tagged ? reason.code : undefined,
     message: errorText(reason),
-    ...(grokReceipt ? { receipt: grokReceipt } : {})
-  };
+    receipt: grokReceipt || undefined
+  });
   return { _tag: "Rejected", reason: failure };
 }
 

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import type { CheerioAPI } from "cheerio";
 
 import type { WebPageSubscription } from "../../acquisition/index.js";
+import { omitUndefined } from "../../kernel/index.js";
 
 import { decodeSchema } from "../shared/decode.js";
 import { chooseLongerText } from "../shared/json-record.js";
@@ -258,12 +259,12 @@ export function extractGenericWebPageEntries(
   return [...entries.entries()].flatMap(([url, entry]) =>
     entry.title && entry.publishedAt
       ? [
-          {
+          omitUndefined({
             url,
             title: entry.title,
             publishedAt: entry.publishedAt,
-            ...(entry.summary ? { summary: entry.summary } : {})
-          }
+            summary: entry.summary || undefined
+          })
         ]
       : []
   );
@@ -294,12 +295,15 @@ export function addWebPageEntry(
 ): void {
   const existing = entries.get(entry.url);
   if (!existing) {
-    entries.set(entry.url, {
-      url: entry.url,
-      title: entry.title,
-      publishedAt: entry.publishedAt,
-      ...(entry.summary ? { summary: entry.summary } : {})
-    });
+    entries.set(
+      entry.url,
+      omitUndefined({
+        url: entry.url,
+        title: entry.title,
+        publishedAt: entry.publishedAt,
+        summary: entry.summary || undefined
+      })
+    );
     return;
   }
   if (options?.fillMissingSummary && !existing.summary && entry.summary) {

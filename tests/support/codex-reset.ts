@@ -1,3 +1,5 @@
+import { omitUndefined } from "../../src/kernel/index.js";
+
 export const latest = {
   id: "2137338978378641753",
   kind: "reset_completed",
@@ -22,6 +24,6 @@ export const backupPost = (post: typeof latest, author?: string) => ({
   reset_type: "regular",
   announced_at: post.announcedAt,
   text: post.text,
-  source: { type: "x_post", ...(author ? { author } : {}), url: post.source.url }
+  source: omitUndefined({ type: "x_post", author: author || undefined, url: post.source.url })
 });
 export const backupPreview = { ...backupPost(preview), status: "scheduled", scheduled_for: preview.effectiveAt };

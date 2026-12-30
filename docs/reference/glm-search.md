@@ -36,4 +36,4 @@ rss-summary research search --query "TypeScript release" --domains devblogs.micr
 rss-summary research read --url https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/
 ```
 
-上述调研命令仅输出材料，不投递、不更新已读。`RSS_ARTICLE_GLM_FALLBACK=true` 控制订阅文章 Tool 在 `auto` 模式浏览器与 HTTP 均失败后回退 GLM Reader。历史背景见 [初始效果评审](./glm-search-review.md) 与 [最佳实践调研](./news-search-best-practices.md)。
+上述调研命令仅输出材料，不投递、不更新已读。`RSS_ARTICLE_GLM_FALLBACK=true` 控制订阅文章 Tool 在 `auto` 模式浏览器与 HTTP 均失败后回退 GLM Reader。

@@ -1,5 +1,6 @@
 import type { CredibilityTier, Item } from "../../acquisition/index.js";
 import type { SearchResult } from "../../acquisition/index.js";
+import { omitUndefined } from "../../kernel/index.js";
 import { itemFromPublication } from "../shared/search-item.js";
 
 /**
@@ -24,10 +25,10 @@ export function itemFromDoubao(result: SearchResult): Item {
       value: published ?? "",
       precision: published && published.includes("T") ? "instant" : "date"
     },
-    provenance: {
+    provenance: omitUndefined({
       origin: result.url,
-      ...(result.authInfoDescription ? { note: result.authInfoDescription } : {})
-    },
+      note: result.authInfoDescription || undefined
+    }),
     credibility: credibilityForAuthLevel(result.authInfoLevel),
     rankScore: result.rankScore
   });

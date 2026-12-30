@@ -1,7 +1,7 @@
 import { loadFeedState, markDelivered, saveFeedState } from "../../delivery/index.js";
 import { backupResets } from "../../integrations/codex-resets/index.js";
 import { latestGlobal, scheduledResets } from "../../integrations/did-codex-reset/index.js";
-import { resetClient, type ResetPost } from "../../integrations/shared/reset-post.js";
+import { resetClient, type ResetPost } from "../../integrations/shared/index.js";
 import { boundedInteger, parseOffsetMilliseconds } from "../../kernel/index.js";
 import { codexResetStateFile } from "../config/state-root.js";
 

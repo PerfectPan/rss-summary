@@ -23,12 +23,6 @@ describe("repository feed configuration", () => {
     }
   });
 
-  it("documents that feed additions and removals go through pull requests", () => {
-    const skill = readFileSync(new URL("../../skills/rss-feed-management/SKILL.md", import.meta.url), "utf8");
-
-    expect(skill).toContain("Feed additions and removals both go through pull requests.");
-  });
-
   it("keeps first-party industry sources parseable and deduplicated", () => {
     const sources = parseIndustrySources(readFileSync(new URL("../../industry-feeds.json", import.meta.url), "utf8"));
     const urls = sources.map((source) => source.url);

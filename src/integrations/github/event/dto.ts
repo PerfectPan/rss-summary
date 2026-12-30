@@ -1,10 +1,10 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 
 import type { ActivityCardDto } from "../../../acquisition/index.js";
 
 import { ok, type Result } from "../../../kernel/result.js";
 import { decodeSchema, type DecodeFailure } from "../../shared/decode.js";
-import { asRecord } from "../../shared/json-record.js";
+import { toPlainObject } from "../../shared/json-record.js";
 
 const nullable = Schema.NullOr(Schema.Unknown);
 const rawEventSchema = Schema.Struct({
@@ -27,28 +27,29 @@ type RawEvent = {
 
 export type DecodedEvent = ActivityCardDto;
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeNumber = Schema.decodeUnknownOption(Schema.Number);
+
 function asString(value: unknown): string {
-  if (typeof value !== "string") {
-    return "";
-  }
-  return value;
+  return Option.getOrElse(decodeString(value), () => "");
 }
 
 function optionalString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
+  const decoded = decodeString(value);
+  return Option.isSome(decoded) && decoded.value.length > 0 ? decoded.value : undefined;
 }
 
 function optionalNumber(value: unknown): number | undefined {
-  return typeof value === "number" ? value : undefined;
+  return Option.getOrUndefined(decodeNumber(value));
 }
 
 export function cardFromRaw(raw: RawEvent): ActivityCardDto {
   const githubType = asString(raw.type);
-  const payload = asRecord(raw.payload);
-  const repo = asString(asRecord(raw.repo).name);
+  const payload = toPlainObject(raw.payload);
+  const repo = asString(toPlainObject(raw.repo).name);
   const base = {
     id: asString(raw.id),
-    actor: asString(asRecord(raw.actor).login),
+    actor: asString(toPlainObject(raw.actor).login),
     repo,
     createdAt: asString(raw.created_at),
     action: optionalString(payload.action)
@@ -59,7 +60,7 @@ export function cardFromRaw(raw: RawEvent): ActivityCardDto {
   }
 
   if (githubType === "PullRequestEvent") {
-    const pullRequest = asRecord(payload.pull_request);
+    const pullRequest = toPlainObject(payload.pull_request);
     return {
       ...base,
       type: "pull_request",
@@ -72,7 +73,7 @@ export function cardFromRaw(raw: RawEvent): ActivityCardDto {
   }
 
   if (githubType === "ReleaseEvent") {
-    const release = asRecord(payload.release);
+    const release = toPlainObject(payload.release);
     return {
       ...base,
       type: "release",

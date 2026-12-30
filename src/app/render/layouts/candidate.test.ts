@@ -212,4 +212,37 @@ describe("candidate brief", () => {
     expect(renderViewMarkdown(candidateBriefView(common))).not.toContain("Article 8");
     expect(renderViewMarkdown(candidateBriefView({ ...common, summaryLimit: 20 }))).toContain("Article 9");
   });
+
+  it("uses summaryFor callback to supply editorial summaries for featured items", () => {
+    const markdown = renderViewMarkdown(
+      candidateBriefView({
+        header: "# Brief",
+        metadata: "1 update",
+        candidates: [
+          {
+            repo: "rss:https://example.com/article",
+            source: "rss",
+            category: "article",
+            score: 30,
+            actors: ["Example"],
+            eventTypes: ["article"],
+            reasons: [],
+            events: [],
+            label: "Callback article",
+            url: "https://example.com/article",
+            description: "Original excerpt."
+          }
+        ],
+        featuredTitle: "Expanded",
+        compactTitle: "Quick links",
+        emptyMessage: "Empty",
+        pendingMessage: (count) => `${count} pending`,
+        semanticSummaries: true,
+        summaryFor: (candidate) => (candidate.label === "Callback article" ? "Editorial summary text." : undefined)
+      })
+    );
+
+    expect(markdown).toContain("Editorial summary text.");
+    expect(markdown).not.toContain("Original excerpt.");
+  });
 });

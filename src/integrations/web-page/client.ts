@@ -1,11 +1,12 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
-import type { ActivityCardDto, WebPageSubscription } from "../../acquisition/index.js";
+import { WebPage, type ActivityCardDto, type WebPageSubscription } from "../../acquisition/index.js";
 
+import { acquireActivityCard } from "../shared/scoring-trace.js";
+import { asError, provideHttp, timeoutFetch } from "../shared/http.js";
 import { normalizeWebPageEntry } from "./mapper.js";
 import { extractWebPageEntries } from "./sites.js";
-import { asError, provideHttp, timeoutFetch } from "../shared/http.js";
 
 /** @internal */
 export const webHeaders = {
@@ -60,6 +61,7 @@ function fetchHtml(url: string, maxAttempts: number): Effect.Effect<string, Erro
   });
 }
 
+/** @internal */
 export function readWebPageEvents(
   source: WebPageSubscription,
   options: WebPageOptions = {}
@@ -77,3 +79,8 @@ export function readWebPageEvents(
     return entries.map((entry) => normalizeWebPageEntry(entry, source));
   }).pipe((effect) => provideHttp(effect, fetchImpl));
 }
+
+export const WebPageLive = (options: WebPageOptions = {}): Layer.Layer<WebPage> =>
+  Layer.succeed(WebPage, {
+    getEvents: (source) => Effect.map(readWebPageEvents(source, options), (cards) => cards.map(acquireActivityCard))
+  });

@@ -1,3 +1,5 @@
+import { Option, Schema } from "effect";
+
 import type { Acquired, ActivityCardDto, ActivityType } from "../../../acquisition/index.js";
 
 import { itemFromGitHubCard } from "../../shared/activity-card.js";
@@ -142,9 +144,10 @@ function fallbackId(cardType: string, repo: string | undefined, createdAt: strin
   return `github-home:${cardType}:${repo ?? "unknown"}:${createdAt}`;
 }
 
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+
 function stringField(record: Record<string, unknown> | null, key: string): string {
-  const value = record?.[key];
-  return typeof value === "string" ? value : "";
+  return Option.getOrElse(decodeString(record?.[key]), () => "");
 }
 
 /** @internal */

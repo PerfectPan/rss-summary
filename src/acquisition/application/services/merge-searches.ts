@@ -1,12 +1,8 @@
 import { Effect } from "effect";
 
 import { canonicalizeUrl } from "../../../kernel/index.js";
-import {
-  isSearchFailure,
-  type MergedSearchSource,
-  type SearchPage,
-  type SearchResult
-} from "../../domain/search/index.js";
+import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
+import type { MergedSearchSource, SearchPage, SearchResult } from "../../domain/search/index.js";
 import type { ProviderSearch } from "./with-fallback.js";
 
 export type SearchSource = {

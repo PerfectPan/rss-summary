@@ -1,10 +1,10 @@
-import he from "he";
+import { decode } from "he";
 
 import type { Acquired, ActivityCardDto } from "../../acquisition/index.js";
 import type { FeedSubscription } from "../../acquisition/index.js";
 
 import { publicationAcquired } from "../shared/activity-card.js";
-import { asRecord, chooseLongerText } from "../shared/json-record.js";
+import { chooseLongerText, toPlainObject } from "../shared/json-record.js";
 import { text, xmlChildren, xmlFeed, type XmlRecord } from "./dto.js";
 
 function hostIsAcademic(value: string | undefined): boolean {
@@ -76,7 +76,7 @@ function cleanSummary(value: string | undefined): string | undefined {
     .trim();
   // Match web-page/dto.ts summary cap so full-article <content:encoded> feeds
   // (e.g. METR's 700KB reports) cannot overflow downstream editorial inputs.
-  const cleaned = cleanBoilerplate(he.decode(stripped));
+  const cleaned = cleanBoilerplate(decode(stripped));
   return cleaned ? Array.from(cleaned).slice(0, MAX_SUMMARY_LENGTH).join("").trim() || undefined : undefined;
 }
 
@@ -112,7 +112,7 @@ function normalizeDate(value: string | undefined, now: Date): string {
 function atomLink(value: unknown): string | undefined {
   const links = xmlChildren(value);
   const alternate = links
-    .map((link) => asRecord(link))
+    .map((link) => toPlainObject(link))
     .find((link) => text(link["@_rel"]) === "alternate" || !text(link["@_rel"]));
   return text(alternate?.["@_href"]) ?? text(value);
 }

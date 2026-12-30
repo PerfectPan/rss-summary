@@ -11,9 +11,9 @@ import {
   type ActivityCardDto,
   type RepositoryMetadata
 } from "../../../acquisition/index.js";
-import { type CandidateProject } from "../../../editorial/index.js";
+import type { CandidateProject } from "../../../editorial/index.js";
 import type { DigestDocument } from "./output.js";
-import { errorMessage, isWithinEventWindow, resolveEventWindow } from "../../../kernel/index.js";
+import { errorMessage, isWithinEventWindow, omitUndefined, resolveEventWindow } from "../../../kernel/index.js";
 import {
   FeedStateStore,
   filterUndelivered,
@@ -154,7 +154,7 @@ function collectDigest(
 
     return yield* Effect.try({
       try: () => {
-        const eventWindow = resolveEventWindow(config);
+        const eventWindow = resolveEventWindow(config, new Date());
         const acquired = [...githubEvents, ...rssEvents].filter((entry) =>
           isWithinEventWindow(entry.card, eventWindow)
         );
@@ -176,14 +176,18 @@ function collectDigest(
           windowLabel: eventWindow.label,
           candidates
         };
-        const githubSource: RunSourceResult = {
+        const githubSource: RunSourceResult = omitUndefined({
           id: config.githubFeedSource,
-          kind: config.githubFeedSource === "home" ? "github-home" : "github-events",
+          kind: config.githubFeedSource === "home" ? ("github-home" as const) : ("github-events" as const),
           name: config.githubFeedSource === "home" ? "GitHub Home" : "GitHub received events",
-          status: config.rssOnly ? "skipped" : githubResult._tag === "Success" ? "ok" : "failed",
+          status: config.rssOnly
+            ? ("skipped" as const)
+            : githubResult._tag === "Success"
+              ? ("ok" as const)
+              : ("failed" as const),
           itemCount: githubEvents.length,
-          ...(githubResult._tag === "Failure" ? { error: errorMessage(githubResult.failure) } : {})
-        };
+          error: githubResult._tag === "Failure" ? errorMessage(githubResult.failure) : undefined
+        });
         const selectedSet = new Set(candidates);
         const researchSet = new Set(allCandidates);
         const audit: RunAudit = {

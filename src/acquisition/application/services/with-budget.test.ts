@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { withBudget, type BudgetDriver } from "./with-budget.js";
 import { cacheablePage } from "../../domain/budget/index.js";
-import { normalizeProvider } from "../../../integrations/grok/identity.js";
+import { normalizeProvider } from "../../../integrations/grok/index.js";
 import { SearchBudget, type BudgetLimits, type CachedPage } from "../../domain/budget/index.js";
 import { NewsSearchError, type SearchInput, type SearchPage } from "../../domain/search/index.js";
 

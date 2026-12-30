@@ -39,8 +39,11 @@ function itemFromGrok(result: SearchResult): Item {
   });
 }
 
+const decodeNonNegativeFinite = Schema.decodeUnknownOption(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)));
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+
 function nonNegativeNumber(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+  return Option.getOrUndefined(decodeNonNegativeFinite(value));
 }
 
 const ALLOWED_X_HOSTS = ["x.com", "twitter.com", "www.x.com", "www.twitter.com"];
@@ -86,8 +89,9 @@ function collectGrokStreamState(stream: string): {
     if (nativeCall || isNativeUpdate(event, calls)) {
       finalText = "";
     }
-    if (event.type === "text" && typeof event.data === "string") {
-      finalText += event.data;
+    const textData = event.type === "text" ? decodeString(event.data) : Option.none();
+    if (Option.isSome(textData)) {
+      finalText += textData.value;
     }
     if (event.type === "end") {
       end = event;
@@ -162,7 +166,10 @@ function buildGrokAudit(
   end: Record<string, unknown>,
   rejectedResults: number
 ): GrokSearchAudit {
-  const usage = isPlainObject(end.usage) ? end.usage : {};
+  let usage: Record<string, unknown> = {};
+  if (isPlainObject(end.usage)) {
+    usage = end.usage;
+  }
   return {
     nativeTools: [...nativeTools],
     nativeCallCount: calls.size,

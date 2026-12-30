@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 
 import { SearchProvider, type SearchInput, type SearchPage } from "../../../acquisition/index.js";
+import { omitUndefined } from "../../../kernel/index.js";
 
 import { callMcpTool } from "../mcp-client.js";
 import { allowedSearchDomains } from "../public-url.js";
@@ -48,13 +49,13 @@ export class GlmSearchClient {
         toolFailedMessage: "GLM search tool failed."
       },
       "web_search_prime",
-      {
+      omitUndefined({
         search_query: query.trim(),
         location,
-        ...(allowed.length === 1 ? { search_domain_filter: allowed[0] } : {}),
+        search_domain_filter: allowed.length === 1 ? allowed[0] : undefined,
         content_size: "medium",
         search_recency_filter: recency
-      }
+      })
     );
     const parsed = parseGlmSearchResults(value, allowed);
     observe?.({ rawResults: parsed.rawResults, domainRejected: parsed.domainRejected });

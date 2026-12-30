@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { IndustryBriefDocument } from "../../products/shared/industry.js";
-import { industryView, renderJsonIndustryBrief } from "./industry.js";
+import { industryView, renderJsonIndustryBrief, type IndustryBriefViewDocument } from "./industry.js";
 import { renderViewMarkdown } from "../markdown.js";
 
 describe("industry brief render", () => {
   it("renders the card header and ranked candidates", () => {
-    const document: IndustryBriefDocument = {
+    const document: IndustryBriefViewDocument = {
       generatedAt: "2026-08-09T01:00:00.000Z",
       windowLabel: "2026-08-09 +08:00",
       candidates: [
@@ -46,7 +45,7 @@ describe("industry brief render", () => {
   });
 
   it("keeps unresearched papers out of Markdown while exposing them as JSON", () => {
-    const document: IndustryBriefDocument = {
+    const document: IndustryBriefViewDocument = {
       generatedAt: "2026-08-09T01:00:00.000Z",
       candidates: [
         {

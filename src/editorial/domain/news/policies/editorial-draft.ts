@@ -113,27 +113,35 @@ function validateSourceName(sourceName: string): Pick<NewsEditorialIssue, "reaso
   return checkChineseScript(sourceName, "sourceName", 1, 0);
 }
 
+export type DecodedNewsDraftItem =
+  | {
+      readonly kind: "item";
+      readonly topicId?: string;
+      readonly headline?: string;
+      readonly summary?: string;
+      readonly sourceName?: string;
+      readonly refs?: readonly string[];
+    }
+  | { readonly kind: "invalid" };
+
+export type DecodedNewsDraft =
+  | { readonly kind: "array"; readonly entries: readonly DecodedNewsDraftItem[] }
+  | { readonly kind: "invalid" };
+
 function validateNewsItem(
-  entry: unknown,
+  entry: DecodedNewsDraftItem,
   index: number,
   knownEvidence: ReadonlySet<string>,
   enabledTopics: ReadonlyMap<string, number>
 ): { item: NewsEditorialItem } | { issue: NewsEditorialIssue } {
-  if (entry === null || typeof entry !== "object") {
+  if (entry.kind !== "item") {
     return { issue: { index, refs: [], reason: "invalid-item", message: "editorial item must be an object" } };
   }
-  const rawTopicId = "topicId" in entry ? entry.topicId : undefined;
-  const rawHeadline = "headline" in entry ? entry.headline : undefined;
-  const rawSummary = "summary" in entry ? entry.summary : undefined;
-  const rawSourceName = "sourceName" in entry ? entry.sourceName : undefined;
-  const rawRefs = "refs" in entry ? entry.refs : undefined;
-  const topicId = typeof rawTopicId === "string" ? rawTopicId.trim() : "";
-  const headline = typeof rawHeadline === "string" ? rawHeadline.trim() : "";
-  const summary = typeof rawSummary === "string" ? rawSummary.trim() : "";
-  const sourceName = typeof rawSourceName === "string" ? rawSourceName.trim() : "";
-  const refs = Array.isArray(rawRefs)
-    ? [...new Set(rawRefs.filter((ref): ref is string => typeof ref === "string" && ref.trim() !== ""))]
-    : [];
+  const topicId = entry.topicId === undefined ? "" : entry.topicId.trim();
+  const headline = entry.headline === undefined ? "" : entry.headline.trim();
+  const summary = entry.summary === undefined ? "" : entry.summary.trim();
+  const sourceName = entry.sourceName === undefined ? "" : entry.sourceName.trim();
+  const refs = entry.refs ? [...new Set(entry.refs.filter((ref) => ref.trim() !== ""))] : [];
 
   if (!enabledTopics.has(topicId)) {
     return { issue: { index, refs, reason: "invalid-topic", message: `invalid or disabled topicId: ${topicId}` } };
@@ -179,12 +187,12 @@ function draftIssue(
 }
 
 /** Validate a Simplified-Chinese editorial news draft against collected evidence and topic quotas. */
-export function validateNewsEditorialDraft(
-  value: unknown,
+export function validateNewsEditorialDraftEntries(
+  draft: DecodedNewsDraft,
   evidence: readonly NewsEvidence[],
   topics: readonly Pick<NewsTopic, "id" | "maxItems" | "enabled">[]
 ): NewsEditorialValidation {
-  if (!Array.isArray(value)) {
+  if (draft.kind !== "array") {
     return {
       items: [],
       issues: [draftIssue(-1, [], "invalid-draft", "editorial output must be an array")]
@@ -198,8 +206,7 @@ export function validateNewsEditorialDraft(
   const usedRefs = new Set<string>();
   const topicCounts = new Map<string, number>();
 
-  const entries: readonly unknown[] = value;
-  for (const [index, entry] of entries.entries()) {
+  for (const [index, entry] of draft.entries.entries()) {
     const validated = validateNewsItem(entry, index, knownEvidence, enabledTopics);
     if ("issue" in validated) {
       issues.push(validated.issue);

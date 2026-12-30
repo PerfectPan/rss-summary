@@ -1,10 +1,11 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
-import type { ActivityCardDto, FeedSubscription } from "../../acquisition/index.js";
+import { RssFeed, type ActivityCardDto, type FeedSubscription } from "../../acquisition/index.js";
 
-import { parseFeedXml } from "./mapper.js";
+import { acquireActivityCard } from "../shared/scoring-trace.js";
 import { asError, provideHttp, timeoutFetch } from "../shared/http.js";
+import { parseFeedXml } from "./mapper.js";
 
 /** @internal */
 export const rssHeaders = {
@@ -17,6 +18,7 @@ export type RssFeedOptions = {
   timeoutMs?: number;
 };
 
+/** @internal */
 export function readFeedEvents(
   feed: FeedSubscription,
   options: RssFeedOptions = {}
@@ -33,3 +35,8 @@ export function readFeedEvents(
     return parseFeedXml(xml, feed, new Date());
   }).pipe((effect) => provideHttp(effect, fetchImpl));
 }
+
+export const RssFeedLive = (options: RssFeedOptions = {}): Layer.Layer<RssFeed> =>
+  Layer.succeed(RssFeed, {
+    getFeedEvents: (feed) => Effect.map(readFeedEvents(feed, options), (cards) => cards.map(acquireActivityCard))
+  });

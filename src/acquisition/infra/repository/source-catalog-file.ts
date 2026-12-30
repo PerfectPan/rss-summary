@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 
+import { layer as NodeFileSystemLive } from "@effect/platform-node/NodeFileSystem";
 import { Effect, FileSystem, Layer, PlatformError } from "effect";
 
 import { formatFeedSubscriptions } from "../../domain/source/services/catalog.js";
@@ -15,7 +16,7 @@ function asFileError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-export const SourceCatalogFileLive = Layer.effect(
+const SourceCatalogFileLive = Layer.effect(
   SourceCatalogStore,
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -36,4 +37,8 @@ export const SourceCatalogFileLive = Layer.effect(
       ).pipe(Effect.mapError(asFileError));
     return { loadFeeds, saveFeeds };
   })
+);
+
+export const SourceCatalogStoreLive: Layer.Layer<SourceCatalogStore> = SourceCatalogFileLive.pipe(
+  Layer.provide(NodeFileSystemLive)
 );

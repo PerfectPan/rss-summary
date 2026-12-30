@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { SourceCatalogStore } from "../ports.js";
 import { addCatalogFeed, listCatalogFeeds, removeCatalogFeed } from "./manage-source-catalog.js";
-import { SourceCatalogStoreLive } from "../../infra/factories/live.js";
+import { SourceCatalogStoreLive } from "../../infra/repository/source-catalog-file.js";
 
 const directories: string[] = [];
 

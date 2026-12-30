@@ -1,18 +1,22 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { withBudget, type BudgetDriver } from "../../src/acquisition/application/services/with-budget.js";
-import { searchWithRetry } from "../../src/acquisition/application/services/with-retry.js";
-import { cacheablePage, presentCachedPage } from "../../src/acquisition/domain/budget/index.js";
-import { normalizeProvider } from "../../src/integrations/grok/identity.js";
-import { omitUndefined } from "../../src/kernel/index.js";
 import {
+  cacheablePage,
+  NewsSearchError,
+  presentCachedPage,
   SearchBudget,
+  searchWithRetry,
+  withBudget,
+  type BudgetDriver,
   type BudgetLimits,
   type BudgetState,
-  type CachedPage
-} from "../../src/acquisition/domain/budget/index.js";
-import { NewsSearchError, type SearchInput, type SearchPage } from "../../src/acquisition/domain/search/index.js";
+  type CachedPage,
+  type SearchInput,
+  type SearchPage
+} from "../../src/acquisition/index.js";
+import { normalizeProvider } from "../../src/integrations/grok/index.js";
+import { omitUndefined } from "../../src/kernel/index.js";
 
 /**
  * One contract for every SearchProvider.
@@ -85,7 +89,7 @@ function memoryDriver(dailyLimit: number, cacheable: boolean): BudgetDriver {
     presentCache: presentCachedPage,
     decodePage: (page) =>
       omitUndefined({
-        ...(page.provider === "doubao" || page.provider === "grok" ? { provider: page.provider } : {}),
+        provider: page.provider === "doubao" || page.provider === "grok" ? page.provider : undefined,
         logId: page.logId,
         resultCount: page.resultCount,
         timeCostMs: page.timeCostMs,

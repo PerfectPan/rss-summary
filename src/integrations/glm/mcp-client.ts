@@ -1,4 +1,15 @@
-import { asRecord } from "../shared/json-record.js";
+import { Option, Schema } from "effect";
+
+import { toPlainObject } from "../shared/json-record.js";
+
+const decodeUnknownArray = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+const decodeString = Schema.decodeUnknownOption(Schema.String);
+const decodeTextBlock = Schema.decodeUnknownOption(
+  Schema.Struct({
+    type: Schema.Literal("text"),
+    text: Schema.String
+  })
+);
 
 /**
  * The single MCP transport for GLM's endpoints: session initialization, the
@@ -29,7 +40,7 @@ function consumeSseEvents(buffer: string, id: number): { message: Record<string,
     if (!data) {
       continue;
     }
-    const message = asRecord(JSON.parse(data));
+    const message = toPlainObject(JSON.parse(data));
     if (message.id === id) {
       return { message, rest };
     }
@@ -66,7 +77,7 @@ async function readMessage(response: Response, id: number): Promise<Record<strin
       }
     }
     if (!sse) {
-      const message = asRecord(JSON.parse(buffer));
+      const message = toPlainObject(JSON.parse(buffer));
       if (message.id === id) {
         return message;
       }
@@ -124,7 +135,7 @@ export async function callMcpTool(
     if (message.error) {
       throw new Error("GLM MCP rejected the request.");
     }
-    return asRecord(message.result);
+    return toPlainObject(message.result);
   };
   const initialized = await request(
     "initialize",
@@ -144,16 +155,27 @@ export async function callMcpTool(
   if (result.isError) {
     throw new Error(options.toolFailedMessage);
   }
-  const blocks = Array.isArray(result.content) ? result.content : [];
-  const block = blocks.map(asRecord).find((item) => item.type === "text" && typeof item.text === "string");
-  if (!block) {
+  const blocks = Option.getOrElse(decodeUnknownArray(result.content), () => []);
+  let textPayload: string | undefined;
+  for (const candidate of blocks) {
+    const block = decodeTextBlock(toPlainObject(candidate));
+    if (Option.isSome(block)) {
+      textPayload = block.value.text;
+      break;
+    }
+  }
+  if (textPayload === undefined) {
     throw new Error("GLM MCP returned no text result.");
   }
   // These endpoints currently wrap the payload in multiple JSON strings.
-  let value: unknown = block.text;
+  let value: unknown = textPayload;
   try {
-    for (let depth = 0; depth < 4 && typeof value === "string"; depth++) {
-      value = JSON.parse(value);
+    for (let depth = 0; depth < 4; depth++) {
+      const wrapped = decodeString(value);
+      if (Option.isNone(wrapped)) {
+        break;
+      }
+      value = JSON.parse(wrapped.value);
     }
   } catch {
     throw new Error("GLM MCP returned invalid tool JSON.");

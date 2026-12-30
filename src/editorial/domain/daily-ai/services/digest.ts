@@ -2,7 +2,7 @@ import { canonicalizeUrl } from "../../../../kernel/text.js";
 import { isSameEntityEvent } from "../../identity/index.js";
 import type { CandidateProject } from "../../subscription/index.js";
 import { DailyAiDraftValidationError } from "../errors/daily-ai-draft.js";
-import { validateEditorialDraft } from "../policies/editorial-draft.js";
+import { validateEditorialDraftEntries, type DecodedDailyAiDraft } from "../policies/editorial-draft.js";
 import {
   cleanDailyAiTitle,
   type DailyAiDecision,
@@ -54,7 +54,10 @@ function normalizeEvidence(input: DailyAiEvidence[]): DailyAiEvidence[] {
   });
 }
 
-export function buildDailyAiDigest(inputEvidence: DailyAiEvidence[], options: { draft?: unknown } = {}): DailyAiDigest {
+export function buildDailyAiDigestFromDraft(
+  inputEvidence: DailyAiEvidence[],
+  options: { draft?: DecodedDailyAiDraft } = {}
+): DailyAiDigest {
   const evidence = normalizeEvidence(inputEvidence);
   const groups: DailyAiEvidence[][] = [];
   const decisions: DailyAiDecision[] = [];
@@ -75,7 +78,7 @@ export function buildDailyAiDigest(inputEvidence: DailyAiEvidence[], options: { 
   let items: DailyAiEditorialItem[] = [];
   let editorialIssues: DailyAiEditorialIssue[] = [];
   if (options.draft !== undefined) {
-    const validation = validateEditorialDraft(options.draft, evidence);
+    const validation = validateEditorialDraftEntries(options.draft, evidence);
     items = validation.items;
     editorialIssues = validation.issues;
     if (items.length === 0 && editorialIssues.length > 0) {
