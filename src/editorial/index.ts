@@ -22,7 +22,7 @@ export {
 } from "./domain/evidence/adapters/validation.js";
 /** @internal */
 export { validateSubscriptionEditorialDraft } from "./domain/evidence/adapters/validation.js";
-export { excludeSubscriptionResearchFailures, subscriptionSummaryMaxLength } from "./domain/evidence/index.js";
+export { excludeUnverifiedSubscriptionResearch, subscriptionSummaryMaxLength } from "./domain/evidence/index.js";
 export type { SubscriptionEvidence } from "./domain/evidence/index.js";
 export {
   applyEditorialSelectionToAudit,
@@ -57,9 +57,12 @@ export {
   projectNewsEvidencePool,
   projectNewsHit,
   publicationFitsWindow,
-  resolveNewsEditionWindow,
-  selectNewsStoriesWithAudit
+  resolveNewsBriefWindow,
+  selectNewsStoriesWithAudit,
+  validateNewsCatchUpWindow
 } from "./domain/news/index.js";
+/** @internal */
+export { resolveNewsEditionWindow } from "./domain/news/index.js";
 export type { DomainNewsTopic, DomainNewsTopicQuery } from "./domain/news/index.js";
 export type { NewsAuditRequest, NewsSourceStatus } from "./domain/news/index.js";
 export { buildNewsAudit, summarizeNewsSources } from "./domain/news/index.js";

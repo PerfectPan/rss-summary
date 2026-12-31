@@ -14,8 +14,9 @@ import {
 import {
   buildNewsStoriesWithAudit,
   projectNewsHit,
-  resolveNewsEditionWindow,
+  resolveNewsBriefWindow,
   selectNewsStoriesWithAudit,
+  validateNewsCatchUpWindow,
   type NewsBriefEdition,
   type NewsStory,
   type SelectedNewsStory
@@ -24,7 +25,7 @@ import type { GlmResearch } from "../../../integrations/glm/index.js";
 import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
 import { Option, Schema } from "effect";
 
-import { calendarDayAtOffset, canonicalizeUrl } from "../../../kernel/index.js";
+import { canonicalizeUrl } from "../../../kernel/index.js";
 import type { NewsSearchRequest } from "./hybrid.js";
 import {
   buildNewsAudit,
@@ -131,10 +132,7 @@ function parseInput(value: unknown): RivusNewsBriefInput {
     if (Option.isNone(decodedSince) || !Number.isFinite(Date.parse(decodedSince.value))) {
       throw new Error("since must be an ISO date-time.");
     }
-    const duration = Date.parse(occurrence.value) - Date.parse(decodedSince.value);
-    if (!(duration > 0 && duration <= 72 * 3_600_000)) {
-      throw new Error("Catch-up window must be within 72 hours of occurrence.");
-    }
+    validateNewsCatchUpWindow(Date.parse(decodedSince.value), Date.parse(occurrence.value));
     since = decodedSince.value;
   }
   let reportedUrls: string[] | undefined;
@@ -155,15 +153,16 @@ function parseInput(value: unknown): RivusNewsBriefInput {
 }
 
 function resolveBriefWindow(input: RivusNewsBriefInput, timezoneOffset: string) {
-  const base = input.since
-    ? {
-        day: calendarDayAtOffset(input.occurrence, timezoneOffset),
-        since: Date.parse(input.since),
-        until: Date.parse(input.occurrence),
-        label: `${input.since}–${input.occurrence}（补采）`,
-        timezoneOffset
-      }
-    : resolveNewsEditionWindow(input.occurrence, timezoneOffset, input.edition);
+  const base = resolveNewsBriefWindow(
+    {
+      edition: input.edition,
+      until: Date.parse(input.occurrence),
+      occurrenceLabel: input.occurrence,
+      since: input.since === undefined ? undefined : Date.parse(input.since),
+      sinceLabel: input.since
+    },
+    timezoneOffset
+  );
   return { ...base, reportedUrls: input.reportedUrls };
 }
 

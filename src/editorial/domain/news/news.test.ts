@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { NewsDraftValidationError, projectNewsEvidencePool, resolveNewsEditionWindow, type NewsStory } from "./news.js";
+import {
+  NewsDraftValidationError,
+  projectNewsEvidencePool,
+  resolveNewsBriefWindow,
+  resolveNewsEditionWindow,
+  validateNewsCatchUpWindow,
+  type NewsStory
+} from "./news.js";
 
 function story(overrides: Partial<NewsStory> = {}): NewsStory {
   return {
@@ -45,26 +52,56 @@ describe("NewsDraftValidationError", () => {
 
 describe("resolveNewsEditionWindow", () => {
   it("resolves non-overlapping noon and evening windows and rejects invalid or early occurrences", () => {
-    expect(resolveNewsEditionWindow("2026-07-29T04:30:00.000Z", "+08:00", "noon")).toEqual({
+    expect(resolveNewsEditionWindow(Date.parse("2026-07-29T04:30:00.000Z"), "+08:00", "noon")).toEqual({
       day: "2026-07-29",
       since: Date.parse("2026-07-29T00:00:00+08:00"),
       until: Date.parse("2026-07-29T12:30:00+08:00"),
       label: "00:00–12:30",
       timezoneOffset: "+08:00"
     });
-    expect(resolveNewsEditionWindow("2026-07-29T11:00:00.000Z", "+08:00", "evening")).toEqual({
+    expect(resolveNewsEditionWindow(Date.parse("2026-07-29T11:00:00.000Z"), "+08:00", "evening")).toEqual({
       day: "2026-07-29",
       since: Date.parse("2026-07-29T12:30:00+08:00"),
       until: Date.parse("2026-07-29T19:00:00+08:00"),
       label: "12:30–19:00",
       timezoneOffset: "+08:00"
     });
-    expect(() => resolveNewsEditionWindow("not-a-date", "+08:00", "noon")).toThrow(
+    expect(() => resolveNewsEditionWindow(Number.NaN, "+08:00", "noon")).toThrow(
       "occurrence must be a valid date-time."
     );
-    expect(() => resolveNewsEditionWindow("2026-07-29T04:00:00.000Z", "+08:00", "evening")).toThrow(
+    expect(() => resolveNewsEditionWindow(Date.parse("2026-07-29T04:00:00.000Z"), "+08:00", "evening")).toThrow(
       "evening news occurrence is earlier than its delivery window."
     );
+  });
+
+  it("enforces the 72-hour catch-up window boundary and label format", () => {
+    const until = Date.parse("2026-07-29T11:00:00.000Z");
+    const exactLimit = until - 72 * 3_600_000;
+    expect(() => validateNewsCatchUpWindow(exactLimit, until)).not.toThrow();
+    expect(() => validateNewsCatchUpWindow(exactLimit - 1, until)).toThrow(
+      "Catch-up window must be within 72 hours of occurrence."
+    );
+    expect(() => validateNewsCatchUpWindow(until, until)).toThrow(
+      "Catch-up window must be within 72 hours of occurrence."
+    );
+    expect(
+      resolveNewsBriefWindow(
+        {
+          edition: "evening",
+          until,
+          occurrenceLabel: "2026-07-29T11:00:00.000Z",
+          since: exactLimit,
+          sinceLabel: "2026-07-26T11:00:00.000Z"
+        },
+        "+08:00"
+      )
+    ).toEqual({
+      day: "2026-07-29",
+      since: exactLimit,
+      until,
+      label: "2026-07-26T11:00:00.000Z–2026-07-29T11:00:00.000Z（补采）",
+      timezoneOffset: "+08:00"
+    });
   });
 });
 

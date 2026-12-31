@@ -1,4 +1,4 @@
-import { calendarDayAtOffset, parseOffsetMilliseconds } from "../../../kernel/index.js";
+import { parseOffsetMilliseconds } from "../../../kernel/index.js";
 
 export const dailyAiCategories = [
   "概览/要闻",
@@ -143,14 +143,14 @@ function formatWindowLabel(since: number, until: number, timezoneOffset: string)
   return `${formatInstant(since, timezoneOffset)}–${formatInstant(until, timezoneOffset)} ${timezoneOffset}`;
 }
 
-export function resolveDailyAiWindow(occurrence: string, timezoneOffset: string): DailyAiWindow {
-  const until = Date.parse(occurrence);
+export function resolveDailyAiWindow(until: number, timezoneOffset: string): DailyAiWindow {
   if (!Number.isFinite(until)) {
     throw new Error("occurrence must be a valid date-time.");
   }
+  const offsetMs = parseOffsetMilliseconds(timezoneOffset);
   const since = until - 24 * 60 * 60 * 1000;
   return {
-    day: calendarDayAtOffset(occurrence, timezoneOffset),
+    day: new Date(until + offsetMs).toISOString().slice(0, 10),
     since,
     until,
     window: {
@@ -161,9 +161,8 @@ export function resolveDailyAiWindow(occurrence: string, timezoneOffset: string)
   };
 }
 
-export function isWithinDailyAiWindow(publishedAt: string, since: number, until: number): boolean {
-  const instant = Date.parse(publishedAt);
-  return Number.isFinite(instant) && instant >= since && instant < until;
+export function isWithinDailyAiWindow(publishedInstant: number, since: number, until: number): boolean {
+  return Number.isFinite(publishedInstant) && publishedInstant >= since && publishedInstant < until;
 }
 
 export function xPostEvidence(posts: readonly DailyAiXPost[]): DailyAiEvidence[] {

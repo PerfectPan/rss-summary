@@ -31,27 +31,28 @@ describe("Daily AI editorial domain", () => {
   });
 
   it("resolves rolling 24-hour windows and formats labels at the configured offset", () => {
-    const resolved = resolveDailyAiWindow("2026-08-11T01:10:00.000Z", "+08:00");
+    const until = Date.parse("2026-08-11T01:10:00.000Z");
+    const resolved = resolveDailyAiWindow(until, "+08:00");
     expect(resolved).toEqual({
       day: "2026-08-11",
       since: Date.parse("2026-08-10T01:10:00.000Z"),
-      until: Date.parse("2026-08-11T01:10:00.000Z"),
+      until,
       window: {
         since: "2026-08-10T01:10:00.000Z",
         until: "2026-08-11T01:10:00.000Z"
       },
       windowLabel: "2026-08-10 09:10–2026-08-11 09:10 +08:00"
     });
-    expect(() => resolveDailyAiWindow("invalid", "+08:00")).toThrow("occurrence must be a valid date-time.");
+    expect(() => resolveDailyAiWindow(Number.NaN, "+08:00")).toThrow("occurrence must be a valid date-time.");
   });
 
   it("checks half-open window membership and rejects invalid timestamps", () => {
     const since = Date.parse("2026-08-10T01:00:00.000Z");
     const until = Date.parse("2026-08-11T01:00:00.000Z");
-    expect(isWithinDailyAiWindow("2026-08-10T01:00:00.000Z", since, until)).toBe(true);
-    expect(isWithinDailyAiWindow("2026-08-10T00:59:59.999Z", since, until)).toBe(false);
-    expect(isWithinDailyAiWindow("2026-08-11T01:00:00.000Z", since, until)).toBe(false);
-    expect(isWithinDailyAiWindow("not-a-date", since, until)).toBe(false);
+    expect(isWithinDailyAiWindow(Date.parse("2026-08-10T01:00:00.000Z"), since, until)).toBe(true);
+    expect(isWithinDailyAiWindow(Date.parse("2026-08-10T00:59:59.999Z"), since, until)).toBe(false);
+    expect(isWithinDailyAiWindow(Date.parse("2026-08-11T01:00:00.000Z"), since, until)).toBe(false);
+    expect(isWithinDailyAiWindow(Number.NaN, since, until)).toBe(false);
   });
 
   it("maps X posts into unverified evidence with cleaned titles and Grok attribution", () => {

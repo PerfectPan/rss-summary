@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { RunAudit } from "../../../delivery/index.js";
 import {
   applyEditorialSelectionToAudit,
-  excludeSubscriptionResearchFailures,
+  excludeUnverifiedSubscriptionResearch,
   subscriptionSummaryMaxLength,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft,
@@ -228,23 +228,12 @@ export function createRivusSubscriptionExecutor(
     const evidence = buildSubscriptionEvidence(collected.document);
     const selection = validateSubscriptionSelectionDraft(input.selection, evidence);
     const research = validateSubscriptionResearch(input.research, evidence);
-    const researchedRefs = new Set(research.map((item) => item.ref));
-    const missingResearchRefs = new Set(
-      evidence
-        .filter(
-          (item) =>
-            item.summaryPolicy === "required" && selection.selectedRefs.has(item.id) && !researchedRefs.has(item.id)
-        )
-        .map((item) => item.id)
-    );
-    const effectiveSelection = excludeSubscriptionResearchFailures(
+    const { effectiveSelection, effectiveResearch } = excludeUnverifiedSubscriptionResearch(
+      evidence,
       selection,
-      new Set([...research.filter((item) => item.status === "failed").map((item) => item.ref), ...missingResearchRefs])
+      research
     );
     const selectedDocument = applySubscriptionSelection(collected.document, effectiveSelection);
-    const effectiveResearch = research.filter(
-      (item) => item.status === "ok" && effectiveSelection.selectedRefs.has(item.ref)
-    );
     const editorial = buildSubscriptionEditorial(selectedDocument, input.draft, effectiveResearch);
     const document = collected.day ? { ...selectedDocument, displayDate: collected.day } : selectedDocument;
     const paperCandidateCount = document.candidates.filter((candidate) => candidate.category === "paper").length;

@@ -1,10 +1,5 @@
 import type { CredibilityMethod, CredibilityTier, SearchHitFields } from "../../../acquisition/index.js";
-import {
-  calendarDayAtOffset,
-  omitUndefined,
-  parseOffsetMilliseconds,
-  startOfCalendarDay
-} from "../../../kernel/index.js";
+import { omitUndefined, parseOffsetMilliseconds, startOfCalendarDay } from "../../../kernel/index.js";
 import { normalizeNewsSourceName } from "./news-quality.js";
 
 export type NewsSourcePolicy = "authoritative" | "official" | "news";
@@ -252,16 +247,29 @@ function timeAtOffset(instant: number, timezoneOffset: string): string {
   return shifted.toISOString().slice(11, 16);
 }
 
+const maxCatchUpWindowMs = 72 * 3_600_000;
+
+function dayAtOffset(instant: number, timezoneOffset: string): string {
+  return new Date(instant + parseOffsetMilliseconds(timezoneOffset)).toISOString().slice(0, 10);
+}
+
+export function validateNewsCatchUpWindow(since: number, until: number): void {
+  const duration = until - since;
+  if (!(duration > 0 && duration <= maxCatchUpWindowMs)) {
+    throw new Error("Catch-up window must be within 72 hours of occurrence.");
+  }
+}
+
+/** @internal */
 export function resolveNewsEditionWindow(
-  occurrence: string,
+  until: number,
   timezoneOffset: string,
   edition: NewsBriefEdition
 ): { day: string; since: number; until: number; label: string; timezoneOffset: string } {
-  const until = Date.parse(occurrence);
   if (!Number.isFinite(until)) {
     throw new Error("occurrence must be a valid date-time.");
   }
-  const day = calendarDayAtOffset(occurrence, timezoneOffset);
+  const day = dayAtOffset(until, timezoneOffset);
   const dayStart = startOfCalendarDay(day, timezoneOffset);
   const noonCutoff = dayStart + noonCutoffMinutes * 60_000;
   const since = edition === "noon" ? dayStart : noonCutoff;
@@ -276,6 +284,29 @@ export function resolveNewsEditionWindow(
     label: `${edition === "noon" ? "00:00" : "12:30"}–${timeAtOffset(windowEnd, timezoneOffset)}`,
     timezoneOffset
   };
+}
+
+export function resolveNewsBriefWindow(
+  input: {
+    edition: NewsBriefEdition;
+    until: number;
+    occurrenceLabel: string;
+    since?: number;
+    sinceLabel?: string;
+  },
+  timezoneOffset: string
+): { day: string; since: number; until: number; label: string; timezoneOffset: string } {
+  if (input.since !== undefined) {
+    validateNewsCatchUpWindow(input.since, input.until);
+    return {
+      day: dayAtOffset(input.until, timezoneOffset),
+      since: input.since,
+      until: input.until,
+      label: `${input.sinceLabel ?? new Date(input.since).toISOString()}–${input.occurrenceLabel}（补采）`,
+      timezoneOffset
+    };
+  }
+  return resolveNewsEditionWindow(input.until, timezoneOffset, input.edition);
 }
 
 function authorityTierForRank(rank: number): NewsEvidence["authorityTier"] {

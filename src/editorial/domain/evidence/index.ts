@@ -1,6 +1,6 @@
 export {
   assembleSubscriptionEvidence,
-  excludeSubscriptionResearchFailures,
+  excludeUnverifiedSubscriptionResearch,
   selectedSubscriptionCandidates,
   type SubscriptionEvidence
 } from "./evidence.js";

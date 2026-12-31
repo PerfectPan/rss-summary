@@ -16,7 +16,8 @@ export {
   NewsDraftValidationError,
   projectNewsEvidencePool,
   projectNewsHit,
-  resolveNewsEditionWindow,
+  resolveNewsBriefWindow,
+  validateNewsCatchUpWindow,
   type NewsBriefEdition,
   type NewsEditorialIssue,
   type NewsEvidence,
@@ -31,3 +32,5 @@ export {
   type NewsTopicQuery as DomainNewsTopicQuery,
   type SelectedNewsStory
 } from "./news.js";
+/** @internal */
+export { resolveNewsEditionWindow } from "./news.js";

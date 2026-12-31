@@ -149,6 +149,13 @@ const structuralGuardSelectors = [
   ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(isRecord|asRecord|isJsonObject|isObjectRecord)$/] , CallExpression[callee.object.name='Schema'][callee.property.name='is'][arguments.0.callee.object.name='Schema'][arguments.0.callee.property.name='Record'][arguments.0.arguments.0.property.name='String'][arguments.0.arguments.1.property.name='Unknown']"
 ];
 
+const pureScopes = [{ layers: ["domain", "adapters", "lib"] }, { areas: ["shared", "app-render"] }] as const;
+const modelScopes = [{ layers: ["domain"] }, { areas: ["shared", "app-render"] }] as const;
+const clockSelectors = [
+  "NewExpression[callee.name='Date'][arguments.length=0]",
+  "CallExpression[callee.object.name='Date'][callee.property.name='now']"
+] as const;
+
 const domainForbiddenGlobals = [
   "Buffer",
   "__dirname",
@@ -277,7 +284,7 @@ export const boundaries: BoundaryManifest = {
     },
     application: {
       path: "application",
-      imports: ["domain", "adapters", "application", "lib", "area:shared"],
+      imports: ["domain", "adapters", "application", "area:shared"],
       external: effectPackages,
       workspace: "none",
       upstream: "value",
@@ -285,11 +292,21 @@ export const boundaries: BoundaryManifest = {
     },
     infra: {
       path: "infra",
-      imports: ["domain", "adapters", "application", "infra", "lib", "area:shared"],
+      imports: ["domain", "adapters", "application", "infra", "area:shared"],
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: true
+      nodeBuiltins: true,
+      kindGated: false
+    },
+    "technical-infra": {
+      path: "infra",
+      imports: ["lib", "technical-infra", "area:shared"],
+      external: [...effectPackages, ...infraPackages],
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: true,
+      kindGated: false
     },
     lib: {
       path: "lib",
@@ -310,7 +327,7 @@ export const boundaries: BoundaryManifest = {
   },
   kinds: {
     business: ["domain", "adapters", "application", "infra", "lib"],
-    technical: ["lib", "infra"],
+    technical: ["lib", "technical-infra"],
     extension: ["extension"]
   },
   pinned: {
@@ -324,18 +341,7 @@ export const boundaries: BoundaryManifest = {
       in: { layers: ["adapters", "lib"] }
     }
   ],
-  globals: [
-    {
-      names: domainForbiddenGlobals,
-      tag: "domain-global",
-      in: { layers: ["domain", "adapters", "lib"] }
-    },
-    {
-      names: domainForbiddenGlobals,
-      tag: "domain-global",
-      in: { areas: ["shared", "app-render"] }
-    }
-  ],
+  globals: pureScopes.map((scope) => ({ names: domainForbiddenGlobals, tag: "domain-global", in: scope })),
   syntax: [
     {
       tag: "effect-run",
@@ -343,24 +349,12 @@ export const boundaries: BoundaryManifest = {
       selectors: ["CallExpression[callee.object.name='Effect'][callee.property.name=/^run/]"],
       in: { packages: ["rss-summary"], except: ["src/app/runtime.ts"] }
     },
-    {
+    ...pureScopes.map((scope) => ({
       tag: "clock",
       message: "pure layers may not call Date.now() or new Date() without arguments",
-      selectors: [
-        "NewExpression[callee.name='Date'][arguments.length=0]",
-        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
-      ],
-      in: { layers: ["domain", "adapters", "lib"] }
-    },
-    {
-      tag: "clock",
-      message: "pure layers may not call Date.now() or new Date() without arguments",
-      selectors: [
-        "NewExpression[callee.name='Date'][arguments.length=0]",
-        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
-      ],
-      in: { areas: ["shared", "app-render"] }
-    },
+      selectors: clockSelectors,
+      in: scope
+    })),
     {
       tag: "process-env",
       message: "application/ may not read process.env",
@@ -373,24 +367,24 @@ export const boundaries: BoundaryManifest = {
       selectors: ["MemberExpression[object.name='console'][property.name=/^(?:debug|error|info|log|warn)$/]"],
       in: { layers: ["application"] }
     },
-    {
+    ...modelScopes.map((scope) => ({
       tag: "model-decode",
       message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
       selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
-      in: { layers: ["domain"] }
-    },
-    {
-      tag: "model-decode",
-      message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
-      selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
-      in: { areas: ["shared", "app-render"] }
-    },
+      in: scope
+    })),
     {
       tag: "structural-guard",
       message:
         "decode unknown data at its entry with Effect Schema; avoid typeof-object checks, record-guard names, or Schema.is(Schema.Record(String, Unknown))",
       selectors: structuralGuardSelectors,
       in: { packages: ["rss-summary"] }
+    },
+    {
+      tag: "context-kind",
+      message: "extension contexts do not allow infra/ (infra/architecture/boundaries.ts)",
+      selectors: ["Program"],
+      in: { kinds: ["extension"], files: ["src/integrations/*/infra/**"] }
     },
     {
       tag: "facade-export-star",

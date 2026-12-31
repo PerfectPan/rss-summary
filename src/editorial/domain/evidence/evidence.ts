@@ -227,7 +227,7 @@ export function selectedSubscriptionCandidates(
 }
 
 /** Cancel the push of selected evidence whose research body is missing or failed to fetch. */
-export function excludeSubscriptionResearchFailures(
+function excludeSubscriptionResearchFailures(
   selection: SubscriptionSelection,
   failedRefs: ReadonlySet<string>
 ): SubscriptionSelection {
@@ -240,4 +240,33 @@ export function excludeSubscriptionResearchFailures(
     decisions,
     selectedRefs: new Set(decisions.filter((item) => item.selected).map((item) => item.ref))
   };
+}
+
+/**
+ * Exclude selected items requiring expanded summary when research is missing or failed,
+ * and retain only successful research entries for the remaining selected items.
+ */
+export function excludeUnverifiedSubscriptionResearch(
+  evidence: readonly SubscriptionEvidence[],
+  selection: SubscriptionSelection,
+  research: readonly SubscriptionResearch[]
+): { effectiveSelection: SubscriptionSelection; effectiveResearch: SubscriptionResearch[] } {
+  const researchedRefs = new Set(research.map((item) => item.ref));
+  const missingResearchRefs = new Set(
+    evidence
+      .filter(
+        (item) =>
+          item.summaryPolicy === "required" && selection.selectedRefs.has(item.id) && !researchedRefs.has(item.id)
+      )
+      .map((item) => item.id)
+  );
+  const failedRefs = new Set([
+    ...research.filter((item) => item.status === "failed").map((item) => item.ref),
+    ...missingResearchRefs
+  ]);
+  const effectiveSelection = excludeSubscriptionResearchFailures(selection, failedRefs);
+  const effectiveResearch = research.filter(
+    (item) => item.status === "ok" && effectiveSelection.selectedRefs.has(item.ref)
+  );
+  return { effectiveSelection, effectiveResearch };
 }

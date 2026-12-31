@@ -30,7 +30,7 @@ No general utility library (`lodash-es`, etc.) is installed; domain/kernel use b
 
 ## Architecture Organization & Trade-Offs
 
-Chosen: **modular DDD** (`src/kernel`, four business modules, `src/integrations/`, `src/app/`; see [`architecture.md`](architecture.md)).
+Chosen: **modular DDD** (`src/kernel`, two business modules, two technical modules, `src/integrations/`, `src/app/`; see [`architecture.md`](architecture.md)).
 
 Deliberate departures from `PerfectPan/agent-kit`:
 

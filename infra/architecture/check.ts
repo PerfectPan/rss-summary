@@ -94,7 +94,7 @@ function locatePlanned(moduleName: ModuleName, parts: string[], test: boolean): 
   if ((technicalModules as readonly string[]).includes(moduleName)) {
     return undefined;
   }
-  if (layer === "domain" && parts.length > 2) {
+  if (layer === "domain" && parts.length > 1) {
     return { layer: "domain", module: moduleName, test };
   }
   if (layer === "application" && parts.length > 1) {
@@ -187,6 +187,43 @@ const sourceWord = new RegExp(`\\b(?:${sourceVocabulary.map(escapeRegExp).join("
  * keeps no loose files at its root. Technical contexts (`lib/` + `infra/`) are
  * governed directly by `@perfectpan/lint-config/boundaries`.
  */
+function checkDomainStructure(path: string, module: string, rest: string[]): Violation[] {
+  const [concept, child] = rest;
+  if (!concept) {
+    return [];
+  }
+  if (rest.length === 1) {
+    return [
+      violation(path, "concept-structure", "domain/ files must live inside a concept directory domain/<concept>/")
+    ];
+  }
+  if (!child || rest.length === 2) {
+    return [];
+  }
+  if (!(domainAllowedSubdirs as readonly string[]).includes(child)) {
+    return [
+      violation(
+        path,
+        "concept-structure",
+        `domain/${concept}/${child} is not an allowed domain subdirectory (${domainAllowedSubdirs.join(", ")}); place cohesive concept files directly under domain/${concept}/`
+      )
+    ];
+  }
+  if (child === "aggregates" && !(module === "acquisition" && concept === "budget")) {
+    return [
+      violation(
+        path,
+        "concept-structure",
+        "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
+      )
+    ];
+  }
+  if (rest.length > 3) {
+    return [violation(path, "concept-structure", `domain/${concept}/${child}/ may not contain nested subdirectories`)];
+  }
+  return [];
+}
+
 function checkStructure(path: string): Violation[] {
   const parts = path.replace(/\\/gu, "/").split("/");
   if (parts[0] !== "src" || parts.length < 3) {
@@ -198,25 +235,7 @@ function checkStructure(path: string): Violation[] {
   }
   const rest = parts.slice(3);
   if (layer === "domain") {
-    const [concept, child] = rest;
-    if (!concept || !child || rest.length <= 2) {
-      return [];
-    }
-    if (!(domainAllowedSubdirs as readonly string[]).includes(child)) {
-      return [
-        violation(
-          path,
-          "concept-structure",
-          `domain/${concept}/${child} is not an allowed domain subdirectory (${domainAllowedSubdirs.join(", ")}); place cohesive concept files directly under domain/${concept}/`
-        )
-      ];
-    }
-    if (rest.length > 3) {
-      return [
-        violation(path, "concept-structure", `domain/${concept}/${child}/ may not contain nested subdirectories`)
-      ];
-    }
-    return [];
+    return checkDomainStructure(path, module, rest);
   }
   if (layer === "application") {
     if (rest.length === 1) {
@@ -260,10 +279,11 @@ function checkStructure(path: string): Violation[] {
 }
 
 /**
- * Business modules may not name a provider in domain, application, infra, or
- * their entry facade: naming a service means depending on it, and the place
- * for that knowledge is src/integrations/. `integrations/` and `app/` are
- * exempt, and the package's own "rss-summary" name never counts.
+ * Module contexts (business and technical) may not name a provider in domain,
+ * lib, application, infra, or their entry facade: naming a service means
+ * depending on it, and the place for that knowledge is src/integrations/.
+ * `integrations/` and `app/` are exempt, and the package's own "rss-summary"
+ * name never counts.
  */
 function checkSourceVocabulary(file: SourceInput, location: Location): Violation[] {
   const vocabularyChecked =

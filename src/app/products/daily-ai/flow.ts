@@ -81,7 +81,7 @@ export async function generateDailyAiDigest(
   const input = parseInput(value);
   const env = dependencies.env ?? process.env;
   const timezoneOffset = env.FEED_TIMEZONE_OFFSET ?? "+08:00";
-  const { day, since, until, window, windowLabel } = resolveDailyAiWindow(input.occurrence, timezoneOffset);
+  const { day, since, until, window, windowLabel } = resolveDailyAiWindow(Date.parse(input.occurrence), timezoneOffset);
   const handles = (env.DAILY_AI_X_HANDLES ?? defaultDailyAiXHandles)
     .split(",")
     .map((handle) => handle.trim())
@@ -94,7 +94,7 @@ export async function generateDailyAiDigest(
   const official = await (dependencies.industry ?? defaultIndustry)(window, env);
   const evidence = xPostEvidence(xAccounts.posts)
     .concat(industryEvidence(official.candidates))
-    .filter(({ publishedAt }) => isWithinDailyAiWindow(publishedAt, since, until));
+    .filter(({ publishedAt }) => isWithinDailyAiWindow(Date.parse(publishedAt), since, until));
   const digest = buildDailyAiDigest(evidence, { draft: dependencies.draft });
   if (digest.evidence.length === 0) {
     throw new Error("Daily AI digest has no usable evidence from subscribed X accounts or official sources.");

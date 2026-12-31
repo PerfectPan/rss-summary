@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { candidateEvidenceUrl, candidateIdentity } from "../../../integrations/shared/index.js";
-import { assembleSubscriptionEvidence } from "../../index.js";
+import { assembleSubscriptionEvidence, excludeUnverifiedSubscriptionResearch } from "../../index.js";
 import type { EvidenceDocument } from "./evidence.js";
 
 // The product entry (app/products/subscriptions/output.ts) injects the
@@ -150,5 +150,35 @@ describe("subscription editorial contract", () => {
 
     expect(evidence).toHaveLength(20);
     expect(evidence.every(({ summaryPolicy }) => summaryPolicy === "required")).toBe(true);
+  });
+
+  it("excludes selected required-summary items whose research is missing or failed while keeping verified and non-required items", () => {
+    const base = document();
+    const evidence = buildSubscriptionEvidence(base);
+    const pr = evidence.find((item) => item.kind === "pull-request")!;
+    const article = evidence.find((item) => item.kind === "article")!;
+    const optional = evidence.find((item) => item.summaryPolicy === "none")!;
+    const selection = {
+      decisions: [
+        { ref: pr.id, selected: true, reason: "important PR" },
+        { ref: article.id, selected: true, reason: "good article" },
+        { ref: optional.id, selected: true, reason: "worth linking" }
+      ],
+      selectedRefs: new Set([pr.id, article.id, optional.id])
+    };
+    const { effectiveSelection, effectiveResearch } = excludeUnverifiedSubscriptionResearch(evidence, selection, [
+      { ref: pr.id, status: "failed", url: pr.url }
+    ]);
+
+    expect(effectiveSelection.selectedRefs).toEqual(new Set([optional.id]));
+    expect(effectiveSelection.decisions.find((item) => item.ref === pr.id)).toMatchObject({
+      selected: false,
+      reason: "研究正文缺失或抓取失败，已取消推送"
+    });
+    expect(effectiveSelection.decisions.find((item) => item.ref === article.id)).toMatchObject({
+      selected: false,
+      reason: "研究正文缺失或抓取失败，已取消推送"
+    });
+    expect(effectiveResearch).toEqual([]);
   });
 });
