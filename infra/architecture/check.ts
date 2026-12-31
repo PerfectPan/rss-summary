@@ -197,14 +197,12 @@ function checkDomainStructure(path: string, module: string, rest: string[]): Vio
       violation(path, "concept-structure", "domain/ files must live inside a concept directory domain/<concept>/")
     ];
   }
-  if (concept === "aggregates") {
-    return [
-      violation(
-        path,
-        "concept-structure",
-        "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
-      )
-    ];
+  if ((domainAllowedSubdirs as readonly string[]).includes(concept)) {
+    const message =
+      concept === "aggregates"
+        ? "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
+        : `${concept}/ is reserved for domain/<concept>/${concept}/, not a top-level domain directory`;
+    return [violation(path, "concept-structure", message)];
   }
   if (!child || rest.length === 2) {
     return [];
