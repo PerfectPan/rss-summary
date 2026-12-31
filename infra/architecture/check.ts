@@ -3,13 +3,8 @@ import { Visitor } from "vite-plus";
 import type { OxlintConfig } from "vite-plus/lint";
 
 import {
-  applicationRootDirs,
-  applicationRootFiles,
   boundaries,
-  domainAllowedSubdirs,
-  infraRootDirs,
   integrationsModule,
-  layeredModules,
   modules,
   sourceVocabulary,
   sourceVocabularyExceptions,
@@ -87,6 +82,9 @@ function locatePlanned(moduleName: ModuleName, parts: string[], test: boolean): 
   const [layer] = parts;
   if (layer === "lib" && parts.length > 1) {
     return { layer: "lib", module: moduleName, test };
+  }
+  if (moduleName === "editorial") {
+    return layer === "domain" && parts.length > 1 ? { layer: "domain", module: moduleName, test } : undefined;
   }
   if (layer === "infra" && parts.length > 1) {
     return { layer: "infra", module: moduleName, test };
@@ -179,114 +177,7 @@ function readImportSpecifiers(filePath: string, source: string): string[] {
 const sourceWord = new RegExp(`\\b(?:${sourceVocabulary.map(escapeRegExp).join("|")})\\b`, "giu");
 
 /**
- * Layout rules for business (`layeredModules`) contexts: a `domain/<concept>/`
- * folder keeps cohesive concept files and `index.ts` directly at its root,
- * with only `adapters/` (pure `effect/Schema` decoders) and `aggregates/`
- * (true write-side aggregates) allowed as subdirectories. `application/` keeps
- * only `ports.ts` and `errors.ts` beside its agreed subdirectories; `infra/`
- * keeps no loose files at its root. Technical contexts (`lib/` + `infra/`) are
- * governed directly by `@perfectpan/lint-config/boundaries`.
- */
-function checkDomainStructure(path: string, module: string, rest: string[]): Violation[] {
-  const [concept, child] = rest;
-  if (!concept) {
-    return [];
-  }
-  if (rest.length === 1) {
-    return [
-      violation(path, "concept-structure", "domain/ files must live inside a concept directory domain/<concept>/")
-    ];
-  }
-  if ((domainAllowedSubdirs as readonly string[]).includes(concept)) {
-    const message =
-      concept === "aggregates"
-        ? "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
-        : `${concept}/ is reserved for domain/<concept>/${concept}/, not a top-level domain directory`;
-    return [violation(path, "concept-structure", message)];
-  }
-  if (!child || rest.length === 2) {
-    return [];
-  }
-  if (!(domainAllowedSubdirs as readonly string[]).includes(child)) {
-    return [
-      violation(
-        path,
-        "concept-structure",
-        `domain/${concept}/${child} is not an allowed domain subdirectory (${domainAllowedSubdirs.join(", ")}); place cohesive concept files directly under domain/${concept}/`
-      )
-    ];
-  }
-  if (child === "aggregates" && !(module === "acquisition" && concept === "budget")) {
-    return [
-      violation(
-        path,
-        "concept-structure",
-        "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
-      )
-    ];
-  }
-  if (rest.length > 3) {
-    return [violation(path, "concept-structure", `domain/${concept}/${child}/ may not contain nested subdirectories`)];
-  }
-  return [];
-}
-
-function checkStructure(path: string): Violation[] {
-  const parts = path.replace(/\\/gu, "/").split("/");
-  if (parts[0] !== "src" || parts.length < 3) {
-    return [];
-  }
-  const [, module, layer] = parts;
-  if (!module || !(layeredModules as readonly string[]).includes(module)) {
-    return [];
-  }
-  const rest = parts.slice(3);
-  if (layer === "domain") {
-    return checkDomainStructure(path, module, rest);
-  }
-  if (layer === "application") {
-    if (rest.length === 1) {
-      const allowed = (applicationRootFiles as readonly string[]).some(
-        (name) => rest[0] === name || rest[0] === name.replace(/\.ts$/u, ".test.ts")
-      );
-      if (!allowed) {
-        return [
-          violation(
-            path,
-            "application-root",
-            `application/ may keep only ${applicationRootFiles.join(", ")} at its root`
-          )
-        ];
-      }
-      return [];
-    }
-    if (!(applicationRootDirs as readonly string[]).includes(rest[0]!)) {
-      return [
-        violation(
-          path,
-          "application-root",
-          `application/${rest[0]} is not an agreed application directory (${applicationRootDirs.join(", ")})`
-        )
-      ];
-    }
-    return [];
-  }
-  if (layer === "infra") {
-    if (rest.length === 1) {
-      return [violation(path, "infra-root", "infra/ may not keep loose files at its root")];
-    }
-    if (!(infraRootDirs as readonly string[]).includes(rest[0]!)) {
-      return [
-        violation(path, "infra-root", `infra/${rest[0]} is not an agreed infra directory (${infraRootDirs.join(", ")})`)
-      ];
-    }
-    return [];
-  }
-  return [];
-}
-
-/**
- * Module contexts (business and technical) may not name a provider in domain,
+ * Module contexts (business, policy, and technical) may not name a provider in domain,
  * lib, application, infra, or their entry facade: naming a service means
  * depending on it, and the place for that knowledge is src/integrations/.
  * `integrations/` and `app/` are exempt, and the package's own "rss-summary"
@@ -409,14 +300,12 @@ function checkTestImports(file: SourceInput, location: Location | undefined): Vi
 
 /**
  * Checks the repository-local invariants that sit outside `@perfectpan/lint-config/boundaries`:
- * directory layout (`concept-structure`, `application-root`, `infra-root`), module-context
- * `source-vocabulary`, sibling-test cross-module/cross-product isolation, and `tests/support/`
- * facade-only imports.
+ * module-context `source-vocabulary`, sibling-test cross-module/cross-product isolation,
+ * and `tests/support/` facade-only imports.
  */
 export function checkLocalBoundaries(files: readonly SourceInput[]): Violation[] {
   const violations: Violation[] = [];
   for (const file of files) {
-    violations.push(...checkStructure(file.path));
     if (file.path.startsWith("tests/support/")) {
       violations.push(...checkTestImports(file, undefined));
       continue;

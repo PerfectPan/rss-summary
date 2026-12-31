@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import type { NewsSearchError } from "../search.js";
+import type { NewsSearchError } from "../errors/search-error.js";
 
 const searchFailureSchema = Schema.Struct({
   _tag: Schema.Literal("SearchFailure"),

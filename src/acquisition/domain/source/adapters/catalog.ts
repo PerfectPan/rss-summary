@@ -8,7 +8,7 @@ import {
   type DecodedSourceItem,
   type FeedSubscription,
   type IndustrySource
-} from "../catalog.js";
+} from "../services/catalog.js";
 
 const rawArraySchema = Schema.Array(Schema.Unknown);
 const rawRecordSchema = Schema.Struct({

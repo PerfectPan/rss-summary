@@ -2,10 +2,12 @@ import { Effect } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { withBudget, type BudgetDriver } from "./with-budget.js";
-import { cacheablePage } from "../../domain/budget/index.js";
+import { SearchBudget } from "../../domain/budget/aggregates/search-budget.js";
+import { cacheablePage } from "../../domain/budget/services/budget.js";
+import type { BudgetLimits, CachedPage } from "../../domain/budget/value-objects/budget.js";
 import { normalizeProvider } from "../../../integrations/grok/index.js";
-import { SearchBudget, type BudgetLimits, type CachedPage } from "../../domain/budget/index.js";
-import { NewsSearchError, type SearchInput, type SearchPage } from "../../domain/search/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchInput, SearchPage } from "../../domain/search/value-objects/search-page.js";
 
 const input: SearchInput = {
   query: "release",

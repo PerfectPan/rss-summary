@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { NewsEvidence } from "../news.js";
+import type { NewsEvidence } from "../value-objects/news.js";
 import { decodeNewsDraft, validateNewsEditorialDraft } from "./editorial-draft.js";
 
 const topics = [{ id: "ai-model-releases", maxItems: 2, enabled: true }];

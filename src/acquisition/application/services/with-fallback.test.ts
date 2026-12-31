@@ -8,7 +8,8 @@ import {
   type FallbackSearchProvider,
   type ProviderSearch
 } from "./with-fallback.js";
-import { NewsSearchError, type SearchInput, type SearchPage } from "../../domain/search/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchInput, SearchPage } from "../../domain/search/value-objects/search-page.js";
 
 const input: SearchInput = {
   query: "OpenAI 新模型",

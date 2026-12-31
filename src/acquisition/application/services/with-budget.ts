@@ -2,20 +2,18 @@ import { Deferred, Effect } from "effect";
 
 import { isErr } from "../../../kernel/result.js";
 import { parseCacheRequest } from "./cache-request.js";
-import { presentCachedPage } from "../../domain/budget/index.js";
-import {
-  cacheKey,
-  validateBudgetOptions,
-  type BudgetLimits,
-  type BudgetState,
-  type CachedPage,
-  type CacheRequest,
-  type HashText,
-  type PresentCache,
-  type Reservation,
-  type SearchBudget
-} from "../../domain/budget/index.js";
-import { NewsSearchError, type SearchInput, type SearchPage, type SearchUsage } from "../../domain/search/index.js";
+import type { PresentCache, SearchBudget } from "../../domain/budget/aggregates/search-budget.js";
+import { cacheKey, presentCachedPage, validateBudgetOptions } from "../../domain/budget/services/budget.js";
+import type {
+  BudgetLimits,
+  BudgetState,
+  CachedPage,
+  CacheRequest,
+  HashText,
+  Reservation
+} from "../../domain/budget/value-objects/budget.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchInput, SearchPage, SearchUsage } from "../../domain/search/value-objects/search-page.js";
 
 type BudgetedSearchPage = SearchPage & { searchUsage: SearchUsage };
 

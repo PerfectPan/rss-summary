@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { DailyAiDraftValidationError, type DailyAiEvidence } from "../daily-ai.js";
+import { DailyAiDraftValidationError } from "../errors/draft-validation-error.js";
+import type { DailyAiEvidence } from "../value-objects/digest.js";
 import { buildDailyAiDigest, decodeDailyAiDraft, validateEditorialDraft } from "./editorial-draft.js";
 
 const evidence: DailyAiEvidence = {

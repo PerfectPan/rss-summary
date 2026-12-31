@@ -3,9 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { searchBudgetDefaults } from "../services/budget-defaults.js";
 import { collectXAccountPosts, type OpenSearchBudget } from "./collect-x-posts.js";
-import { NewsSearchError } from "../../domain/search/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
 import type { BudgetedSearch } from "../services/with-budget.js";
-import type { NewsSearchPage } from "../../domain/search/index.js";
+import type { NewsSearchPage } from "../../domain/search/value-objects/search-page.js";
 
 const since = "2026-08-16T00:00:00.000Z";
 const until = "2026-08-17T00:00:00.000Z";

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { omitUndefined } from "../../../kernel/index.js";
 import { retryDelayMs, retryEffect, searchWithRetry } from "./with-retry.js";
-import { NewsSearchError, type SearchInput } from "../../domain/search/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchInput } from "../../domain/search/value-objects/search-page.js";
 
 const input: SearchInput = {
   query: "retry",

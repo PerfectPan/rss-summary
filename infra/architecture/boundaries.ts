@@ -1,12 +1,12 @@
 /**
  * Authoritative module, layer, product, and integration dependency rules
  * (enforced by `@perfectpan/lint-config/boundaries` via `vite.config.ts`,
- * plus local layout/vocabulary/test-isolation/cycle checks in `infra/architecture/check.ts`).
+ * plus local vocabulary/test-isolation/cycle checks in `infra/architecture/check.ts`).
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { AreaRule, BoundaryManifest, ContextRule } from "@perfectpan/lint-config/boundaries";
+import type { AreaRule, BoundaryManifest, ContextRule, LayerLayout } from "@perfectpan/lint-config/boundaries";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -17,9 +17,6 @@ export type ModuleName = (typeof modules)[number];
 export const integrationsModule = "integrations" as const;
 
 export type AnyModule = ModuleName | typeof integrationsModule;
-
-/** Modules that follow the domain/application/infra layout. */
-export const layeredModules = ["acquisition", "editorial"] as const;
 
 /** Modules reclassified as technical contexts (`lib/` + `infra/`). */
 export const technicalModules = ["reading", "delivery"] as const;
@@ -47,11 +44,13 @@ const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
 
 const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
 
-const businessContexts = ["acquisition", "editorial"] as const;
+const businessContexts = ["acquisition"] as const;
+
+const policyContexts = ["editorial"] as const;
 
 const technicalContexts = ["reading", "delivery"] as const;
 
-const moduleContexts = [...businessContexts, ...technicalContexts] as const;
+const moduleContexts = [...businessContexts, ...policyContexts, ...technicalContexts] as const;
 
 const allContextRefs = [
   ...moduleContexts.map((context) => `context:${context}` as const),
@@ -66,6 +65,7 @@ const integrationContexts: Record<string, ContextRule> = Object.fromEntries(
     {
       kind: "extension",
       entry: "index.ts",
+      forbidInternalIndex: true,
       dependsOn: [...moduleContexts]
     }
   ])
@@ -181,6 +181,16 @@ const domainForbiddenGlobals = [
   "XMLHttpRequest"
 ] as const;
 
+const pureDomainLayout: LayerLayout = {
+  allow: ["*/{value-objects,services,errors,factories,adapters}/*.{ts,tsx}"],
+  forbid: ["{value-objects,services,errors,factories,adapters,aggregates,entities,events,spi,policies,repository}/**"]
+};
+
+const acquisitionDomainLayout: LayerLayout = {
+  ...pureDomainLayout,
+  allow: [...pureDomainLayout.allow, "budget/{aggregates,entities,events}/*.{ts,tsx}"]
+};
+
 export const boundaries: BoundaryManifest = {
   root,
   manifestPath: "infra/architecture/boundaries.ts",
@@ -202,16 +212,21 @@ export const boundaries: BoundaryManifest = {
         acquisition: {
           kind: "business",
           entry: "index.ts",
+          forbidInternalIndex: true,
+          layerLayouts: { domain: acquisitionDomainLayout },
           dependsOn: []
         },
         reading: {
           kind: "technical",
           entry: "index.ts",
+          forbidInternalIndex: true,
           dependsOn: []
         },
         editorial: {
-          kind: "business",
+          kind: "policy",
           entry: "index.ts",
+          forbidInternalIndex: true,
+          layerLayouts: { lib: { allow: ["decode.ts"] } },
           dependsOn: [
             { context: "acquisition", kind: "type" },
             { context: "reading", kind: "type" }
@@ -220,6 +235,7 @@ export const boundaries: BoundaryManifest = {
         delivery: {
           kind: "technical",
           entry: "index.ts",
+          forbidInternalIndex: true,
           dependsOn: []
         },
         ...integrationContexts
@@ -272,7 +288,8 @@ export const boundaries: BoundaryManifest = {
       external: false,
       workspace: "none",
       upstream: "type",
-      nodeBuiltins: false
+      nodeBuiltins: false,
+      layout: pureDomainLayout
     },
     adapters: {
       path: "domain/*/adapters",
@@ -288,7 +305,10 @@ export const boundaries: BoundaryManifest = {
       external: effectPackages,
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: false
+      nodeBuiltins: false,
+      layout: {
+        allow: ["ports.ts", "errors.ts", "{use-cases,services}/**/*.{ts,tsx}"]
+      }
     },
     infra: {
       path: "infra",
@@ -297,7 +317,9 @@ export const boundaries: BoundaryManifest = {
       workspace: "none",
       upstream: "value",
       nodeBuiltins: true,
-      kindGated: false
+      layout: {
+        allow: ["{repository,models,factories,notifier}/**/*.{ts,tsx}"]
+      }
     },
     "technical-infra": {
       path: "infra",
@@ -305,8 +327,7 @@ export const boundaries: BoundaryManifest = {
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: true,
-      kindGated: false
+      nodeBuiltins: true
     },
     lib: {
       path: "lib",
@@ -327,6 +348,7 @@ export const boundaries: BoundaryManifest = {
   },
   kinds: {
     business: ["domain", "adapters", "application", "infra", "lib"],
+    policy: ["domain", "adapters", "lib"],
     technical: ["lib", "technical-infra"],
     extension: ["extension"]
   },
@@ -381,12 +403,6 @@ export const boundaries: BoundaryManifest = {
       in: { packages: ["rss-summary"] }
     },
     {
-      tag: "context-kind",
-      message: "extension contexts do not allow infra/ (infra/architecture/boundaries.ts)",
-      selectors: ["Program"],
-      in: { kinds: ["extension"], files: ["src/integrations/*/infra/**"] }
-    },
-    {
       tag: "facade-export-star",
       message: "context facades must list re-exported names explicitly instead of export *",
       selectors: ["ExportAllDeclaration"],
@@ -417,7 +433,7 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   // The feed-catalog rules quote the historical CLI messages ("RSS feed
   // already exists", …) and the feeds.json `type: "rss"` tag; both are the
   // product's own config/output surface, not coupling to the feed service.
-  "src/acquisition/domain/source/catalog.ts": ["rss"],
+  "src/acquisition/domain/source/services/catalog.ts": ["rss"],
   // SourceHealth.kind values ("rss") are part of the run-audit JSON the CLI
   // exposes; the collection use case reports them verbatim.
   "src/acquisition/application/use-cases/collect-sources.ts": ["rss"],
@@ -439,25 +455,8 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/delivery/infra/ports.ts": ["grok"],
   // Daily AI editorial policy and evidence rules quote "Grok 整理" provenance
   // and exclude arXiv hosts before fetching.
-  "src/editorial/domain/daily-ai/daily-ai.ts": ["arxiv", "grok"],
+  "src/editorial/domain/daily-ai/services/daily-ai.ts": ["arxiv", "grok"],
   // Host/display-name normalization rules for news source quality filtering,
   // not coupling to repository GitHub/X collection services.
-  "src/editorial/domain/news/news-quality.ts": ["github", "x.com"]
+  "src/editorial/domain/news/services/news-quality.ts": ["github", "x.com"]
 };
-
-/**
- * Only structural subdirectories allowed inside a business `domain/<concept>/`
- * folder (besides cohesive concept files and `index.ts`):
- * - `adapters/` isolates pure `effect/Schema` boundary decoders;
- * - `aggregates/` isolates true write-side aggregates (`SearchBudget`).
- */
-export const domainAllowedSubdirs = ["adapters", "aggregates"] as const;
-
-/** The only loose files `application/` may keep at its root (plus their tests). */
-export const applicationRootFiles = ["ports.ts", "errors.ts"] as const;
-
-/** The only subdirectories `application/` may contain at its root. */
-export const applicationRootDirs = ["use-cases", "services"] as const;
-
-/** The only subdirectories `infra/` may contain at its root. */
-export const infraRootDirs = ["repository", "models", "factories", "notifier"] as const;

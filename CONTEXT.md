@@ -4,29 +4,29 @@ Domain vocabulary used across the code base. Where a term is overloaded, the "Sa
 
 ## Integrations
 
-- **Integration**: one external service's complete anti-corruption layer (ACL) under `src/integrations/<service>/` — transport (`client.ts`), response schemas/decoding (`dto.ts`), field-semantics mapping (`mapper.ts`), and the `Layer` implementing the owning module's port. Grouping by service keeps transport and format knowledge in one place; `adapters/` exists only in business `domain/*/adapters/` for pure `effect/Schema` boundary decoders (integrations and `infra/` use purposeful names like `infra/notifier/` and `infra/repository/`).
+- **Integration**: one external service's complete anti-corruption layer (ACL) under `src/integrations/<service>/` — transport (`client.ts`), response schemas/decoding (`dto.ts`), field-semantics mapping (`mapper.ts`), and the `Layer` implementing the owning module's port. Grouping by service keeps transport and format knowledge in one place; `adapters/` exists only in business and policy `domain/*/adapters/` for pure `effect/Schema` boundary decoders (integrations and `infra/` use purposeful names like `infra/notifier/` and `infra/repository/`).
 - **ACL (anti-corruption layer)**: edge boundary decoding external DTOs so only the mapper interprets service-specific fields (e.g., mapping authority levels to `CredibilityTier`).
 - **Port**: a module's `Context.Service` plug socket keyed `rss-summary/<module>/<Port>/v1` (`application/ports.ts` for business modules; `infra/ports.ts` for technical modules). Modules and tests depend only on ports; `app/layers.ts` wires implementations.
 - **Driven adapter**: the hexagonal role an integration plays — the application calls outward through a port and the integration answers, so integrations may import module facades while module contexts never import integrations.
 
 ## Acquisition
 
-- **Item**: source-neutral model of one piece of information (`src/acquisition/domain/item/item.ts`), carrying `kind` (`publication` / `paper` / `release` / `change` / `project` / `post`), `subject`, `content`, `publishedAt`, `provenance`, `credibility`, `signals`, and presentation-only `display`. Editorial consumes `Item` types only.
+- **Item**: source-neutral model of one piece of information (`src/acquisition/domain/item/value-objects/item.ts`), carrying `kind` (`publication` / `paper` / `release` / `change` / `project` / `post`), `subject`, `content`, `publishedAt`, `provenance`, `credibility`, `signals`, and presentation-only `display`. Editorial consumes `Item` types only.
 - **SignalType**: source-free closed vocabulary of why an Item exists (`endorsed`, `recommended-trending`, `published-paper`, `change-merged`, …); integrations emit signals, editorial scores them.
 - **Credibility**: `CredibilityTier` (`official` / `authoritative` / `aggregator` / `unrated`) + `CredibilityMethod` (`configured-domain` / `article-read`), mapped by search integrations and consumed by editorial's news funnel.
-- **Acquired**: `{ item, card }` returned by collection use cases (`src/acquisition/domain/item/item.ts` and `src/integrations/shared/activity-card.ts`). `card` is the `ActivityCardDto` projection retained for ranking, `--json` output, and skills.
+- **Acquired**: `{ item, card }` returned by collection use cases (`src/acquisition/domain/item/value-objects/item.ts` and `src/integrations/shared/activity-card.ts`). `card` is the `ActivityCardDto` projection retained for ranking, `--json` output, and skills.
 - **SearchBudget**: persisted aggregate over paid search requests (`src/acquisition/domain/budget/aggregates/search-budget.ts`) holding daily/monthly counters, non-refundable per-request reservations, and sha256-keyed raw response cache in `.state/news-search.json` (shared by news and Daily AI X collection).
 
 ## Editorial
 
 - **Evidence**: bounded, source-grounded projection shown to the Agent (`SubscriptionEvidence` with `summaryPolicy`, and `DailyAiEvidence`). Same name, different meaning:
 
-| Term                                                    | Owner                                                             | Meaning                                                                                                   |
-| ------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `SubscriptionEvidence` / `DailyAiEvidence`              | editorial                                                         | Agent-facing records above                                                                                |
-| `transcriptEvidence` / `videoVisualEvidence`            | reading / video (`src/integrations/video/evidence.ts`)            | text built from captions, audio transcripts, and key-frame analysis                                       |
-| `presentationEvidence` on `CandidateDecision`           | editorial (`src/editorial/domain/decision/candidate-decision.ts`) | matched interest term or importance phrase that expanded an item to `summary` depth, stored in run audits |
-| `ActivityCardDto` (aliased `ActivityCard` in editorial) | acquisition                                                       | not evidence: JSON activity card exposed by CLI `--json` and consumed by skills                           |
+| Term                                                    | Owner                                                                      | Meaning                                                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `SubscriptionEvidence` / `DailyAiEvidence`              | editorial                                                                  | Agent-facing records above                                                                                |
+| `transcriptEvidence` / `videoVisualEvidence`            | reading / video (`src/integrations/video/evidence.ts`)                     | text built from captions, audio transcripts, and key-frame analysis                                       |
+| `presentationEvidence` on `CandidateDecision`           | editorial (`src/editorial/domain/decision/services/candidate-decision.ts`) | matched interest term or importance phrase that expanded an item to `summary` depth, stored in run audits |
+| `ActivityCardDto` (aliased `ActivityCard` in editorial) | acquisition                                                                | not evidence: JSON activity card exposed by CLI `--json` and consumed by skills                           |
 
 - **Decision**: reasoned editorial/funnel record per candidate or item (never recomputed from rendered Markdown). Actual observable locations by product:
 
@@ -36,7 +36,7 @@ Domain vocabulary used across the code base. Where a term is overloaded, the "Sa
 | `NewsHitDecision` / `NewsStoryDecision` | noon / evening news      | aggregated in single-phase `audit.queries[].rejected` and `audit.counts`; `scoreBreakdown` lives on `stories[]`; two-phase `render` returns `editorialIssues` + `stories[]`                     |
 | `DailyAiDecision`                       | Daily AI                 | local diagnostics snapshot (`result.audit.decisions`); Rivus `render` returns only `audit.editorialIssues`                                                                                      |
 
-- **Edition**: scheduled news slot `NewsBriefEdition = "noon" | "evening"` (`src/editorial/domain/news/news.ts`) selecting query rotation and labels (not a software version or output document). The run timestamp is its `occurrence`.
+- **Edition**: scheduled news slot `NewsBriefEdition = "noon" | "evening"` (`src/editorial/domain/news/value-objects/news.ts`) selecting query rotation and labels (not a software version or output document). The run timestamp is its `occurrence`.
 
 ## Delivery
 

@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { parseCacheRequest } from "./cache-request.js";
-import type { SearchInput } from "../../domain/search/index.js";
+import type { SearchInput } from "../../domain/search/value-objects/search-page.js";
 
 const input: SearchInput = {
   query: "release",

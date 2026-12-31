@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { EvidenceDocument, EvidenceIdentity, SubscriptionEvidence } from "../evidence.js";
-import { SubscriptionDraftValidationError } from "../validation.js";
+import type { EvidenceDocument, EvidenceIdentity, SubscriptionEvidence } from "../services/evidence.js";
+import { SubscriptionDraftValidationError } from "../services/validation.js";
 import {
   assembleSubscriptionEditorial,
   decodeSubscriptionEditorialDraft,

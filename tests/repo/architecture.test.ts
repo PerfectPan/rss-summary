@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,14 +32,14 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "acquisition domain imports kernel and parameterized Date",
     PKG,
-    fresh("src/acquisition/domain/item/item.ts"),
-    'import { canonicalizeUrl } from "../../../kernel/text.js";\nexport const created = (value: string) => new Date(value);\nexport const label = canonicalizeUrl;\n'
+    fresh("src/acquisition/domain/item/value-objects/item.ts"),
+    'import { canonicalizeUrl } from "../../../../kernel/text.js";\nexport const created = (value: string) => new Date(value);\nexport const label = canonicalizeUrl;\n'
   ),
   allowed(
     "acquisition application imports effect and domain",
     PKG,
     fresh("src/acquisition/application/use-cases/search.ts"),
-    'import { Effect } from "effect";\nimport type { Item } from "../../domain/item/item.js";\nexport const search = (item: Item) => [Effect, item];\n'
+    'import { Effect } from "effect";\nimport type { Item } from "../../domain/item/value-objects/item.js";\nexport const search = (item: Item) => [Effect, item];\n'
   ),
   allowed(
     "integration service imports module index and integrations/shared",
@@ -62,8 +62,8 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "editorial domain imports acquisition types and kernel",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
-    'import type { Acquired } from "../../../acquisition/index.js";\nimport { canonicalizeUrl } from "../../../kernel/text.js";\nexport const rank = (item: Acquired) => [canonicalizeUrl, item];\n'
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
+    'import type { Acquired } from "../../../../acquisition/index.js";\nimport { canonicalizeUrl } from "../../../../kernel/text.js";\nexport const rank = (item: Acquired) => [canonicalizeUrl, item];\n'
   ),
   allowed(
     "app/products/shared imports module index and integrations/shared",
@@ -82,7 +82,7 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "domain rejects node:fs and effect",
     PKG,
-    fresh("src/acquisition/domain/item/item.ts"),
+    fresh("src/acquisition/domain/item/value-objects/item.ts"),
     [
       'import { readFileSync } from "node:fs";',
       'import { Effect } from "effect";',
@@ -204,8 +204,8 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "editorial rejects delivery import",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
-    'import { deliver } from "../../../delivery/index.js";\nexport const ranked = deliver;\n',
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
+    'import { deliver } from "../../../../delivery/index.js";\nexport const ranked = deliver;\n',
     "context-dependency"
   ),
   rejects(
@@ -218,7 +218,7 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "domain rejects cheerio",
     PKG,
-    fresh("src/acquisition/domain/item/item.ts"),
+    fresh("src/acquisition/domain/item/value-objects/item.ts"),
     'import { load } from "cheerio";\nexport const item = load;\n',
     "external-dependency"
   ),
@@ -254,9 +254,9 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "domain rejects application import and bare clock",
     PKG,
-    fresh("src/acquisition/domain/item/item.ts"),
+    fresh("src/acquisition/domain/item/value-objects/item.ts"),
     [
-      'import { SearchProvider } from "../../application/ports.js";',
+      'import { SearchProvider } from "../../../application/ports.js";',
       "export const now = new Date();",
       "export const label = Date.now();",
       "export const adapter = SearchProvider;"
@@ -283,15 +283,15 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "editorial rejects value import from acquisition index",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
-    'import { collectRssFeeds } from "../../../acquisition/index.js";\nexport const ranked = collectRssFeeds;\n',
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
+    'import { collectRssFeeds } from "../../../../acquisition/index.js";\nexport const ranked = collectRssFeeds;\n',
     "types-only"
   ),
   rejects(
     "editorial rejects deep import into acquisition internals",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
-    'import type { Item } from "../../../acquisition/domain/item/item.js";\nexport type Ranked = Item;\n',
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
+    'import type { Item } from "../../../../acquisition/domain/item/value-objects/item.js";\nexport type Ranked = Item;\n',
     "layer"
   ),
   rejects(
@@ -370,7 +370,7 @@ const boundaryCases: readonly Case[] = [
     "integration service rejects deep business-module import",
     PKG,
     fresh("src/integrations/glm/search/provider.ts"),
-    'import type { Item } from "../../../acquisition/domain/item/item.js";\nexport type ProviderItem = Item;\n',
+    'import type { Item } from "../../../acquisition/domain/item/value-objects/item.js";\nexport type ProviderItem = Item;\n',
     "layer"
   ),
   rejects(
@@ -407,8 +407,8 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "editorial domain rejects integrations import",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
-    'import { buildGrokXAccountAudit } from "../../../integrations/grok/index.js";\nexport const ranked = buildGrokXAccountAudit;\n',
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
+    'import { buildGrokXAccountAudit } from "../../../../integrations/grok/index.js";\nexport const ranked = buildGrokXAccountAudit;\n',
     "context-dependency"
   ),
 
@@ -422,8 +422,8 @@ const boundaryCases: readonly Case[] = [
   allowed(
     "module sibling test may import integration file",
     PKG,
-    "src/editorial/domain/news/news-funnel.test.ts",
-    'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n'
+    "src/editorial/domain/news/services/news-funnel.test.ts",
+    'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n'
   ),
 
   // Stage 4 stricter boundaries: context-kind (extension & technical), entry purity/exports, entries, syntax, globals, render, product->rivus
@@ -440,18 +440,81 @@ const boundaryCases: readonly Case[] = [
     'import { createEmptyFeedState } from "../lib/feed-state.js";\nexport const probe = createEmptyFeedState;\n'
   ),
   rejects(
-    "business editorial application rejects sibling lib import",
+    "business acquisition application rejects sibling lib import",
     PKG,
-    fresh("src/editorial/application/probe.ts"),
-    'import { decodeOptionalString } from "../lib/decode.js";\nexport const probe = decodeOptionalString;\n',
+    fresh("src/acquisition/application/use-cases/probe.ts"),
+    'import { probe } from "../../lib/probe.js";\nexport const value = probe;\n',
     "layer"
   ),
   rejects(
-    "business editorial infra rejects sibling lib import",
+    "business acquisition infra rejects sibling lib import",
+    PKG,
+    fresh("src/acquisition/infra/models/probe.ts"),
+    'import { probe } from "../../lib/probe.js";\nexport const value = probe;\n',
+    "layer"
+  ),
+  rejects(
+    "policy editorial rejects application directory",
+    PKG,
+    fresh("src/editorial/application/probe.ts"),
+    "export const probe = true;\n",
+    "context-kind"
+  ),
+  rejects(
+    "policy editorial rejects infra directory",
     PKG,
     fresh("src/editorial/infra/probe.ts"),
-    'import { decodeOptionalString } from "../lib/decode.js";\nexport const probe = decodeOptionalString;\n',
-    "layer"
+    "export const probe = true;\n",
+    "context-kind"
+  ),
+  rejects(
+    "policy editorial rejects aggregates subdirectory",
+    PKG,
+    fresh("src/editorial/domain/news/aggregates/bad.ts"),
+    "export const bad = true;\n",
+    "layout"
+  ),
+  rejects(
+    "acquisition non-budget concept rejects aggregates subdirectory",
+    PKG,
+    fresh("src/acquisition/domain/item/aggregates/bad.ts"),
+    "export const bad = true;\n",
+    "layout"
+  ),
+  rejects(
+    "policy editorial rejects unlisted lib file",
+    PKG,
+    fresh("src/editorial/lib/extra.ts"),
+    "export const bad = true;\n",
+    "layout"
+  ),
+  rejects(
+    "internal domain index barrel is forbidden",
+    PKG,
+    "src/editorial/domain/news/services/index.ts",
+    "export {};\n",
+    "layout"
+  ),
+  rejects(
+    "flat domain concept file is rejected by layout",
+    PKG,
+    fresh("src/acquisition/domain/item/flat.ts"),
+    "export const bad = true;\n",
+    "layout"
+  ),
+  rejects(
+    "loose application file is rejected by layout",
+    PKG,
+    fresh("src/acquisition/application/loose.ts"),
+    "export const bad = true;\n",
+    "layout"
+  ),
+  rejects(
+    "loose infra file is rejected by layout",
+    PKG,
+    fresh("src/acquisition/infra/loose.ts"),
+    "export const bad = true;\n",
+    "layout"
   ),
   rejects(
     "extension context rejects infra directory",
@@ -541,14 +604,14 @@ const boundaryCases: readonly Case[] = [
   rejects(
     "domain rejects forbidden ambient global",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
     "export const pid = process.pid;\n",
     "domain-global"
   ),
   rejects(
     "domain rejects Schema decode call",
     PKG,
-    fresh("src/editorial/domain/news/news-funnel.ts"),
+    fresh("src/editorial/domain/news/services/news-funnel.ts"),
     'import { Schema } from "effect";\nexport const decode = Schema.decodeUnknownOption(Schema.String);\n',
     "external-dependency",
     "model-decode"
@@ -622,12 +685,12 @@ function testGraph(): SourceInput[] {
       ].join("\n")
     },
     {
-      path: "src/acquisition/domain/item/item.test.ts",
+      path: "src/acquisition/domain/item/value-objects/item.test.ts",
       source: [
         'import { Effect } from "effect";',
-        'import { readConduit } from "../../../integrations/github/index.js";',
-        'import { scoreAcquired } from "../../../editorial/index.js";',
-        'import { suite } from "../../../../tests/support/search-provider-suite.js";',
+        'import { readConduit } from "../../../../integrations/github/index.js";',
+        'import { scoreAcquired } from "../../../../editorial/index.js";',
+        'import { suite } from "../../../../../tests/support/search-provider-suite.js";',
         "export const value = [Effect, readConduit, scoreAcquired, suite];"
       ].join("\n")
     }
@@ -635,7 +698,14 @@ function testGraph(): SourceInput[] {
 }
 
 describe("architecture boundaries", () => {
-  const runner = createCaseRunner({ root });
+  const runner = createCaseRunner({
+    root,
+    prepare(copy) {
+      const libDir = join(copy, "src/acquisition/lib");
+      mkdirSync(libDir, { recursive: true });
+      writeFileSync(join(libDir, "probe.ts"), "export const probe = 1;\n");
+    }
+  });
   const results = new Map<string, CaseResult>();
 
   beforeAll(async () => {
@@ -737,6 +807,23 @@ describe("architecture boundaries", () => {
     ]);
   });
 
+  it("treats editorial/infra and editorial/application as undeclared layers in local checks", () => {
+    const violations = checkLocalBoundaries([
+      {
+        path: "src/editorial/domain/news/services/probe.test.ts",
+        source: [
+          'import { infraProbe } from "../../../infra/probe.js";',
+          'import { appProbe } from "../../../application/probe.js";',
+          "export const value = [infraProbe, appProbe];"
+        ].join("\n")
+      }
+    ]);
+    expect(violations.map((v) => `${v.file} ${v.rule}`)).toEqual([
+      "src/editorial/domain/news/services/probe.test.ts relative-escape",
+      "src/editorial/domain/news/services/probe.test.ts relative-escape"
+    ]);
+  });
+
   it("ignores commented or stringified imports in sibling tests while catching dynamic imports", () => {
     const file = "src/kernel/text.test.ts";
     const violations = checkLocalBoundaries([
@@ -757,129 +844,6 @@ describe("architecture boundaries", () => {
     ]);
   });
 
-  it("keeps domain concepts cohesive with only adapters and aggregates subdirectories", () => {
-    const violations = checkLocalBoundaries([
-      {
-        path: "src/editorial/domain/orphan.ts",
-        source: 'export const provider = "github";\n'
-      },
-      {
-        path: "src/acquisition/domain/item/value-objects/model.ts",
-        source: "export const posFolder = true;\n"
-      },
-      {
-        path: "src/editorial/domain/news/projections/model.ts",
-        source: "export const nested = true;\n"
-      },
-      {
-        path: "src/editorial/domain/adapters/model.ts",
-        source: "export const adapter = true;\n"
-      },
-      {
-        path: "src/editorial/domain/aggregates/unrelated.ts",
-        source: "export const agg = true;\n"
-      },
-      {
-        path: "src/editorial/domain/news/aggregates/unrelated.ts",
-        source: "export const agg = true;\n"
-      },
-      {
-        path: "src/acquisition/domain/budget/aggregates/nested/deep.ts",
-        source: "export const deep = true;\n"
-      }
-    ]);
-
-    expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
-      "src/acquisition/domain/budget/aggregates/nested/deep.ts concept-structure",
-      "src/acquisition/domain/item/value-objects/model.ts concept-structure",
-      "src/editorial/domain/adapters/model.ts concept-structure",
-      "src/editorial/domain/aggregates/unrelated.ts concept-structure",
-      "src/editorial/domain/news/aggregates/unrelated.ts concept-structure",
-      "src/editorial/domain/news/projections/model.ts concept-structure",
-      "src/editorial/domain/orphan.ts concept-structure",
-      "src/editorial/domain/orphan.ts source-vocabulary"
-    ]);
-  });
-
-  it("allows cohesive domain concept files, adapters, aggregates, facades, and tests", () => {
-    expect(
-      rulesOf(
-        checkLocalBoundaries([
-          { path: "src/acquisition/domain/budget/index.ts", source: "export {};\n" },
-          {
-            path: "src/acquisition/domain/item/item.ts",
-            source: "export const item = true;\n"
-          },
-          {
-            path: "src/acquisition/domain/budget/aggregates/search-budget.ts",
-            source: "export const budget = true;\n"
-          },
-          {
-            path: "src/acquisition/domain/source/adapters/catalog.ts",
-            source: "export const adapter = true;\n"
-          },
-          {
-            path: "src/editorial/domain/news/news-funnel.test.ts",
-            source: "export const test = true;\n"
-          }
-        ])
-      )
-    ).toEqual([]);
-  });
-
-  it("keeps the application and infra roots to their agreed entries", () => {
-    const violations = checkLocalBoundaries([
-      {
-        path: "src/acquisition/application/budget-defaults.ts",
-        source: "export const defaults = true;\n"
-      },
-      {
-        path: "src/acquisition/application/helpers/budget-defaults.ts",
-        source: "export const defaults = true;\n"
-      },
-      {
-        path: "src/acquisition/infra/live.ts",
-        source: "export const live = true;\n"
-      },
-      {
-        path: "src/acquisition/infra/wiring/live.ts",
-        source: "export const live = true;\n"
-      }
-    ]);
-
-    expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
-      "src/acquisition/application/budget-defaults.ts application-root",
-      "src/acquisition/application/helpers/budget-defaults.ts application-root",
-      "src/acquisition/infra/live.ts infra-root",
-      "src/acquisition/infra/wiring/live.ts infra-root"
-    ]);
-  });
-
-  it("accepts ports at the application root and factories under infra", () => {
-    expect(
-      rulesOf(
-        checkLocalBoundaries([
-          {
-            path: "src/acquisition/application/ports.ts",
-            source: "export const ports = true;\n"
-          },
-          {
-            path: "src/acquisition/application/ports.test.ts",
-            source: "export const portsTest = true;\n"
-          },
-          {
-            path: "src/acquisition/infra/factories/budgeted-search.ts",
-            source: "export const live = true;\n"
-          },
-          {
-            path: "src/acquisition/infra/repository/source-catalog-file.ts",
-            source: "export const repository = true;\n"
-          }
-        ])
-      )
-    ).toEqual([]);
-  });
-
   it("keeps provider names out of module contexts unless the surface is locked", () => {
     const violations = checkLocalBoundaries([
       {
@@ -887,7 +851,7 @@ describe("architecture boundaries", () => {
         source: 'export const note = "github";\n'
       },
       {
-        path: "src/acquisition/domain/item/model.ts",
+        path: "src/acquisition/domain/item/value-objects/model.ts",
         source: 'export const source = "github";\n'
       },
       {
@@ -916,7 +880,7 @@ describe("architecture boundaries", () => {
 
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
       "src/acquisition/application/services/budget-defaults.ts source-vocabulary",
-      "src/acquisition/domain/item/model.ts source-vocabulary",
+      "src/acquisition/domain/item/value-objects/model.ts source-vocabulary",
       "src/editorial/index.ts source-vocabulary",
       "src/reading/infra/notes.ts source-vocabulary",
       "src/reading/lib/notes.ts source-vocabulary"
@@ -956,8 +920,8 @@ describe("architecture boundaries", () => {
           'import { parseGrokStream } from "../../grok/search/mapper.js";\nexport const suite = parseGrokStream;\n'
       },
       {
-        path: "src/editorial/domain/news/rank.test.ts",
-        source: 'import { pageAudit } from "../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
+        path: "src/editorial/domain/news/services/rank.test.ts",
+        source: 'import { pageAudit } from "../../../../integrations/grok/audit.js";\nexport const test = pageAudit;\n'
       },
       {
         path: "src/app/products/daily-ai/flow.test.ts",
@@ -975,7 +939,7 @@ describe("architecture boundaries", () => {
 
     expect(violations.map((v) => `${v.file} ${v.rule}`)).toEqual([
       "src/app/products/daily-ai/flow.test.ts cross-product-test",
-      "src/editorial/domain/news/rank.test.ts deep-import",
+      "src/editorial/domain/news/services/rank.test.ts deep-import",
       "src/integrations/glm/search/provider.test.ts deep-import",
       "tests/support/bad-suite.ts deep-import",
       "tests/support/bad-suite.ts deep-import"

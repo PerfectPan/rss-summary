@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
-import type { CacheRequest } from "../../domain/budget/index.js";
-import type { SearchInput } from "../../domain/search/index.js";
+import type { CacheRequest } from "../../domain/budget/value-objects/budget.js";
+import type { SearchInput } from "../../domain/search/value-objects/search-page.js";
 
 function isCalendarDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) {

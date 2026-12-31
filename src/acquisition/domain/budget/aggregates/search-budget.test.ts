@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { cacheablePage, type CacheEntry } from "../cache-entry.js";
-import { usageFor, type BudgetLimits, type CacheRequest } from "../budget.js";
-import { cacheKeyMaterial } from "../index.js";
-import { SearchBudget, type BudgetState, type PresentCache } from "./search-budget.js";
+import type { CacheEntry } from "../entities/cache-entry.js";
+import { cacheablePage, cacheKeyMaterial, usageFor } from "../services/budget.js";
+import type { BudgetLimits, BudgetState, CacheRequest } from "../value-objects/budget.js";
+import { SearchBudget, type PresentCache } from "./search-budget.js";
 
 const hash = (material: string) => material;
 const normalize = (provider: string) => provider;

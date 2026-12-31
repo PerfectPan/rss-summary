@@ -1,30 +1,28 @@
 import { err, ok, type Result } from "../../../../kernel/result.js";
 import { calendarDayAtOffset } from "../../../../kernel/time.js";
-import { NewsSearchError, type SearchPage, type SearchUsage } from "../../search/index.js";
-import { isFresh, matchesRequest, type CacheEntry } from "../cache-entry.js";
-import {
-  cacheKey,
-  usageFor,
-  type BudgetEvent,
-  type BudgetLimits,
-  type BudgetUsage,
-  type CacheRequest,
-  type CachedPage,
-  type HashText,
-  type Reservation
-} from "../budget.js";
+import { NewsSearchError } from "../../search/errors/search-error.js";
+import type { SearchPage, SearchUsage } from "../../search/value-objects/search-page.js";
+import { isFresh, matchesRequest, type CacheEntry } from "../entities/cache-entry.js";
+import { cacheKey, usageFor } from "../services/budget.js";
+import type {
+  BudgetLimits,
+  BudgetState,
+  BudgetUsage,
+  CacheRequest,
+  CachedPage,
+  HashText,
+  Reservation
+} from "../value-objects/budget.js";
 
-/**
- * The aggregate's persisted snapshot. Prior days stay in `daily` so a rollback
- * cannot reopen a spent allowance; `cache` holds the entity entries, saved with
- * the aggregate as a whole.
- */
-export type BudgetState = {
-  version: 1;
-  timezoneOffset: string;
-  daily: Record<string, number>;
-  cache: Record<string, CacheEntry>;
-};
+export type BudgetEvent =
+  | {
+      readonly _tag: "Reserved";
+      readonly day: string;
+      readonly dailyUsed: number;
+      readonly monthlyUsed: number;
+    }
+  | { readonly _tag: "CacheHit"; readonly fetchedAt: string }
+  | { readonly _tag: "CacheStored"; readonly key: string; readonly fetchedAt: string };
 
 /**
  * Renders a cache hit in the caller's page shape; `reserve` takes it as an

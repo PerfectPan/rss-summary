@@ -1,7 +1,8 @@
 import { Deferred, Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { NewsSearchError, type SearchPage, type SearchResult } from "../../domain/search/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchPage, SearchResult } from "../../domain/search/value-objects/search-page.js";
 import { mergeSearches, type SearchSource } from "./merge-searches.js";
 
 const input = {

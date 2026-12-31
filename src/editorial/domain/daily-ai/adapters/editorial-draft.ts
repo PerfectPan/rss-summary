@@ -1,13 +1,10 @@
 import { Schema } from "effect";
 
 import { decodeArrayWith, decodeEntryWith, decodeOptionalString, decodeStringItems } from "../../../lib/decode.js";
-import type { DailyAiDigest, DailyAiEditorialValidation, DailyAiEvidence } from "../daily-ai.js";
-import { buildDailyAiDigestFromDraft } from "../digest.js";
-import {
-  validateEditorialDraftEntries,
-  type DecodedDailyAiDraft,
-  type DecodedDailyAiDraftItem
-} from "../editorial-draft.js";
+import { buildDailyAiDigestFromDraft } from "../services/digest.js";
+import { validateEditorialDraftEntries } from "../services/editorial-draft.js";
+import type { DecodedDailyAiDraft, DecodedDailyAiDraftItem } from "../services/editorial-draft.js";
+import type { DailyAiDigest, DailyAiEditorialValidation, DailyAiEvidence } from "../value-objects/digest.js";
 
 const rawItemSchema = Schema.Struct({
   category: Schema.optionalKey(Schema.Unknown),

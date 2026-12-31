@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 
 import { errorMessage } from "../../../kernel/text.js";
-import type { Acquired } from "../../domain/item/index.js";
-import { isWebPageSource, type FeedSubscription, type IndustrySource } from "../../domain/source/index.js";
+import type { Acquired } from "../../domain/item/value-objects/item.js";
+import { isWebPageSource, type FeedSubscription, type IndustrySource } from "../../domain/source/services/catalog.js";
 import { RssFeed, WebPage } from "../ports.js";
 
 /** Same field order as RunSourceResult. `error` is omitted when the fetch succeeds. */
