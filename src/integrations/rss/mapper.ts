@@ -177,16 +177,3 @@ export function parseFeedXml(xml: string, feed: FeedSubscription, now: Date): Ac
 export function parseFeed(xml: string, feed: FeedSubscription, now: Date): Acquired[] {
   return parseFeedXml(xml, feed, now).map((card) => publicationAcquired(card));
 }
-
-/** Source exclusion before a fetch: an arXiv host or a paper tag marks the source. */
-export function isDailyAiPaperSource(source: { url: string; tags: readonly string[] }): boolean {
-  const hostname = new URL(source.url).hostname;
-  return (
-    hostname === "arxiv.org" ||
-    hostname.endsWith(".arxiv.org") ||
-    source.tags.some((tag) => {
-      const normalized = tag.toLowerCase();
-      return normalized === "papers" || normalized === "academic";
-    })
-  );
-}

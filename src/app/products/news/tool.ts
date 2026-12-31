@@ -1,9 +1,8 @@
 import type { RivusToolDescriptor } from "@rivus/agent";
 
-import { createRivusNewsExecutor, newsEditorialPolicy, type RivusNewsBriefOutput } from "./phases.js";
+import { createRivusNewsExecutor, type RivusNewsBriefOutput } from "./phases.js";
 
 export const RSS_SUMMARY_NEWS_TOOL_ID = "rss-summary/generate-news-brief";
-export { newsEditorialPolicy };
 export type { RivusNewsBriefOutput };
 
 /** Default news Tool executor supporting both legacy single-phase and two-phase collect/render calls. */

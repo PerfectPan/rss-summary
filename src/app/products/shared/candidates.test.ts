@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CandidateProject } from "../../../editorial/index.js";
-import { auditReasonWhenFiltered, runAuditCounts, runAuditDecisions } from "./candidates.js";
+import { auditReasonWhenFiltered, runAuditCounts, type CandidateProject } from "../../../editorial/index.js";
+import { runAuditDecisions } from "./candidates.js";
 
 const candidate = (key: string, category: CandidateProject["category"] = "release"): CandidateProject =>
   ({

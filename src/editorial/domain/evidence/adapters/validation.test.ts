@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { SubscriptionEvidence } from "../value-objects/evidence.js";
+import type { EvidenceDocument, EvidenceIdentity, SubscriptionEvidence } from "../evidence.js";
+import { SubscriptionDraftValidationError } from "../validation.js";
 import {
+  assembleSubscriptionEditorial,
   decodeSubscriptionEditorialDraft,
   decodeSubscriptionResearch,
   decodeSubscriptionSelectionDraft,
@@ -22,6 +24,41 @@ const evidence: SubscriptionEvidence[] = [
     url: "https://example.com/post"
   }
 ];
+
+const identity: EvidenceIdentity = {
+  identify: (candidate) => candidate.url ?? candidate.repo,
+  fallbackUrl: (candidate) => candidate.url ?? "https://example.com"
+};
+
+const document: EvidenceDocument = {
+  candidates: [
+    {
+      repo: "example:article",
+      source: "rss",
+      category: "article",
+      score: 40,
+      actors: ["Example"],
+      eventTypes: ["article"],
+      reasons: [],
+      events: [
+        {
+          id: "a1",
+          type: "article",
+          source: "rss",
+          actor: "Example",
+          repo: "example:article",
+          createdAt: "2026-08-15T11:00:00Z",
+          title: "Post",
+          summary: "A post about runtime updates.",
+          htmlUrl: "https://example.com/post"
+        }
+      ],
+      label: "Post",
+      url: "https://example.com/post",
+      description: "A post about runtime updates."
+    }
+  ]
+};
 
 describe("subscription evidence validation adapters", () => {
   it("distinguishes absent, invalid, and array inputs", () => {
@@ -51,5 +88,15 @@ describe("subscription evidence validation adapters", () => {
     expect(() => validateSubscriptionSelectionDraft([{ ref, selected: true, reason: 123 }], evidence)).toThrow(
       "selection reason must be a string"
     );
+  });
+
+  it("reports missing summary issues for invalid draft shapes and accepts valid drafts", () => {
+    expect(() => assembleSubscriptionEditorial(document, identity, "not-array")).toThrow(
+      SubscriptionDraftValidationError
+    );
+    const result = assembleSubscriptionEditorial(document, identity, [
+      { ref: "https://example.com/post", summary: "这是一篇关于运行时更新的简短摘要。" }
+    ]);
+    expect(result.summaries.get("https://example.com/post")).toBe("这是一篇关于运行时更新的简短摘要。");
   });
 });

@@ -1,15 +1,15 @@
 export {
+  applyEditorialSelectionToAudit,
+  type CandidateProject,
+  type PresentationDepth,
+  type PresentationPolicy,
+  type PresentationReasonCode
+} from "./candidate.js";
+export {
   presentationDecisionForCandidate,
   repositoryFactsForCandidate,
   selectCandidatePresentationSections
-} from "./policies/presentation.js";
+} from "./presentation.js";
 /** @internal */
-export { presentationDepthForCandidate } from "./policies/presentation.js";
-export { scoreAcquired, selectResearchCandidates } from "./policies/scoring.js";
-export { applyEditorialSelectionToAudit } from "./services/editorial-audit.js";
-export type {
-  CandidateProject,
-  PresentationDepth,
-  PresentationPolicy,
-  PresentationReasonCode
-} from "./value-objects/candidate.js";
+export { presentationDepthForCandidate } from "./presentation.js";
+export { scoreAcquired, selectResearchCandidates } from "./scoring.js";

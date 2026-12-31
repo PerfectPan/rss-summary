@@ -4,16 +4,17 @@ import { createDailyAiDeliveryReceipt, type DailyAiDeliveryReceipt } from "../..
 import { collectXAccountPosts, type XAccountPosts } from "../../../integrations/grok/index.js";
 import {
   buildDailyAiDigest,
-  cleanDailyAiTitle,
   industryEvidence,
-  type DailyAiDigest,
-  type DailyAiEvidence
+  isDailyAiPaperSource,
+  isWithinDailyAiWindow,
+  resolveDailyAiWindow,
+  xPostEvidence,
+  type DailyAiDigest
 } from "../../../editorial/index.js";
 import { Option } from "effect";
 
-import { calendarDayAtOffset, omitUndefined, parseOffsetMilliseconds } from "../../../kernel/index.js";
+import { omitUndefined } from "../../../kernel/index.js";
 import { loadEnvConfig } from "../../config/env.js";
-import { isDailyAiPaperSource } from "../../../integrations/rss/index.js";
 import { decodeToolString, requireToolInput } from "../shared/tool.js";
 
 export type DailyAiDigestResult = DailyAiDigest & {
@@ -41,31 +42,6 @@ type DailyAiDigestDependencies = {
   now?: () => Date;
   draft?: unknown;
 };
-
-function formatInstant(instant: number, timezoneOffset: string): string {
-  return new Date(instant + parseOffsetMilliseconds(timezoneOffset)).toISOString().slice(0, 16).replace("T", " ");
-}
-
-function formatWindowLabel(since: number, until: number, timezoneOffset: string): string {
-  return `${formatInstant(since, timezoneOffset)}–${formatInstant(until, timezoneOffset)} ${timezoneOffset}`;
-}
-
-function isWithinWindow(publishedAt: string, since: number, until: number): boolean {
-  const instant = Date.parse(publishedAt);
-  return Number.isFinite(instant) && instant >= since && instant < until;
-}
-
-function xEvidence(result: XAccountPosts): DailyAiEvidence[] {
-  return result.posts.map((post) => ({
-    id: `x:${post.id}`,
-    title: cleanDailyAiTitle(post.title),
-    url: post.url,
-    publishedAt: post.publishedAt,
-    excerpt: post.summary,
-    tier: "unverified",
-    sourceName: `@${post.author} · X（Grok 整理）`
-  }));
-}
 
 async function defaultIndustry(window: DailyAiWindow, env: NodeJS.ProcessEnv): Promise<IndustryBriefDocument> {
   const timezoneOffset = env.FEED_TIMEZONE_OFFSET ?? "+08:00";
@@ -105,14 +81,7 @@ export async function generateDailyAiDigest(
   const input = parseInput(value);
   const env = dependencies.env ?? process.env;
   const timezoneOffset = env.FEED_TIMEZONE_OFFSET ?? "+08:00";
-  const until = Date.parse(input.occurrence);
-  const since = until - 24 * 60 * 60 * 1000;
-  const window = {
-    since: new Date(since).toISOString(),
-    until: new Date(until).toISOString()
-  };
-  const day = calendarDayAtOffset(input.occurrence, timezoneOffset);
-  const windowLabel = formatWindowLabel(since, until, timezoneOffset);
+  const { day, since, until, window, windowLabel } = resolveDailyAiWindow(input.occurrence, timezoneOffset);
   const handles = (env.DAILY_AI_X_HANDLES ?? defaultDailyAiXHandles)
     .split(",")
     .map((handle) => handle.trim())
@@ -123,9 +92,9 @@ export async function generateDailyAiDigest(
       runPluginEffect(collectXAccountPosts(value, options)))
   )({ ...window, handles }, { env, now: dependencies.now });
   const official = await (dependencies.industry ?? defaultIndustry)(window, env);
-  const evidence = xEvidence(xAccounts)
+  const evidence = xPostEvidence(xAccounts.posts)
     .concat(industryEvidence(official.candidates))
-    .filter(({ publishedAt }) => isWithinWindow(publishedAt, since, until));
+    .filter(({ publishedAt }) => isWithinDailyAiWindow(publishedAt, since, until));
   const digest = buildDailyAiDigest(evidence, { draft: dependencies.draft });
   if (digest.evidence.length === 0) {
     throw new Error("Daily AI digest has no usable evidence from subscribed X accounts or official sources.");

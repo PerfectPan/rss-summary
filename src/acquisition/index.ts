@@ -14,11 +14,11 @@ export type {
   ItemRouting,
   SignalType
 } from "./domain/item/index.js";
-export { resolveNewsCredibility } from "./domain/item/policies/news-credibility.js";
+export { resolveNewsCredibility } from "./domain/item/news-credibility.js";
 export { addFeedSubscription } from "./domain/source/index.js";
 /** @internal */
 export { parseFeedSubscriptions, parseIndustrySources } from "./domain/source/adapters/catalog.js";
-export { listingPublicationType } from "./domain/source/policies/publication.js";
+export { listingPublicationType } from "./domain/source/catalog.js";
 export type { FeedSubscription, IndustrySource, WebPageSubscription } from "./domain/source/index.js";
 export {
   GitHubActivity,

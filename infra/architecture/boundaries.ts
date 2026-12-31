@@ -19,7 +19,10 @@ export const integrationsModule = "integrations" as const;
 export type AnyModule = ModuleName | typeof integrationsModule;
 
 /** Modules that follow the domain/application/infra layout. */
-export const layeredModules = ["acquisition", "reading", "editorial", "delivery"] as const;
+export const layeredModules = ["acquisition", "editorial"] as const;
+
+/** Modules reclassified as technical contexts (`lib/` + `infra/`). */
+export const technicalModules = ["reading", "delivery"] as const;
 
 const integrationServices = [
   "article-http",
@@ -44,10 +47,14 @@ const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
 
 const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
 
-const businessContexts = ["acquisition", "reading", "editorial", "delivery"] as const;
+const businessContexts = ["acquisition", "editorial"] as const;
+
+const technicalContexts = ["reading", "delivery"] as const;
+
+const moduleContexts = [...businessContexts, ...technicalContexts] as const;
 
 const allContextRefs = [
-  ...businessContexts.map((context) => `context:${context}` as const),
+  ...moduleContexts.map((context) => `context:${context}` as const),
   ...integrationServices.map((service) => `context:integrations/${service}` as const)
 ] as const;
 
@@ -59,7 +66,7 @@ const integrationContexts: Record<string, ContextRule> = Object.fromEntries(
     {
       kind: "extension",
       entry: "index.ts",
-      dependsOn: [...businessContexts]
+      dependsOn: [...moduleContexts]
     }
   ])
 );
@@ -191,7 +198,7 @@ export const boundaries: BoundaryManifest = {
           dependsOn: []
         },
         reading: {
-          kind: "business",
+          kind: "technical",
           entry: "index.ts",
           dependsOn: []
         },
@@ -204,7 +211,7 @@ export const boundaries: BoundaryManifest = {
           ]
         },
         delivery: {
-          kind: "business",
+          kind: "technical",
           entry: "index.ts",
           dependsOn: []
         },
@@ -220,14 +227,14 @@ export const boundaries: BoundaryManifest = {
         },
         "integrations-shared": {
           path: "src/integrations/shared",
-          imports: ["shared", "integrations-shared", ...businessContexts.map((c) => `context:${c}` as const)],
+          imports: ["shared", "integrations-shared", ...moduleContexts.map((c) => `context:${c}` as const)],
           external: [...effectPackages, ...infraPackages, "playwright"],
           workspace: "none",
           nodeBuiltins: true
         },
         "app-render": {
           path: "src/app/render",
-          imports: ["shared", "app-render", ...businessContexts.map((c) => `context:${c}` as const)],
+          imports: ["shared", "app-render", ...moduleContexts.map((c) => `context:${c}` as const)],
           external: false,
           workspace: "none",
           nodeBuiltins: false
@@ -270,7 +277,7 @@ export const boundaries: BoundaryManifest = {
     },
     application: {
       path: "application",
-      imports: ["domain", "adapters", "application", "area:shared"],
+      imports: ["domain", "adapters", "application", "lib", "area:shared"],
       external: effectPackages,
       workspace: "none",
       upstream: "value",
@@ -278,7 +285,7 @@ export const boundaries: BoundaryManifest = {
     },
     infra: {
       path: "infra",
-      imports: ["domain", "adapters", "application", "infra", "area:shared"],
+      imports: ["domain", "adapters", "application", "infra", "lib", "area:shared"],
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
@@ -416,7 +423,7 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   // The feed-catalog rules quote the historical CLI messages ("RSS feed
   // already exists", …) and the feeds.json `type: "rss"` tag; both are the
   // product's own config/output surface, not coupling to the feed service.
-  "src/acquisition/domain/source/services/catalog.ts": ["rss"],
+  "src/acquisition/domain/source/catalog.ts": ["rss"],
   // SourceHealth.kind values ("rss") are part of the run-audit JSON the CLI
   // exposes; the collection use case reports them verbatim.
   "src/acquisition/application/use-cases/collect-sources.ts": ["rss"],
@@ -433,29 +440,24 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/acquisition/infra/models/news-search.ts": ["doubao", "grok", "deepseek"],
   // The reader fallback chain's "glm" method value and failure message are
   // part of the read-original JSON contract.
-  "src/reading/application/use-cases/read-original.ts": ["glm"],
+  "src/reading/infra/read-original.ts": ["glm"],
   // Diagnostics records carry the provider receipt field verbatim.
-  "src/delivery/application/ports.ts": ["grok"],
+  "src/delivery/infra/ports.ts": ["grok"],
+  // Daily AI editorial policy and evidence rules quote "Grok 整理" provenance
+  // and exclude arXiv hosts before fetching.
+  "src/editorial/domain/daily-ai/daily-ai.ts": ["arxiv", "grok"],
   // Host/display-name normalization rules for news source quality filtering,
   // not coupling to repository GitHub/X collection services.
-  "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"]
+  "src/editorial/domain/news/news-quality.ts": ["github", "x.com"]
 };
 
 /**
- * DDD building blocks (agent-kit authoring conventions): the only subdirectories
- * a `domain/<concept>/` folder may contain, besides its `index.ts` facade.
+ * Only structural subdirectories allowed inside a business `domain/<concept>/`
+ * folder (besides cohesive concept files and `index.ts`):
+ * - `adapters/` isolates pure `effect/Schema` boundary decoders;
+ * - `aggregates/` isolates true write-side aggregates (`SearchBudget`).
  */
-export const domainBuildingBlocks = [
-  "aggregates",
-  "entities",
-  "value-objects",
-  "policies",
-  "adapters",
-  "factories",
-  "errors",
-  "events",
-  "services"
-] as const;
+export const domainAllowedSubdirs = ["adapters", "aggregates"] as const;
 
 /** The only loose files `application/` may keep at its root (plus their tests). */
 export const applicationRootFiles = ["ports.ts", "errors.ts"] as const;

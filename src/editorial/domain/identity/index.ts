@@ -1,1 +1,1 @@
-export { isSameEntityEvent, isSameHeadline, isSameTitleEvent } from "./policies/identity.js";
+export { isSameEntityEvent, isSameHeadline, isSameTitleEvent } from "./identity.js";

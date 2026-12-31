@@ -11,7 +11,7 @@ import {
   type ActivityCardDto,
   type RepositoryMetadata
 } from "../../../acquisition/index.js";
-import type { CandidateProject } from "../../../editorial/index.js";
+import { auditReasonWhenFiltered, runAuditCounts, type CandidateProject } from "../../../editorial/index.js";
 import type { DigestDocument } from "./output.js";
 import { errorMessage, isWithinEventWindow, omitUndefined, resolveEventWindow } from "../../../kernel/index.js";
 import {
@@ -25,12 +25,7 @@ import {
 import type { AppConfig } from "../../config/env.js";
 import type { AppServices } from "../../layers.js";
 import { runProductFlow } from "../shared/flow.js";
-import {
-  auditReasonWhenFiltered,
-  runAuditCounts,
-  runAuditDecisions,
-  scoreAcquiredCandidates
-} from "../shared/candidates.js";
+import { runAuditDecisions, scoreAcquiredCandidates } from "../shared/candidates.js";
 
 export type { DigestDocument };
 

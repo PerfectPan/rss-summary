@@ -6,13 +6,14 @@ import {
   applicationRootDirs,
   applicationRootFiles,
   boundaries,
-  domainBuildingBlocks,
+  domainAllowedSubdirs,
   infraRootDirs,
   integrationsModule,
   layeredModules,
   modules,
   sourceVocabulary,
   sourceVocabularyExceptions,
+  technicalModules,
   type AnyModule,
   type ModuleName
 } from "./boundaries.js";
@@ -29,7 +30,7 @@ export type Violation = {
   rule: string;
 };
 
-type LayerName = "app" | "application" | "domain" | "entry" | "infra" | "integration" | "kernel";
+type LayerName = "app" | "application" | "domain" | "entry" | "infra" | "integration" | "kernel" | "lib";
 
 type Location = {
   layer: LayerName;
@@ -84,17 +85,20 @@ function locatePlanned(moduleName: ModuleName, parts: string[], test: boolean): 
     return { layer: "entry", module: moduleName, test };
   }
   const [layer] = parts;
-  if (layer === "domain" && parts.length > 2) {
-    return { layer: "domain", module: moduleName, test };
-  }
   if (layer === "lib" && parts.length > 1) {
+    return { layer: "lib", module: moduleName, test };
+  }
+  if (layer === "infra" && parts.length > 1) {
+    return { layer: "infra", module: moduleName, test };
+  }
+  if ((technicalModules as readonly string[]).includes(moduleName)) {
+    return undefined;
+  }
+  if (layer === "domain" && parts.length > 2) {
     return { layer: "domain", module: moduleName, test };
   }
   if (layer === "application" && parts.length > 1) {
     return { layer: "application", module: moduleName, test };
-  }
-  if (layer === "infra" && parts.length > 1) {
-    return { layer: "infra", module: moduleName, test };
   }
   return undefined;
 }
@@ -175,11 +179,13 @@ function readImportSpecifiers(filePath: string, source: string): string[] {
 const sourceWord = new RegExp(`\\b(?:${sourceVocabulary.map(escapeRegExp).join("|")})\\b`, "giu");
 
 /**
- * Layout rules from the agent-kit conventions: a `domain/<concept>/` folder
- * holds only its building-block subdirectories and the `index.ts` facade
- * (loose `*.test.ts` siblings excepted); `application/` keeps only `ports.ts`
- * and `errors.ts` beside its agreed subdirectories; `infra/` keeps no loose
- * files at its root.
+ * Layout rules for business (`layeredModules`) contexts: a `domain/<concept>/`
+ * folder keeps cohesive concept files and `index.ts` directly at its root,
+ * with only `adapters/` (pure `effect/Schema` decoders) and `aggregates/`
+ * (true write-side aggregates) allowed as subdirectories. `application/` keeps
+ * only `ports.ts` and `errors.ts` beside its agreed subdirectories; `infra/`
+ * keeps no loose files at its root. Technical contexts (`lib/` + `infra/`) are
+ * governed directly by `@perfectpan/lint-config/boundaries`.
  */
 function checkStructure(path: string): Violation[] {
   const parts = path.replace(/\\/gu, "/").split("/");
@@ -193,29 +199,21 @@ function checkStructure(path: string): Violation[] {
   const rest = parts.slice(3);
   if (layer === "domain") {
     const [concept, child] = rest;
-    if (!concept || !child || rest.length < 2) {
+    if (!concept || !child || rest.length <= 2) {
       return [];
     }
-    if (rest.length === 2) {
-      const allowed = child === "index.ts" || child.endsWith(".test.ts");
-      if (!allowed) {
-        return [
-          violation(
-            path,
-            "concept-structure",
-            `domain/${concept}/ may contain only building-block directories and index.ts (plus sibling tests)`
-          )
-        ];
-      }
-      return [];
-    }
-    if (!(domainBuildingBlocks as readonly string[]).includes(child)) {
+    if (!(domainAllowedSubdirs as readonly string[]).includes(child)) {
       return [
         violation(
           path,
           "concept-structure",
-          `domain/${concept}/${child} is not a DDD building block (${domainBuildingBlocks.join(", ")})`
+          `domain/${concept}/${child} is not an allowed domain subdirectory (${domainAllowedSubdirs.join(", ")}); place cohesive concept files directly under domain/${concept}/`
         )
+      ];
+    }
+    if (rest.length > 3) {
+      return [
+        violation(path, "concept-structure", `domain/${concept}/${child}/ may not contain nested subdirectories`)
       ];
     }
     return [];
@@ -271,6 +269,7 @@ function checkSourceVocabulary(file: SourceInput, location: Location): Violation
   const vocabularyChecked =
     location.module !== "kernel" &&
     (location.layer === "domain" ||
+      location.layer === "lib" ||
       location.layer === "application" ||
       location.layer === "infra" ||
       location.layer === "entry");

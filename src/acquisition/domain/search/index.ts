@@ -1,5 +1,4 @@
-export { NewsSearchError } from "./errors/search-failure.js";
-export { editionRotation, selectQueryIds, shareSearchBudget } from "./policies/query-rotation.js";
+export { editionRotation, NewsSearchError, selectQueryIds, shareSearchBudget } from "./search.js";
 export type {
   MergedSearchSource,
   NativeSearchReceipt,
@@ -13,6 +12,6 @@ export type {
   SearchSourcePolicy,
   SearchUsage,
   SourceVerification
-} from "./value-objects/search.js";
+} from "./search.js";
 /** @internal */
-export type { NewsSearchPage, NewsSearchResult } from "./value-objects/search.js";
+export type { NewsSearchPage, NewsSearchResult } from "./search.js";

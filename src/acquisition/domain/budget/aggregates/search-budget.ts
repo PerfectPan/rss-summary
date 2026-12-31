@@ -1,18 +1,18 @@
 import { err, ok, type Result } from "../../../../kernel/result.js";
 import { calendarDayAtOffset } from "../../../../kernel/time.js";
 import { NewsSearchError, type SearchPage, type SearchUsage } from "../../search/index.js";
-import { isFresh, matchesRequest, type CacheEntry } from "../entities/cache-entry.js";
-import type { BudgetEvent } from "../events/budget-event.js";
-import { usageFor } from "../services/budget-state.js";
+import { isFresh, matchesRequest, type CacheEntry } from "../cache-entry.js";
 import {
   cacheKey,
+  usageFor,
+  type BudgetEvent,
   type BudgetLimits,
   type BudgetUsage,
   type CacheRequest,
   type CachedPage,
   type HashText,
   type Reservation
-} from "../value-objects/budget.js";
+} from "../budget.js";
 
 /**
  * The aggregate's persisted snapshot. Prior days stay in `daily` so a rollback

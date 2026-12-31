@@ -1,5 +1,16 @@
 import { Schema } from "effect";
 
+import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "../../../lib/decode.js";
+import {
+  assembleSubscriptionEditorialFromDecoded,
+  type EvidenceDocument,
+  type EvidenceIdentity,
+  type SubscriptionEditorial,
+  type SubscriptionEditorialItem,
+  type SubscriptionEvidence,
+  type SubscriptionResearch,
+  type SubscriptionSelection
+} from "../evidence.js";
 import {
   validateSubscriptionEditorialDraftEntries,
   validateSubscriptionResearchEntries,
@@ -10,14 +21,7 @@ import {
   type DecodedSubscriptionResearchEntry,
   type DecodedSubscriptionSelectionDraft,
   type DecodedSubscriptionSelectionEntry
-} from "../policies/validation.js";
-import type {
-  SubscriptionEditorialItem,
-  SubscriptionEvidence,
-  SubscriptionResearch,
-  SubscriptionSelection
-} from "../value-objects/evidence.js";
-import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "../../../lib/decode.js";
+} from "../validation.js";
 
 const rawEditorialEntrySchema = Schema.Struct({
   ref: Schema.optionalKey(Schema.Unknown),
@@ -63,10 +67,12 @@ const decodeSelectionEntry = (value: unknown): DecodedSubscriptionSelectionEntry
     reason: decodeOptionalString(fields.reason)
   }));
 
+/** @internal */
 export function decodeSubscriptionEditorialDraft(value: unknown): DecodedSubscriptionEditorialDraft {
   return value === undefined ? { kind: "absent" } : decodeArrayWith(value, decodeEditorialEntry);
 }
 
+/** @internal */
 export function decodeSubscriptionResearch(value: unknown): DecodedSubscriptionResearch {
   return value === undefined ? { kind: "absent" } : decodeArrayWith(value, decodeResearchEntry);
 }
@@ -93,4 +99,18 @@ export function validateSubscriptionSelectionDraft(
   evidence: SubscriptionEvidence[]
 ): SubscriptionSelection {
   return validateSubscriptionSelectionDraftEntries(decodeSubscriptionSelectionDraft(value), evidence);
+}
+
+export function assembleSubscriptionEditorial(
+  document: EvidenceDocument,
+  identity: EvidenceIdentity,
+  draft?: unknown,
+  research?: unknown
+): SubscriptionEditorial {
+  return assembleSubscriptionEditorialFromDecoded(
+    document,
+    identity,
+    decodeSubscriptionEditorialDraft(draft),
+    decodeSubscriptionResearch(research)
+  );
 }

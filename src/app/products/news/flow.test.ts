@@ -5,14 +5,10 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  AllNewsQueriesFailedError,
-  generateRivusNewsBrief,
-  resolveNewsEditionWindow,
-  type RivusNewsBriefResult
-} from "./flow.js";
+import { AllNewsQueriesFailedError, generateRivusNewsBrief, type RivusNewsBriefResult } from "./flow.js";
 import type { NewsTopicQuery } from "./output.js";
 import { NewsSearchError, type NewsSearchInput, type NewsSearchResult } from "../../../acquisition/index.js";
+import { resolveNewsEditionWindow } from "../../../editorial/index.js";
 import { DoubaoSearchError } from "../../../integrations/doubao/index.js";
 import { GrokSearchClient } from "../../../integrations/grok/index.js";
 import { newsView } from "../../render/layouts/news.js";

@@ -2,29 +2,24 @@
  * Delivery module: the delivered/researched ledger, Daily AI receipts, run
  * records, notification, and the repositories persisting them.
  */
-export { filterUndelivered, filterUnresearched, markDelivered, type FeedState } from "./domain/ledger/index.js";
+export { filterUndelivered, filterUnresearched, markDelivered, type FeedState } from "./lib/feed-state.js";
 /** @internal */
-export { createEmptyFeedState } from "./domain/ledger/index.js";
-export { createDailyAiDeliveryReceipt, type DailyAiDeliveryReceipt } from "./domain/receipt/index.js";
-export type { RunAudit, RunSourceResult } from "./domain/run-audit/index.js";
+export { createEmptyFeedState } from "./lib/feed-state.js";
+export { createDailyAiDeliveryReceipt, type DailyAiDeliveryReceipt } from "./lib/daily-ai-receipt.js";
+export type { RunAudit, RunSourceResult } from "./lib/run-audit.js";
 /** @internal */
-export type { RunDelivery } from "./domain/run-audit/index.js";
-export { Notifier, FeedStateStore, RunArchive, DiagnosticsStore } from "./application/ports.js";
+export type { RunDelivery } from "./lib/run-audit.js";
+export { Notifier, FeedStateStore, RunArchive, DiagnosticsStore } from "./infra/ports.js";
 /** @internal */
-export type { DailyAiDiagnosticSnapshot } from "./application/ports.js";
-export { deliver } from "./application/use-cases/deliver.js";
-export { recordResearch } from "./application/use-cases/record-research.js";
-export {
-  listRuns,
-  listFailedRuns,
-  runArtifactForLabel,
-  readRunArtifact
-} from "./application/use-cases/inspect-runs.js";
+export type { DailyAiDiagnosticSnapshot } from "./infra/ports.js";
+export { deliver } from "./infra/deliver.js";
+export { recordResearch } from "./infra/record-research.js";
+export { listRuns, listFailedRuns, runArtifactForLabel, readRunArtifact } from "./infra/inspect-runs.js";
 /** @internal */
-export { NotifierLive } from "./infra/notifier/notifier.js";
-export { loadFeedState, saveFeedState } from "./infra/repository/feed-state-file.js";
+export { NotifierLive } from "./infra/notifier.js";
+export { loadFeedState, saveFeedState } from "./infra/feed-state-file.js";
 /** @internal */
-export { FeedStateFileLive } from "./infra/repository/feed-state-file.js";
+export { FeedStateFileLive } from "./infra/feed-state-file.js";
 /** @internal */
 export {
   listRunArtifacts,
@@ -32,6 +27,6 @@ export {
   runArtifactLabel,
   saveRunArtifact,
   RunArchiveFilesLive
-} from "./infra/repository/run-archive-files.js";
-export { saveDailyAiDiagnostics } from "./infra/repository/diagnostics-file.js";
-export { DeliveryLive, type DeliveryOptions } from "./infra/factories/live.js";
+} from "./infra/run-archive-files.js";
+export { saveDailyAiDiagnostics } from "./infra/diagnostics-file.js";
+export { DeliveryLive, type DeliveryOptions } from "./infra/live.js";

@@ -1,22 +1,27 @@
 export type { CandidateDecision } from "./domain/decision/index.js";
-export { buildDailyAiDigest } from "./domain/daily-ai/adapters/digest.js";
+export { buildDailyAiDigest } from "./domain/daily-ai/adapters/editorial-draft.js";
 /** @internal */
 export { validateEditorialDraft } from "./domain/daily-ai/adapters/editorial-draft.js";
 export {
-  cleanDailyAiTitle,
   dailyAiCategories,
-  dailyAiCategoryDefinitions,
+  dailyAiEditorialPolicy,
   dailyAiReasonMaxLength,
-  industryEvidence
+  industryEvidence,
+  isDailyAiPaperSource,
+  isWithinDailyAiWindow,
+  resolveDailyAiWindow,
+  xPostEvidence
 } from "./domain/daily-ai/index.js";
+/** @internal */
+export { dailyAiCategoryDefinitions } from "./domain/daily-ai/index.js";
 export type { DailyAiDigest, DailyAiEditorialItem, DailyAiEvidence } from "./domain/daily-ai/index.js";
 export {
+  assembleSubscriptionEditorial,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft
 } from "./domain/evidence/adapters/validation.js";
 /** @internal */
 export { validateSubscriptionEditorialDraft } from "./domain/evidence/adapters/validation.js";
-export { assembleSubscriptionEditorial } from "./domain/evidence/adapters/evidence.js";
 export { excludeSubscriptionResearchFailures, subscriptionSummaryMaxLength } from "./domain/evidence/index.js";
 export type { SubscriptionEvidence } from "./domain/evidence/index.js";
 export {
@@ -30,7 +35,7 @@ export {
 export { presentationDecisionForCandidate, presentationDepthForCandidate } from "./domain/subscription/index.js";
 export type { CandidateProject } from "./domain/subscription/index.js";
 export { assembleSubscriptionEvidence, selectedSubscriptionCandidates } from "./domain/evidence/index.js";
-export { decideCandidate } from "./domain/decision/index.js";
+export { auditReasonWhenFiltered, decideCandidate, runAuditCounts } from "./domain/decision/index.js";
 export type {
   NewsBriefEdition,
   NewsEditorialIssue,
@@ -48,9 +53,11 @@ export { validateNewsEditorialDraft } from "./domain/news/adapters/editorial-dra
 export {
   buildNewsStoriesWithAudit,
   NewsDraftValidationError,
-  normalizeNewsSourceName,
+  newsEditorialPolicy,
+  projectNewsEvidencePool,
   projectNewsHit,
   publicationFitsWindow,
+  resolveNewsEditionWindow,
   selectNewsStoriesWithAudit
 } from "./domain/news/index.js";
 export type { DomainNewsTopic, DomainNewsTopicQuery } from "./domain/news/index.js";

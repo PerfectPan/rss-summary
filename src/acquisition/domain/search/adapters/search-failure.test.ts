@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { NewsSearchError } from "../errors/search-failure.js";
+import { NewsSearchError } from "../search.js";
 import { isSearchFailure } from "./search-failure.js";
 
 describe("isSearchFailure", () => {

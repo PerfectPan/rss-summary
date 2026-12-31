@@ -1,7 +1,8 @@
 import type { RivusAutomationTemplate } from "@rivus/agent";
 
+import { newsEditorialPolicy } from "../../../editorial/index.js";
 import { automationPresentationForText, type RssAutomationPresentation } from "../../render/automation.js";
-import { newsEditorialPolicy, RSS_SUMMARY_NEWS_TOOL_ID } from "./tool.js";
+import { RSS_SUMMARY_NEWS_TOOL_ID } from "./tool.js";
 
 export const RSS_SUMMARY_NOON_AUTOMATION_ID = "rss-summary/noon-news-brief";
 export const RSS_SUMMARY_EVENING_AUTOMATION_ID = "rss-summary/evening-news-brief";

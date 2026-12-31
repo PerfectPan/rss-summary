@@ -5,8 +5,8 @@ import {
   validateNewsEditorialDraftEntries,
   type DecodedNewsDraft,
   type DecodedNewsDraftItem
-} from "../policies/editorial-draft.js";
-import type { NewsEditorialValidation, NewsEvidence, NewsTopic } from "../value-objects/news.js";
+} from "../editorial-draft.js";
+import type { NewsEditorialValidation, NewsEvidence, NewsTopic } from "../news.js";
 
 const rawItemSchema = Schema.Struct({
   topicId: Schema.optionalKey(Schema.Unknown),

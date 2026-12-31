@@ -14,6 +14,7 @@ import {
 import {
   buildNewsStoriesWithAudit,
   projectNewsHit,
+  resolveNewsEditionWindow,
   selectNewsStoriesWithAudit,
   type NewsBriefEdition,
   type NewsStory,
@@ -23,12 +24,7 @@ import type { GlmResearch } from "../../../integrations/glm/index.js";
 import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
 import { Option, Schema } from "effect";
 
-import {
-  calendarDayAtOffset,
-  canonicalizeUrl,
-  parseOffsetMilliseconds,
-  startOfCalendarDay
-} from "../../../kernel/index.js";
+import { calendarDayAtOffset, canonicalizeUrl } from "../../../kernel/index.js";
 import type { NewsSearchRequest } from "./hybrid.js";
 import {
   buildNewsAudit,
@@ -39,9 +35,6 @@ import {
 } from "./output.js";
 import { buildNewsRequests, createNewsSearchRun, resolveNewsSearchConfig } from "./search.js";
 import { loadNewsTopics } from "./topics.js";
-
-/** @internal */
-export type { NewsBriefEdition };
 
 type RivusNewsBriefInput = {
   occurrence: string;
@@ -107,42 +100,9 @@ type NewsBriefDependencies = {
   topics?: NewsTopic[];
 };
 
-const noonCutoffMinutes = 12 * 60 + 30;
 const newsSearchConcurrency = 2;
 
 const asError = (cause: unknown): Error => (cause instanceof Error ? cause : new Error(String(cause)));
-
-function timeAtOffset(instant: number, timezoneOffset: string): string {
-  const shifted = new Date(instant + parseOffsetMilliseconds(timezoneOffset));
-  return shifted.toISOString().slice(11, 16);
-}
-
-/** @internal */
-export function resolveNewsEditionWindow(
-  occurrence: string,
-  timezoneOffset: string,
-  edition: NewsBriefEdition
-): { day: string; since: number; until: number; label: string; timezoneOffset: string } {
-  const until = Date.parse(occurrence);
-  if (!Number.isFinite(until)) {
-    throw new Error("occurrence must be a valid date-time.");
-  }
-  const day = calendarDayAtOffset(occurrence, timezoneOffset);
-  const dayStart = startOfCalendarDay(day, timezoneOffset);
-  const noonCutoff = dayStart + noonCutoffMinutes * 60_000;
-  const since = edition === "noon" ? dayStart : noonCutoff;
-  const windowEnd = edition === "noon" ? Math.min(until, noonCutoff) : until;
-  if (windowEnd <= since) {
-    throw new Error(`${edition} news occurrence is earlier than its delivery window.`);
-  }
-  return {
-    day,
-    since,
-    until: windowEnd,
-    label: `${edition === "noon" ? "00:00" : "12:30"}–${timeAtOffset(windowEnd, timezoneOffset)}`,
-    timezoneOffset
-  };
-}
 
 function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));

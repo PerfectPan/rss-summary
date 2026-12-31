@@ -1,10 +1,15 @@
-export { industryEvidence } from "./services/digest.js";
 export {
-  cleanDailyAiTitle,
   dailyAiCategories,
-  dailyAiCategoryDefinitions,
+  dailyAiEditorialPolicy,
   dailyAiReasonMaxLength,
+  isDailyAiPaperSource,
+  isWithinDailyAiWindow,
+  resolveDailyAiWindow,
+  xPostEvidence,
   type DailyAiDigest,
   type DailyAiEditorialItem,
   type DailyAiEvidence
-} from "./value-objects/daily-ai.js";
+} from "./daily-ai.js";
+/** @internal */
+export { dailyAiCategoryDefinitions } from "./daily-ai.js";
+export { industryEvidence } from "./digest.js";
