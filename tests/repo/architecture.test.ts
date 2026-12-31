@@ -772,6 +772,10 @@ describe("architecture boundaries", () => {
         source: "export const nested = true;\n"
       },
       {
+        path: "src/editorial/domain/aggregates/unrelated.ts",
+        source: "export const agg = true;\n"
+      },
+      {
         path: "src/editorial/domain/news/aggregates/unrelated.ts",
         source: "export const agg = true;\n"
       },
@@ -784,6 +788,7 @@ describe("architecture boundaries", () => {
     expect(violations.map((violation) => `${violation.file} ${violation.rule}`)).toEqual([
       "src/acquisition/domain/budget/aggregates/nested/deep.ts concept-structure",
       "src/acquisition/domain/item/value-objects/model.ts concept-structure",
+      "src/editorial/domain/aggregates/unrelated.ts concept-structure",
       "src/editorial/domain/news/aggregates/unrelated.ts concept-structure",
       "src/editorial/domain/news/projections/model.ts concept-structure",
       "src/editorial/domain/orphan.ts concept-structure",

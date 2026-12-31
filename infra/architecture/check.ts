@@ -197,6 +197,15 @@ function checkDomainStructure(path: string, module: string, rest: string[]): Vio
       violation(path, "concept-structure", "domain/ files must live inside a concept directory domain/<concept>/")
     ];
   }
+  if (concept === "aggregates") {
+    return [
+      violation(
+        path,
+        "concept-structure",
+        "aggregates/ is reserved for the SearchBudget aggregate under acquisition/domain/budget/"
+      )
+    ];
+  }
   if (!child || rest.length === 2) {
     return [];
   }
@@ -402,7 +411,7 @@ function checkTestImports(file: SourceInput, location: Location | undefined): Vi
 
 /**
  * Checks the repository-local invariants that sit outside `@perfectpan/lint-config/boundaries`:
- * directory layout (`concept-structure`, `application-root`, `infra-root`), business-module
+ * directory layout (`concept-structure`, `application-root`, `infra-root`), module-context
  * `source-vocabulary`, sibling-test cross-module/cross-product isolation, and `tests/support/`
  * facade-only imports.
  */

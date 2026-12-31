@@ -154,23 +154,58 @@ describe("subscription editorial contract", () => {
 
   it("excludes selected required-summary items whose research is missing or failed while keeping verified and non-required items", () => {
     const base = document();
+    base.candidates.push({
+      repo: "rss:https://nodejs.org/en/blog/release/v24.0.0",
+      source: "rss",
+      category: "article",
+      score: 29,
+      actors: ["Node.js Blog"],
+      eventTypes: ["article"],
+      reasons: [],
+      events: [
+        {
+          id: "rss-2",
+          type: "article",
+          source: "rss",
+          actor: "Node.js Blog",
+          repo: "rss:https://nodejs.org/en/blog/release/v24.0.0",
+          createdAt: "2026-08-15T11:30:00Z",
+          title: "Node.js 24",
+          summary: "Major release updates for Node.js.",
+          htmlUrl: "https://nodejs.org/en/blog/release/v24.0.0"
+        }
+      ],
+      label: "Node.js 24",
+      url: "https://nodejs.org/en/blog/release/v24.0.0",
+      description: "Major release updates for Node.js."
+    });
     const evidence = buildSubscriptionEvidence(base);
     const pr = evidence.find((item) => item.kind === "pull-request")!;
-    const article = evidence.find((item) => item.kind === "article")!;
+    const articles = evidence.filter((item) => item.kind === "article");
+    const article = articles[0]!;
+    const verified = articles[1]!;
     const optional = evidence.find((item) => item.summaryPolicy === "none")!;
+    const verifiedResearch = {
+      ref: verified.id,
+      status: "ok" as const,
+      url: verified.url,
+      content: "Verified article body."
+    };
     const selection = {
       decisions: [
         { ref: pr.id, selected: true, reason: "important PR" },
         { ref: article.id, selected: true, reason: "good article" },
+        { ref: verified.id, selected: true, reason: "verified article" },
         { ref: optional.id, selected: true, reason: "worth linking" }
       ],
-      selectedRefs: new Set([pr.id, article.id, optional.id])
+      selectedRefs: new Set([pr.id, article.id, verified.id, optional.id])
     };
     const { effectiveSelection, effectiveResearch } = excludeUnverifiedSubscriptionResearch(evidence, selection, [
-      { ref: pr.id, status: "failed", url: pr.url }
+      { ref: pr.id, status: "failed", url: pr.url },
+      verifiedResearch
     ]);
 
-    expect(effectiveSelection.selectedRefs).toEqual(new Set([optional.id]));
+    expect(effectiveSelection.selectedRefs).toEqual(new Set([verified.id, optional.id]));
     expect(effectiveSelection.decisions.find((item) => item.ref === pr.id)).toMatchObject({
       selected: false,
       reason: "研究正文缺失或抓取失败，已取消推送"
@@ -179,6 +214,6 @@ describe("subscription editorial contract", () => {
       selected: false,
       reason: "研究正文缺失或抓取失败，已取消推送"
     });
-    expect(effectiveResearch).toEqual([]);
+    expect(effectiveResearch).toEqual([verifiedResearch]);
   });
 });
