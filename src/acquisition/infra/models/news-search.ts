@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 import { cacheRequestSchema, calendarDaySchema as daySchema } from "../../application/services/cache-request.js";
-import type { CachedPage } from "../../domain/budget/index.js";
+import type { CachedPage } from "../../domain/budget/value-objects/budget.js";
 
 const countSchema = Schema.Int.check(
   Schema.isGreaterThanOrEqualTo(0),

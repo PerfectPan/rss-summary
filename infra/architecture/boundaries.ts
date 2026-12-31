@@ -1,12 +1,12 @@
 /**
  * Authoritative module, layer, product, and integration dependency rules
  * (enforced by `@perfectpan/lint-config/boundaries` via `vite.config.ts`,
- * plus local layout/vocabulary/test-isolation/cycle checks in `infra/architecture/check.ts`).
+ * plus local vocabulary/test-isolation/cycle checks in `infra/architecture/check.ts`).
  */
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { AreaRule, BoundaryManifest, ContextRule } from "@perfectpan/lint-config/boundaries";
+import type { AreaRule, BoundaryManifest, ContextRule, LayerLayout } from "@perfectpan/lint-config/boundaries";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -18,8 +18,8 @@ export const integrationsModule = "integrations" as const;
 
 export type AnyModule = ModuleName | typeof integrationsModule;
 
-/** Modules that follow the domain/application/infra layout. */
-export const layeredModules = ["acquisition", "reading", "editorial", "delivery"] as const;
+/** Modules reclassified as technical contexts (`lib/` + `infra/`). */
+export const technicalModules = ["reading", "delivery"] as const;
 
 const integrationServices = [
   "article-http",
@@ -44,10 +44,16 @@ const infraPackages = ["cheerio", "fast-xml-parser", "he"] as const;
 
 const rivusPackages = ["@rivus/agent", "@rivus/agent/**"] as const;
 
-const businessContexts = ["acquisition", "reading", "editorial", "delivery"] as const;
+const businessContexts = ["acquisition"] as const;
+
+const policyContexts = ["editorial"] as const;
+
+const technicalContexts = ["reading", "delivery"] as const;
+
+const moduleContexts = [...businessContexts, ...policyContexts, ...technicalContexts] as const;
 
 const allContextRefs = [
-  ...businessContexts.map((context) => `context:${context}` as const),
+  ...moduleContexts.map((context) => `context:${context}` as const),
   ...integrationServices.map((service) => `context:integrations/${service}` as const)
 ] as const;
 
@@ -59,7 +65,8 @@ const integrationContexts: Record<string, ContextRule> = Object.fromEntries(
     {
       kind: "extension",
       entry: "index.ts",
-      dependsOn: [...businessContexts]
+      forbidInternalIndex: true,
+      dependsOn: [...moduleContexts]
     }
   ])
 );
@@ -142,6 +149,13 @@ const structuralGuardSelectors = [
   ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(isRecord|asRecord|isJsonObject|isObjectRecord)$/] , CallExpression[callee.object.name='Schema'][callee.property.name='is'][arguments.0.callee.object.name='Schema'][arguments.0.callee.property.name='Record'][arguments.0.arguments.0.property.name='String'][arguments.0.arguments.1.property.name='Unknown']"
 ];
 
+const pureScopes = [{ layers: ["domain", "adapters", "lib"] }, { areas: ["shared", "app-render"] }] as const;
+const modelScopes = [{ layers: ["domain"] }, { areas: ["shared", "app-render"] }] as const;
+const clockSelectors = [
+  "NewExpression[callee.name='Date'][arguments.length=0]",
+  "CallExpression[callee.object.name='Date'][callee.property.name='now']"
+] as const;
+
 const domainForbiddenGlobals = [
   "Buffer",
   "__dirname",
@@ -167,6 +181,16 @@ const domainForbiddenGlobals = [
   "XMLHttpRequest"
 ] as const;
 
+const pureDomainLayout: LayerLayout = {
+  allow: ["*/{value-objects,services,errors,factories,adapters}/*.{ts,tsx}"],
+  forbid: ["{value-objects,services,errors,factories,adapters,aggregates,entities,events,spi,policies,repository}/**"]
+};
+
+const acquisitionDomainLayout: LayerLayout = {
+  ...pureDomainLayout,
+  allow: [...pureDomainLayout.allow, "budget/{aggregates,entities,events}/*.{ts,tsx}"]
+};
+
 export const boundaries: BoundaryManifest = {
   root,
   manifestPath: "infra/architecture/boundaries.ts",
@@ -188,24 +212,30 @@ export const boundaries: BoundaryManifest = {
         acquisition: {
           kind: "business",
           entry: "index.ts",
+          forbidInternalIndex: true,
+          layerLayouts: { domain: acquisitionDomainLayout },
           dependsOn: []
         },
         reading: {
-          kind: "business",
+          kind: "technical",
           entry: "index.ts",
+          forbidInternalIndex: true,
           dependsOn: []
         },
         editorial: {
-          kind: "business",
+          kind: "policy",
           entry: "index.ts",
+          forbidInternalIndex: true,
+          layerLayouts: { lib: { allow: ["decode.ts"] } },
           dependsOn: [
             { context: "acquisition", kind: "type" },
             { context: "reading", kind: "type" }
           ]
         },
         delivery: {
-          kind: "business",
+          kind: "technical",
           entry: "index.ts",
+          forbidInternalIndex: true,
           dependsOn: []
         },
         ...integrationContexts
@@ -220,14 +250,14 @@ export const boundaries: BoundaryManifest = {
         },
         "integrations-shared": {
           path: "src/integrations/shared",
-          imports: ["shared", "integrations-shared", ...businessContexts.map((c) => `context:${c}` as const)],
+          imports: ["shared", "integrations-shared", ...moduleContexts.map((c) => `context:${c}` as const)],
           external: [...effectPackages, ...infraPackages, "playwright"],
           workspace: "none",
           nodeBuiltins: true
         },
         "app-render": {
           path: "src/app/render",
-          imports: ["shared", "app-render", ...businessContexts.map((c) => `context:${c}` as const)],
+          imports: ["shared", "app-render", ...moduleContexts.map((c) => `context:${c}` as const)],
           external: false,
           workspace: "none",
           nodeBuiltins: false
@@ -258,7 +288,8 @@ export const boundaries: BoundaryManifest = {
       external: false,
       workspace: "none",
       upstream: "type",
-      nodeBuiltins: false
+      nodeBuiltins: false,
+      layout: pureDomainLayout
     },
     adapters: {
       path: "domain/*/adapters",
@@ -274,11 +305,25 @@ export const boundaries: BoundaryManifest = {
       external: effectPackages,
       workspace: "none",
       upstream: "value",
-      nodeBuiltins: false
+      nodeBuiltins: false,
+      layout: {
+        allow: ["ports.ts", "errors.ts", "{use-cases,services}/**/*.{ts,tsx}"]
+      }
     },
     infra: {
       path: "infra",
       imports: ["domain", "adapters", "application", "infra", "area:shared"],
+      external: [...effectPackages, ...infraPackages],
+      workspace: "none",
+      upstream: "value",
+      nodeBuiltins: true,
+      layout: {
+        allow: ["{repository,models,factories,notifier}/**/*.{ts,tsx}"]
+      }
+    },
+    "technical-infra": {
+      path: "infra",
+      imports: ["lib", "technical-infra", "area:shared"],
       external: [...effectPackages, ...infraPackages],
       workspace: "none",
       upstream: "value",
@@ -303,7 +348,8 @@ export const boundaries: BoundaryManifest = {
   },
   kinds: {
     business: ["domain", "adapters", "application", "infra", "lib"],
-    technical: ["lib", "infra"],
+    policy: ["domain", "adapters", "lib"],
+    technical: ["lib", "technical-infra"],
     extension: ["extension"]
   },
   pinned: {
@@ -317,18 +363,7 @@ export const boundaries: BoundaryManifest = {
       in: { layers: ["adapters", "lib"] }
     }
   ],
-  globals: [
-    {
-      names: domainForbiddenGlobals,
-      tag: "domain-global",
-      in: { layers: ["domain", "adapters", "lib"] }
-    },
-    {
-      names: domainForbiddenGlobals,
-      tag: "domain-global",
-      in: { areas: ["shared", "app-render"] }
-    }
-  ],
+  globals: pureScopes.map((scope) => ({ names: domainForbiddenGlobals, tag: "domain-global", in: scope })),
   syntax: [
     {
       tag: "effect-run",
@@ -336,24 +371,12 @@ export const boundaries: BoundaryManifest = {
       selectors: ["CallExpression[callee.object.name='Effect'][callee.property.name=/^run/]"],
       in: { packages: ["rss-summary"], except: ["src/app/runtime.ts"] }
     },
-    {
+    ...pureScopes.map((scope) => ({
       tag: "clock",
       message: "pure layers may not call Date.now() or new Date() without arguments",
-      selectors: [
-        "NewExpression[callee.name='Date'][arguments.length=0]",
-        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
-      ],
-      in: { layers: ["domain", "adapters", "lib"] }
-    },
-    {
-      tag: "clock",
-      message: "pure layers may not call Date.now() or new Date() without arguments",
-      selectors: [
-        "NewExpression[callee.name='Date'][arguments.length=0]",
-        "CallExpression[callee.object.name='Date'][callee.property.name='now']"
-      ],
-      in: { areas: ["shared", "app-render"] }
-    },
+      selectors: clockSelectors,
+      in: scope
+    })),
     {
       tag: "process-env",
       message: "application/ may not read process.env",
@@ -366,18 +389,12 @@ export const boundaries: BoundaryManifest = {
       selectors: ["MemberExpression[object.name='console'][property.name=/^(?:debug|error|info|log|warn)$/]"],
       in: { layers: ["application"] }
     },
-    {
+    ...modelScopes.map((scope) => ({
       tag: "model-decode",
       message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
       selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
-      in: { layers: ["domain"] }
-    },
-    {
-      tag: "model-decode",
-      message: "model and pure layers hold no Schema decode/encode/is/asserts calls; decode in adapters or boundaries",
-      selectors: [SCHEMA_DECODE_CALL, SCHEMA_ALIAS_IMPORT],
-      in: { areas: ["shared", "app-render"] }
-    },
+      in: scope
+    })),
     {
       tag: "structural-guard",
       message:
@@ -433,35 +450,13 @@ export const sourceVocabularyExceptions: Readonly<Record<string, readonly string
   "src/acquisition/infra/models/news-search.ts": ["doubao", "grok", "deepseek"],
   // The reader fallback chain's "glm" method value and failure message are
   // part of the read-original JSON contract.
-  "src/reading/application/use-cases/read-original.ts": ["glm"],
+  "src/reading/infra/read-original.ts": ["glm"],
   // Diagnostics records carry the provider receipt field verbatim.
-  "src/delivery/application/ports.ts": ["grok"],
+  "src/delivery/infra/ports.ts": ["grok"],
+  // Daily AI editorial policy and evidence rules quote "Grok 整理" provenance
+  // and exclude arXiv hosts before fetching.
+  "src/editorial/domain/daily-ai/services/daily-ai.ts": ["arxiv", "grok"],
   // Host/display-name normalization rules for news source quality filtering,
   // not coupling to repository GitHub/X collection services.
-  "src/editorial/domain/news/policies/news-quality.ts": ["github", "x.com"]
+  "src/editorial/domain/news/services/news-quality.ts": ["github", "x.com"]
 };
-
-/**
- * DDD building blocks (agent-kit authoring conventions): the only subdirectories
- * a `domain/<concept>/` folder may contain, besides its `index.ts` facade.
- */
-export const domainBuildingBlocks = [
-  "aggregates",
-  "entities",
-  "value-objects",
-  "policies",
-  "adapters",
-  "factories",
-  "errors",
-  "events",
-  "services"
-] as const;
-
-/** The only loose files `application/` may keep at its root (plus their tests). */
-export const applicationRootFiles = ["ports.ts", "errors.ts"] as const;
-
-/** The only subdirectories `application/` may contain at its root. */
-export const applicationRootDirs = ["use-cases", "services"] as const;
-
-/** The only subdirectories `infra/` may contain at its root. */
-export const infraRootDirs = ["repository", "models", "factories", "notifier"] as const;

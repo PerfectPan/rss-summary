@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isDailyAiPaperSource, parseFeed, parseFeedXml as parseFeedXmlAt, rssPublicationType } from "./mapper.js";
+import { parseFeed, parseFeedXml as parseFeedXmlAt, rssPublicationType } from "./mapper.js";
 import type { FeedSubscription } from "../../acquisition/index.js";
 
 const now = new Date("2026-08-10T00:00:00.000Z");
@@ -304,14 +304,5 @@ describe("publication classification", () => {
     ).toBe("paper");
     expect(rssPublicationType("https://example.com/post", feed)).toBe("article");
     expect(rssPublicationType("not a url", feed)).toBe("article");
-
-    expect(isDailyAiPaperSource({ url: "https://arxiv.org/list", tags: [] })).toBe(true);
-    expect(isDailyAiPaperSource({ url: "https://export.arxiv.org/rss", tags: [] })).toBe(true);
-    // The URL parser lowercases hostnames, so an uppercase host matches without an extra toLowerCase.
-    expect(isDailyAiPaperSource({ url: "https://ARXIV.org/list", tags: [] })).toBe(true);
-    expect(isDailyAiPaperSource({ url: "https://example.com/feed", tags: ["papers"] })).toBe(true);
-    expect(isDailyAiPaperSource({ url: "https://example.com/feed", tags: ["Academic"] })).toBe(true);
-    expect(isDailyAiPaperSource({ url: "https://example.com/feed", tags: ["releases"] })).toBe(false);
-    expect(() => isDailyAiPaperSource({ url: "not a url", tags: [] })).toThrow(TypeError);
   });
 });

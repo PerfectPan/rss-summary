@@ -18,33 +18,6 @@ export function scoreAcquiredCandidates(
   return { rankedCandidates, allCandidates: selectResearchCandidates(rankedCandidates, config.maxPapers) };
 }
 
-export function runAuditCounts(input: {
-  fetched: number;
-  inWindow: number;
-  ranked: number;
-  candidates: CandidateProject[];
-}) {
-  return {
-    fetched: input.fetched,
-    inWindow: input.inWindow,
-    ranked: input.ranked,
-    selected: input.candidates.filter((candidate) => candidate.category !== "paper").length,
-    researchPending: input.candidates.filter((candidate) => candidate.category === "paper").length
-  };
-}
-
-export function auditReasonWhenFiltered(
-  researchSet: Set<CandidateProject>,
-  own: (value: CandidateProject) => string | undefined
-): (value: CandidateProject) => string {
-  return (value) => {
-    if (!researchSet.has(value)) {
-      return "paper abstract did not pass interest or quota";
-    }
-    return own(value) ?? "not selected";
-  };
-}
-
 export function runAuditDecisions(
   rankedCandidates: CandidateProject[],
   candidates: CandidateProject[],

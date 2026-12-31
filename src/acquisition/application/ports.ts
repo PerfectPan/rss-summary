@@ -1,9 +1,11 @@
 import { Context, Effect } from "effect";
 
-import type { BudgetLimits, BudgetState, SearchBudget } from "../domain/budget/index.js";
-import type { Acquired, PullRequestDetails, RepositoryMetadata } from "../domain/item/index.js";
-import type { NativeSearchReceipt, NewsSearchError, SearchInput, SearchPage } from "../domain/search/index.js";
-import type { FeedSubscription, WebPageSubscription } from "../domain/source/index.js";
+import type { SearchBudget } from "../domain/budget/aggregates/search-budget.js";
+import type { BudgetLimits, BudgetState } from "../domain/budget/value-objects/budget.js";
+import type { Acquired, PullRequestDetails, RepositoryMetadata } from "../domain/item/value-objects/item.js";
+import type { NewsSearchError } from "../domain/search/errors/search-error.js";
+import type { NativeSearchReceipt, SearchInput, SearchPage } from "../domain/search/value-objects/search-page.js";
+import type { FeedSubscription, WebPageSubscription } from "../domain/source/services/catalog.js";
 
 export type PaginationOptions = {
   perPage: number;

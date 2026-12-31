@@ -1,6 +1,36 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { addFeedSubscription, formatFeedSubscriptions, removeFeedSubscription } from "./catalog.js";
+import {
+  addFeedSubscription,
+  formatFeedSubscriptions,
+  isWebPageSource,
+  listingPublicationType,
+  removeFeedSubscription,
+  type IndustrySource
+} from "./catalog.js";
+
+describe("subscription kinds", () => {
+  it("narrows a listing page and leaves an RSS subscription unchanged", () => {
+    const page: IndustrySource = {
+      type: "page",
+      name: "Example News",
+      url: "https://example.com/news",
+      pathPrefixes: ["/news/"],
+      tags: []
+    };
+    const feed: IndustrySource = { name: "Example", url: "https://example.com/feed.xml", tags: [] };
+    expect(isWebPageSource(page)).toBe(true);
+    expect(isWebPageSource(feed)).toBe(false);
+  });
+});
+
+describe("publication classification", () => {
+  it("keeps the listing rules on tags alone", () => {
+    expect(listingPublicationType(["Releases"])).toBe("release");
+    expect(listingPublicationType(["papers"])).toBe("paper");
+    expect(listingPublicationType([])).toBe("article");
+  });
+});
 
 describe("feed store", () => {
   it("adds a normalized feed subscription", () => {

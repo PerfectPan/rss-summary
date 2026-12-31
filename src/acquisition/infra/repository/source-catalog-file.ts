@@ -3,8 +3,7 @@ import { dirname } from "node:path";
 import { layer as NodeFileSystemLive } from "@effect/platform-node/NodeFileSystem";
 import { Effect, FileSystem, Layer, PlatformError } from "effect";
 
-import { formatFeedSubscriptions } from "../../domain/source/services/catalog.js";
-import type { FeedSubscription } from "../../domain/source/index.js";
+import { formatFeedSubscriptions, type FeedSubscription } from "../../domain/source/services/catalog.js";
 import { SourceCatalogStore } from "../../application/ports.js";
 import { decodeFeedsJson } from "../models/feeds.js";
 

@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { dailyAiCategories, dailyAiCategoryDefinitions, dailyAiReasonMaxLength } from "../../../editorial/index.js";
+import {
+  dailyAiCategories,
+  dailyAiCategoryDefinitions,
+  dailyAiEditorialPolicy,
+  dailyAiReasonMaxLength
+} from "../../../editorial/index.js";
 import { dailyAiAutomation } from "./automation.js";
 import type { DailyAiDigestResult } from "./flow.js";
-import { createRivusDailyAiDigestExecutor, dailyAiEditorialPolicy, dailyAiToolDescriptor } from "./tool.js";
+import { createRivusDailyAiDigestExecutor, dailyAiToolDescriptor } from "./tool.js";
 
 describe("Daily AI editorial policy and tool contract", () => {
   it("embeds all seven category definitions, negative examples, merge guidance, and optional reason", () => {

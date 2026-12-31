@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { DoubaoSearchError } from "../../../../integrations/doubao/index.js";
-import { buildNewsAudit, summarizeNewsSources } from "./news-audit.js";
-import type { NewsAuditRequest } from "../value-objects/news-audit.js";
 import type { NewsHitDecision, NewsSearchHit, NewsStory, NewsStoryDecision } from "../value-objects/news.js";
+import { buildNewsAudit, summarizeNewsSources, type NewsAuditRequest } from "./news-audit.js";
 
 function request(id: string): NewsAuditRequest {
   return {

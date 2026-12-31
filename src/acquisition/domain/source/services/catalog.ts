@@ -1,4 +1,48 @@
-import type { FeedSubscription, FeedSubscriptionInput, IndustrySource } from "../index.js";
+export type FeedSubscription = {
+  name: string;
+  url: string;
+  tags: string[];
+};
+
+export type WebPageSubscription = {
+  type: "page";
+  name: string;
+  url: string;
+  pathPrefixes: string[];
+  tags: string[];
+};
+
+export type IndustrySource = FeedSubscription | WebPageSubscription;
+
+export type FeedSubscriptionInput = {
+  name?: string;
+  url: string;
+  tags?: string[];
+};
+
+export function isWebPageSource(source: IndustrySource): source is WebPageSubscription {
+  // Only WebPageSubscription carries the `type` discriminator; the feed parser
+  // whitelists its fields, so a feed record never grows a `type` at runtime.
+  return "type" in source;
+}
+
+export type PublicationKind = "article" | "paper" | "release";
+
+/**
+ * Item classification for a listing page: tags only. An academic host without
+ * those tags stays an article (feed entries apply the host rule; see the feed
+ * service's mapper).
+ */
+export function listingPublicationType(tags: readonly string[]): PublicationKind {
+  const normalized = new Set(tags.map((tag) => tag.toLowerCase()));
+  if (normalized.has("papers") || normalized.has("academic")) {
+    return "paper";
+  }
+  if (normalized.has("releases")) {
+    return "release";
+  }
+  return "article";
+}
 
 type DecodedSourceRecord = {
   readonly hasType: boolean;

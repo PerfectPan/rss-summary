@@ -1,11 +1,8 @@
 import { Schema } from "effect";
 
 import { decodeArrayWith, decodeEntryWith, decodeOptionalString, decodeStringItems } from "../../../lib/decode.js";
-import {
-  validateNewsEditorialDraftEntries,
-  type DecodedNewsDraft,
-  type DecodedNewsDraftItem
-} from "../policies/editorial-draft.js";
+import { validateNewsEditorialDraftEntries } from "../services/editorial-draft.js";
+import type { DecodedNewsDraft, DecodedNewsDraftItem } from "../services/editorial-draft.js";
 import type { NewsEditorialValidation, NewsEvidence, NewsTopic } from "../value-objects/news.js";
 
 const rawItemSchema = Schema.Struct({

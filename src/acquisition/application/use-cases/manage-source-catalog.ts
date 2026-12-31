@@ -1,7 +1,11 @@
 import { Effect } from "effect";
 
-import { addFeedSubscription, removeFeedSubscription } from "../../domain/source/index.js";
-import type { FeedSubscription, FeedSubscriptionInput } from "../../domain/source/index.js";
+import {
+  addFeedSubscription,
+  removeFeedSubscription,
+  type FeedSubscription,
+  type FeedSubscriptionInput
+} from "../../domain/source/services/catalog.js";
 import { SourceCatalogStore } from "../ports.js";
 
 export const listCatalogFeeds = (path: string): Effect.Effect<FeedSubscription[], Error, SourceCatalogStore> =>

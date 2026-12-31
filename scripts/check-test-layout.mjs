@@ -36,26 +36,10 @@ const coveredElsewhere = new Map([
   // CLI dispatch tests.
   ["app/products/index", "app/rivus/plugin tests and app/cli dispatch tests"],
   // Thin DeliveryLive layer assembly, exercised wherever the delivery ports are provided.
-  ["delivery/infra/factories/live", "delivery use-case and repository tests"],
+  ["delivery/infra/live", "delivery use-case and repository tests"],
   // Port declarations (Context.Service classes) have no behavior of their own;
   // use cases exercise them through substitute layers.
-  ["delivery/application/ports", "delivery use-case tests"],
-  // Storage schema round-trips are covered by the repository writing them.
-  ["delivery/infra/models/feed-state", "delivery/infra/repository/feed-state-file tests"],
-  // Cache-key derivation is exercised wherever entries are keyed: the budget
-  // aggregate restore tests and the search-budget repository tests.
-  ["acquisition/domain/budget/value-objects/budget", "budget aggregate tests and search-budget-file repository tests"],
-  // usageFor runs inside the aggregate's usage(); its invalid monthly total is
-  // asserted by the budget aggregate tests.
-  [
-    "acquisition/domain/budget/services/budget-state",
-    "budget aggregate tests: usage reads the counters, the invalid monthly total throws"
-  ],
-  // The audit projection is applied by the subscription phases, which
-  // assert the editorialSelection audit it writes.
-  ["editorial/domain/subscription/services/editorial-audit", "app/products/subscriptions/phases tests"],
-  // Hits are projected inside the news flow and hybrid retrieval paths.
-  ["editorial/domain/news/factories/news-hit", "news flow and hybrid tests"],
+  ["delivery/infra/ports", "delivery use-case tests"],
   // The Doubao mapper's tier table is asserted by the dto tests alongside the
   // parsed page it produces.
   ["integrations/doubao/mapper", "integrations/doubao/dto tests assert the mapped credibility tiers"],
@@ -81,10 +65,7 @@ const coveredElsewhere = new Map([
   ["integrations/github/event/mapper", "integrations/github event dto tests and app/layers AcquisitionLive tests"],
   ["integrations/github/home/dto", "integrations/github home mapper and home-browser tests"],
   ["integrations/github/repository/dto", "integrations/github repository mapper tests and client tests"],
-  ["integrations/rss/dto", "integrations/rss mapper tests parse through it"],
-  // Categories and title cleaning run in the Daily AI flow; the category enum
-  // is also locked verbatim by the golden registration snapshot.
-  ["editorial/domain/daily-ai/value-objects/daily-ai", "daily-ai flow tests and the golden registration snapshot"]
+  ["integrations/rss/dto", "integrations/rss mapper tests parse through it"]
 ]);
 
 const testTreeAllowlist = ["fixtures", "golden", "repo", "support"];

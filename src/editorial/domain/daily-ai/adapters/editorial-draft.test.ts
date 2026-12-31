@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { DailyAiEvidence } from "../value-objects/daily-ai.js";
-import { decodeDailyAiDraft, validateEditorialDraft } from "./editorial-draft.js";
+import { DailyAiDraftValidationError } from "../errors/draft-validation-error.js";
+import type { DailyAiEvidence } from "../value-objects/digest.js";
+import { buildDailyAiDigest, decodeDailyAiDraft, validateEditorialDraft } from "./editorial-draft.js";
 
 const evidence: DailyAiEvidence = {
   id: "source-1",
@@ -40,5 +41,10 @@ describe("daily-ai editorial draft adapter", () => {
     expect(result.issues).toEqual([
       { index: 1, refs: ["missing"], reason: "unknown-reference", message: "unknown reference" }
     ]);
+  });
+
+  it("decodes unknown drafts before delegating to the pure digest builder", () => {
+    expect(buildDailyAiDigest([evidence]).items).toEqual([]);
+    expect(() => buildDailyAiDigest([evidence], { draft: "bad" })).toThrow(DailyAiDraftValidationError);
   });
 });

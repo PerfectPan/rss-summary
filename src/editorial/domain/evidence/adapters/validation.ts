@@ -1,23 +1,29 @@
 import { Schema } from "effect";
 
-import {
-  validateSubscriptionEditorialDraftEntries,
-  validateSubscriptionResearchEntries,
-  validateSubscriptionSelectionDraftEntries,
-  type DecodedSubscriptionEditorialDraft,
-  type DecodedSubscriptionEditorialEntry,
-  type DecodedSubscriptionResearch,
-  type DecodedSubscriptionResearchEntry,
-  type DecodedSubscriptionSelectionDraft,
-  type DecodedSubscriptionSelectionEntry
-} from "../policies/validation.js";
+import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "../../../lib/decode.js";
+import { assembleSubscriptionEditorialFromDecoded } from "../services/evidence.js";
 import type {
+  EvidenceDocument,
+  EvidenceIdentity,
+  SubscriptionEditorial,
   SubscriptionEditorialItem,
   SubscriptionEvidence,
   SubscriptionResearch,
   SubscriptionSelection
-} from "../value-objects/evidence.js";
-import { decodeArrayWith, decodeEntryWith, decodeOptionalBoolean, decodeOptionalString } from "../../../lib/decode.js";
+} from "../services/evidence.js";
+import {
+  validateSubscriptionEditorialDraftEntries,
+  validateSubscriptionResearchEntries,
+  validateSubscriptionSelectionDraftEntries
+} from "../services/validation.js";
+import type {
+  DecodedSubscriptionEditorialDraft,
+  DecodedSubscriptionEditorialEntry,
+  DecodedSubscriptionResearch,
+  DecodedSubscriptionResearchEntry,
+  DecodedSubscriptionSelectionDraft,
+  DecodedSubscriptionSelectionEntry
+} from "../services/validation.js";
 
 const rawEditorialEntrySchema = Schema.Struct({
   ref: Schema.optionalKey(Schema.Unknown),
@@ -63,10 +69,12 @@ const decodeSelectionEntry = (value: unknown): DecodedSubscriptionSelectionEntry
     reason: decodeOptionalString(fields.reason)
   }));
 
+/** @internal */
 export function decodeSubscriptionEditorialDraft(value: unknown): DecodedSubscriptionEditorialDraft {
   return value === undefined ? { kind: "absent" } : decodeArrayWith(value, decodeEditorialEntry);
 }
 
+/** @internal */
 export function decodeSubscriptionResearch(value: unknown): DecodedSubscriptionResearch {
   return value === undefined ? { kind: "absent" } : decodeArrayWith(value, decodeResearchEntry);
 }
@@ -93,4 +101,18 @@ export function validateSubscriptionSelectionDraft(
   evidence: SubscriptionEvidence[]
 ): SubscriptionSelection {
   return validateSubscriptionSelectionDraftEntries(decodeSubscriptionSelectionDraft(value), evidence);
+}
+
+export function assembleSubscriptionEditorial(
+  document: EvidenceDocument,
+  identity: EvidenceIdentity,
+  draft?: unknown,
+  research?: unknown
+): SubscriptionEditorial {
+  return assembleSubscriptionEditorialFromDecoded(
+    document,
+    identity,
+    decodeSubscriptionEditorialDraft(draft),
+    decodeSubscriptionResearch(research)
+  );
 }

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
-import type { SearchInput, SearchPage, SearchSourcePolicy } from "../../domain/search/index.js";
+import type { SearchInput, SearchPage, SearchSourcePolicy } from "../../domain/search/value-objects/search-page.js";
 
 export type ProviderSearch = (input: SearchInput) => Effect.Effect<SearchPage, unknown>;
 

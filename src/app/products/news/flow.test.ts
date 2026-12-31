@@ -5,14 +5,10 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  AllNewsQueriesFailedError,
-  generateRivusNewsBrief,
-  resolveNewsEditionWindow,
-  type RivusNewsBriefResult
-} from "./flow.js";
+import { AllNewsQueriesFailedError, generateRivusNewsBrief, type RivusNewsBriefResult } from "./flow.js";
 import type { NewsTopicQuery } from "./output.js";
 import { NewsSearchError, type NewsSearchInput, type NewsSearchResult } from "../../../acquisition/index.js";
+import { resolveNewsEditionWindow } from "../../../editorial/index.js";
 import { DoubaoSearchError } from "../../../integrations/doubao/index.js";
 import { GrokSearchClient } from "../../../integrations/grok/index.js";
 import { newsView } from "../../render/layouts/news.js";
@@ -267,12 +263,12 @@ describe("Rivus news brief Tool adapter", () => {
   });
 
   it("resolves non-overlapping noon and evening windows in the configured offset", () => {
-    expect(resolveNewsEditionWindow("2026-07-29T04:30:00.000Z", "+08:00", "noon")).toMatchObject({
+    expect(resolveNewsEditionWindow(Date.parse("2026-07-29T04:30:00.000Z"), "+08:00", "noon")).toMatchObject({
       day: "2026-07-29",
       since: Date.parse("2026-07-29T00:00:00+08:00"),
       until: Date.parse("2026-07-29T12:30:00+08:00")
     });
-    expect(resolveNewsEditionWindow("2026-07-29T11:00:00.000Z", "+08:00", "evening")).toMatchObject({
+    expect(resolveNewsEditionWindow(Date.parse("2026-07-29T11:00:00.000Z"), "+08:00", "evening")).toMatchObject({
       day: "2026-07-29",
       since: Date.parse("2026-07-29T12:30:00+08:00"),
       until: Date.parse("2026-07-29T19:00:00+08:00")

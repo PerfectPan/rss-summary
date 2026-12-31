@@ -3,9 +3,10 @@ import { mkdir, open, readFile, rename, unlink, type FileHandle } from "node:fs/
 import { dirname } from "node:path";
 import { Effect, Layer, Option, Schema } from "effect";
 
-import { normalizeHttpProvider } from "../../domain/budget/index.js";
-import { SearchBudget, type BudgetLimits, type BudgetState, type HashText } from "../../domain/budget/index.js";
-import { NewsSearchError } from "../../domain/search/index.js";
+import { SearchBudget } from "../../domain/budget/aggregates/search-budget.js";
+import { normalizeHttpProvider } from "../../domain/budget/services/budget.js";
+import type { BudgetLimits, BudgetState, HashText } from "../../domain/budget/value-objects/budget.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
 import { isErr } from "../../../kernel/result.js";
 import { SearchBudgetRepository } from "../../application/ports.js";
 import { newsSearchStateSchema, toCachedPage } from "../models/news-search.js";

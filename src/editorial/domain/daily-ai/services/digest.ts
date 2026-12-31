@@ -1,16 +1,17 @@
 import { canonicalizeUrl } from "../../../../kernel/text.js";
-import { isSameEntityEvent } from "../../identity/index.js";
-import type { CandidateProject } from "../../subscription/index.js";
-import { DailyAiDraftValidationError } from "../errors/daily-ai-draft.js";
-import { validateEditorialDraftEntries, type DecodedDailyAiDraft } from "../policies/editorial-draft.js";
-import {
-  cleanDailyAiTitle,
-  type DailyAiDecision,
-  type DailyAiDigest,
-  type DailyAiEditorialIssue,
-  type DailyAiEditorialItem,
-  type DailyAiEvidence
-} from "../value-objects/daily-ai.js";
+import { isSameEntityEvent } from "../../identity/services/title-matching.js";
+import type { CandidateProject } from "../../subscription/value-objects/candidate.js";
+import { DailyAiDraftValidationError } from "../errors/draft-validation-error.js";
+import type {
+  DailyAiDecision,
+  DailyAiDigest,
+  DailyAiEditorialIssue,
+  DailyAiEditorialItem,
+  DailyAiEvidence
+} from "../value-objects/digest.js";
+import { cleanDailyAiTitle } from "./daily-ai.js";
+import { validateEditorialDraftEntries } from "./editorial-draft.js";
+import type { DecodedDailyAiDraft } from "./editorial-draft.js";
 
 /** Industry rows already carry their source name on the card. The caller supplies any badge. */
 export function industryEvidence(candidates: readonly CandidateProject[]): DailyAiEvidence[] {

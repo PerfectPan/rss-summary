@@ -14,7 +14,9 @@ import {
 import {
   buildNewsStoriesWithAudit,
   projectNewsHit,
+  resolveNewsBriefWindow,
   selectNewsStoriesWithAudit,
+  validateNewsCatchUpWindow,
   type NewsBriefEdition,
   type NewsStory,
   type SelectedNewsStory
@@ -23,12 +25,7 @@ import type { GlmResearch } from "../../../integrations/glm/index.js";
 import type { AuditedSearchPage as NewsSearchPage } from "../../../integrations/grok/index.js";
 import { Option, Schema } from "effect";
 
-import {
-  calendarDayAtOffset,
-  canonicalizeUrl,
-  parseOffsetMilliseconds,
-  startOfCalendarDay
-} from "../../../kernel/index.js";
+import { canonicalizeUrl } from "../../../kernel/index.js";
 import type { NewsSearchRequest } from "./hybrid.js";
 import {
   buildNewsAudit,
@@ -39,9 +36,6 @@ import {
 } from "./output.js";
 import { buildNewsRequests, createNewsSearchRun, resolveNewsSearchConfig } from "./search.js";
 import { loadNewsTopics } from "./topics.js";
-
-/** @internal */
-export type { NewsBriefEdition };
 
 type RivusNewsBriefInput = {
   occurrence: string;
@@ -107,42 +101,9 @@ type NewsBriefDependencies = {
   topics?: NewsTopic[];
 };
 
-const noonCutoffMinutes = 12 * 60 + 30;
 const newsSearchConcurrency = 2;
 
 const asError = (cause: unknown): Error => (cause instanceof Error ? cause : new Error(String(cause)));
-
-function timeAtOffset(instant: number, timezoneOffset: string): string {
-  const shifted = new Date(instant + parseOffsetMilliseconds(timezoneOffset));
-  return shifted.toISOString().slice(11, 16);
-}
-
-/** @internal */
-export function resolveNewsEditionWindow(
-  occurrence: string,
-  timezoneOffset: string,
-  edition: NewsBriefEdition
-): { day: string; since: number; until: number; label: string; timezoneOffset: string } {
-  const until = Date.parse(occurrence);
-  if (!Number.isFinite(until)) {
-    throw new Error("occurrence must be a valid date-time.");
-  }
-  const day = calendarDayAtOffset(occurrence, timezoneOffset);
-  const dayStart = startOfCalendarDay(day, timezoneOffset);
-  const noonCutoff = dayStart + noonCutoffMinutes * 60_000;
-  const since = edition === "noon" ? dayStart : noonCutoff;
-  const windowEnd = edition === "noon" ? Math.min(until, noonCutoff) : until;
-  if (windowEnd <= since) {
-    throw new Error(`${edition} news occurrence is earlier than its delivery window.`);
-  }
-  return {
-    day,
-    since,
-    until: windowEnd,
-    label: `${edition === "noon" ? "00:00" : "12:30"}–${timeAtOffset(windowEnd, timezoneOffset)}`,
-    timezoneOffset
-  };
-}
 
 function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -171,10 +132,7 @@ function parseInput(value: unknown): RivusNewsBriefInput {
     if (Option.isNone(decodedSince) || !Number.isFinite(Date.parse(decodedSince.value))) {
       throw new Error("since must be an ISO date-time.");
     }
-    const duration = Date.parse(occurrence.value) - Date.parse(decodedSince.value);
-    if (!(duration > 0 && duration <= 72 * 3_600_000)) {
-      throw new Error("Catch-up window must be within 72 hours of occurrence.");
-    }
+    validateNewsCatchUpWindow(Date.parse(decodedSince.value), Date.parse(occurrence.value));
     since = decodedSince.value;
   }
   let reportedUrls: string[] | undefined;
@@ -195,15 +153,16 @@ function parseInput(value: unknown): RivusNewsBriefInput {
 }
 
 function resolveBriefWindow(input: RivusNewsBriefInput, timezoneOffset: string) {
-  const base = input.since
-    ? {
-        day: calendarDayAtOffset(input.occurrence, timezoneOffset),
-        since: Date.parse(input.since),
-        until: Date.parse(input.occurrence),
-        label: `${input.since}–${input.occurrence}（补采）`,
-        timezoneOffset
-      }
-    : resolveNewsEditionWindow(input.occurrence, timezoneOffset, input.edition);
+  const base = resolveNewsBriefWindow(
+    {
+      edition: input.edition,
+      until: Date.parse(input.occurrence),
+      occurrenceLabel: input.occurrence,
+      since: input.since === undefined ? undefined : Date.parse(input.since),
+      sinceLabel: input.since
+    },
+    timezoneOffset
+  );
   return { ...base, reportedUrls: input.reportedUrls };
 }
 

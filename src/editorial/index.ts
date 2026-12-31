@@ -1,36 +1,48 @@
-export type { CandidateDecision } from "./domain/decision/index.js";
-export { buildDailyAiDigest } from "./domain/daily-ai/adapters/digest.js";
+export type { CandidateDecision } from "./domain/decision/services/candidate-decision.js";
+export { buildDailyAiDigest } from "./domain/daily-ai/adapters/editorial-draft.js";
 /** @internal */
 export { validateEditorialDraft } from "./domain/daily-ai/adapters/editorial-draft.js";
 export {
-  cleanDailyAiTitle,
   dailyAiCategories,
-  dailyAiCategoryDefinitions,
+  dailyAiEditorialPolicy,
   dailyAiReasonMaxLength,
-  industryEvidence
-} from "./domain/daily-ai/index.js";
-export type { DailyAiDigest, DailyAiEditorialItem, DailyAiEvidence } from "./domain/daily-ai/index.js";
+  isDailyAiPaperSource,
+  isWithinDailyAiWindow,
+  resolveDailyAiWindow,
+  xPostEvidence
+} from "./domain/daily-ai/services/daily-ai.js";
+export { industryEvidence } from "./domain/daily-ai/services/digest.js";
+/** @internal */
+export { dailyAiCategoryDefinitions } from "./domain/daily-ai/services/daily-ai.js";
+export type { DailyAiDigest, DailyAiEditorialItem, DailyAiEvidence } from "./domain/daily-ai/value-objects/digest.js";
 export {
+  assembleSubscriptionEditorial,
   validateSubscriptionResearch,
   validateSubscriptionSelectionDraft
 } from "./domain/evidence/adapters/validation.js";
 /** @internal */
 export { validateSubscriptionEditorialDraft } from "./domain/evidence/adapters/validation.js";
-export { assembleSubscriptionEditorial } from "./domain/evidence/adapters/evidence.js";
-export { excludeSubscriptionResearchFailures, subscriptionSummaryMaxLength } from "./domain/evidence/index.js";
-export type { SubscriptionEvidence } from "./domain/evidence/index.js";
+export { excludeUnverifiedSubscriptionResearch } from "./domain/evidence/services/evidence.js";
+export { subscriptionSummaryMaxLength } from "./domain/evidence/services/validation.js";
+export type { SubscriptionEvidence } from "./domain/evidence/services/evidence.js";
+export { applyEditorialSelectionToAudit } from "./domain/decision/services/candidate-decision.js";
 export {
-  applyEditorialSelectionToAudit,
   repositoryFactsForCandidate,
-  scoreAcquired,
-  selectCandidatePresentationSections,
-  selectResearchCandidates
-} from "./domain/subscription/index.js";
+  selectCandidatePresentationSections
+} from "./domain/subscription/services/presentation.js";
+export { scoreAcquired, selectResearchCandidates } from "./domain/subscription/services/scoring.js";
 /** @internal */
-export { presentationDecisionForCandidate, presentationDepthForCandidate } from "./domain/subscription/index.js";
-export type { CandidateProject } from "./domain/subscription/index.js";
-export { assembleSubscriptionEvidence, selectedSubscriptionCandidates } from "./domain/evidence/index.js";
-export { decideCandidate } from "./domain/decision/index.js";
+export {
+  presentationDecisionForCandidate,
+  presentationDepthForCandidate
+} from "./domain/subscription/services/presentation.js";
+export type { CandidateProject } from "./domain/subscription/value-objects/candidate.js";
+export { assembleSubscriptionEvidence, selectedSubscriptionCandidates } from "./domain/evidence/services/evidence.js";
+export {
+  auditReasonWhenFiltered,
+  decideCandidate,
+  runAuditCounts
+} from "./domain/decision/services/candidate-decision.js";
 export type {
   NewsBriefEdition,
   NewsEditorialIssue,
@@ -43,19 +55,29 @@ export type {
   NewsStoryDecision,
   NewsTimeWindow,
   SelectedNewsStory
-} from "./domain/news/index.js";
+} from "./domain/news/value-objects/news.js";
 export { validateNewsEditorialDraft } from "./domain/news/adapters/editorial-draft.js";
+export { NewsDraftValidationError } from "./domain/news/errors/draft-validation-error.js";
 export {
   buildNewsStoriesWithAudit,
-  NewsDraftValidationError,
-  normalizeNewsSourceName,
-  projectNewsHit,
   publicationFitsWindow,
   selectNewsStoriesWithAudit
-} from "./domain/news/index.js";
-export type { DomainNewsTopic, DomainNewsTopicQuery } from "./domain/news/index.js";
-export type { NewsAuditRequest, NewsSourceStatus } from "./domain/news/index.js";
-export { buildNewsAudit, summarizeNewsSources } from "./domain/news/index.js";
+} from "./domain/news/services/news-funnel.js";
+export { newsEditorialPolicy } from "./domain/news/services/news-quality.js";
+export {
+  projectNewsEvidencePool,
+  projectNewsHit,
+  resolveNewsBriefWindow,
+  validateNewsCatchUpWindow
+} from "./domain/news/services/news.js";
+/** @internal */
+export { resolveNewsEditionWindow } from "./domain/news/services/news.js";
+export type {
+  NewsTopic as DomainNewsTopic,
+  NewsTopicQuery as DomainNewsTopicQuery
+} from "./domain/news/value-objects/news.js";
+export type { NewsAuditRequest, NewsSourceStatus } from "./domain/news/services/news-audit.js";
+export { buildNewsAudit, summarizeNewsSources } from "./domain/news/services/news-audit.js";
 export type {
   NewsBriefAuditDraft,
   NewsNativeReceipt,
@@ -63,4 +85,4 @@ export type {
   NewsQueryFailure,
   NewsQueryPage,
   NewsQuerySettlement
-} from "./domain/news/index.js";
+} from "./domain/news/services/news-audit.js";

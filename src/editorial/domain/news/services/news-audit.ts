@@ -1,12 +1,100 @@
+import type {
+  MergedSearchSource,
+  NativeSearchReceipt,
+  ProviderFallback,
+  SearchFallback,
+  SearchUsage
+} from "../../../../acquisition/index.js";
 import { omitUndefined } from "../../../../kernel/index.js";
 import type {
-  NewsAuditRequest,
-  NewsBriefAuditDraft,
-  NewsQueryAuditDraft,
-  NewsQuerySettlement,
-  NewsSourceStatus
-} from "../value-objects/news-audit.js";
-import type { NewsHitDecision, NewsHitRejectionReason, NewsStoryDecision } from "../value-objects/news.js";
+  NewsHitDecision,
+  NewsHitRejectionReason,
+  NewsQueryIntent,
+  NewsStoryDecision,
+  NewsTopic,
+  NewsTopicQuery
+} from "../value-objects/news.js";
+
+/** Native-search receipt. The public audit key is applied by the module entry. */
+export type NewsNativeReceipt = NativeSearchReceipt;
+
+export type NewsQueryPage = {
+  provider?: string;
+  searchUsage?: SearchUsage;
+  fallback?: SearchFallback;
+  /** Present when a fallback provider answered because the primary failed. */
+  providerFallback?: ProviderFallback;
+  /** Per-source outcomes when several providers were searched in parallel. */
+  mergedSources?: readonly MergedSearchSource[];
+  logId?: string;
+  resultCount: number;
+  results: readonly unknown[];
+  receipt?: NewsNativeReceipt;
+  /** Set by the module entry when the page was compiled by a model search. */
+  modelCompiled?: boolean;
+};
+
+export type NewsQueryFailure = {
+  code?: string;
+  message: string;
+  receipt?: NewsNativeReceipt;
+};
+
+export type NewsQuerySettlement =
+  | { readonly _tag: "Fulfilled"; readonly value: NewsQueryPage }
+  | { readonly _tag: "Rejected"; readonly reason: NewsQueryFailure };
+
+export type NewsQueryAuditDraft = {
+  queryId: string;
+  query: string;
+  intent: NewsQueryIntent;
+  topicId: string;
+  topicLabel: string;
+  status: "ok" | "failed" | "skipped";
+  provider?: NewsQueryPage["provider"];
+  searchUsage?: NewsQueryPage["searchUsage"];
+  fallback?: NewsQueryPage["fallback"];
+  providerFallback?: NewsQueryPage["providerFallback"];
+  mergedSources?: NewsQueryPage["mergedSources"];
+  logId?: string;
+  reportedResultCount?: number;
+  fetched: number;
+  accepted: number;
+  rejected: Partial<Record<NewsHitRejectionReason, number>>;
+  errorCode?: string;
+  error?: string;
+  receipt?: NewsNativeReceipt;
+};
+
+export type NewsBriefAuditDraft = {
+  queries: NewsQueryAuditDraft[];
+  counts: {
+    fetched: number;
+    acceptedHits: number;
+    rejectedHits: number;
+    canonicalDuplicates: number;
+    deduplicatedStories: number;
+    selectedStories: number;
+    duplicateTitleStories: number;
+    topicQuotaFilteredStories: number;
+    briefCapFilteredStories: number;
+  };
+};
+
+export type NewsAuditRequest = {
+  query: NewsTopicQuery;
+  topic: NewsTopic;
+  input?: { query: string };
+};
+
+export type NewsSourceStatus = {
+  state: "healthy" | "recovered" | "partial" | "unavailable";
+  queries: number;
+  completed: number;
+  recovered: number;
+  incompleteTopics: string[];
+  notes: string[];
+};
 
 function rejectionCounts(decisions: NewsHitDecision[]): Partial<Record<NewsHitRejectionReason, number>> {
   const counts: Partial<Record<NewsHitRejectionReason, number>> = {};

@@ -1,25 +1,67 @@
 import { compactSummary } from "../../../../kernel/text.js";
 import {
   repositoryFactsForCandidate,
-  selectCandidatePresentationSections,
-  type CandidateProject
-} from "../../subscription/index.js";
-import { SubscriptionDraftValidationError } from "../errors/subscription-draft.js";
+  selectCandidatePresentationSections
+} from "../../subscription/services/presentation.js";
+import type { CandidateProject } from "../../subscription/value-objects/candidate.js";
 import {
+  SubscriptionDraftValidationError,
   validateSubscriptionEditorialDraftEntries,
-  validateSubscriptionResearchEntries,
-  type DecodedSubscriptionEditorialDraft,
-  type DecodedSubscriptionResearch
-} from "../policies/validation.js";
-import type {
-  EvidenceDocument,
-  EvidenceIdentity,
-  SubscriptionEditorial,
-  SubscriptionEditorialItem,
-  SubscriptionEvidence,
-  SubscriptionEvidenceKind,
-  SubscriptionSelection
-} from "../value-objects/evidence.js";
+  validateSubscriptionResearchEntries
+} from "./validation.js";
+import type { DecodedSubscriptionEditorialDraft, DecodedSubscriptionResearch } from "./validation.js";
+
+export type EvidenceDocument = {
+  candidates: CandidateProject[];
+};
+
+export type EvidenceIdentity = {
+  identify: (candidate: CandidateProject) => string;
+  fallbackUrl: (candidate: CandidateProject) => string;
+};
+
+type SubscriptionEvidenceKind = "activity" | "article" | "pull-request" | "release" | "repository";
+
+export type SubscriptionEvidence = {
+  facts: string[];
+  id: string;
+  kind: SubscriptionEvidenceKind;
+  rawText: string;
+  sourceName: string;
+  summaryPolicy: "none" | "required";
+  title: string;
+  url: string;
+};
+
+export type SubscriptionEditorialItem = {
+  ref: string;
+  summary: string;
+};
+
+export type SubscriptionEditorial = {
+  evidence: SubscriptionEvidence[];
+  summaries: ReadonlyMap<string, string>;
+};
+
+export type SubscriptionSelectionDecision = {
+  ref: string;
+  selected: boolean;
+  reason: string;
+};
+
+export type SubscriptionSelection = {
+  decisions: ReadonlyArray<SubscriptionSelectionDecision>;
+  selectedRefs: ReadonlySet<string>;
+};
+
+export type SubscriptionResearch = {
+  content?: string;
+  fetchedUrl?: string;
+  ref: string;
+  status: "failed" | "ok";
+  title?: string;
+  url: string;
+};
 
 function bounded(value: string, maximum: number): string {
   return value.replace(/\s+/gu, " ").trim().slice(0, maximum);
@@ -184,7 +226,7 @@ export function selectedSubscriptionCandidates(
 }
 
 /** Cancel the push of selected evidence whose research body is missing or failed to fetch. */
-export function excludeSubscriptionResearchFailures(
+function excludeSubscriptionResearchFailures(
   selection: SubscriptionSelection,
   failedRefs: ReadonlySet<string>
 ): SubscriptionSelection {
@@ -197,4 +239,33 @@ export function excludeSubscriptionResearchFailures(
     decisions,
     selectedRefs: new Set(decisions.filter((item) => item.selected).map((item) => item.ref))
   };
+}
+
+/**
+ * Exclude selected items requiring expanded summary when research is missing or failed,
+ * and retain only successful research entries for the remaining selected items.
+ */
+export function excludeUnverifiedSubscriptionResearch(
+  evidence: readonly SubscriptionEvidence[],
+  selection: SubscriptionSelection,
+  research: readonly SubscriptionResearch[]
+): { effectiveSelection: SubscriptionSelection; effectiveResearch: SubscriptionResearch[] } {
+  const researchedRefs = new Set(research.map((item) => item.ref));
+  const missingResearchRefs = new Set(
+    evidence
+      .filter(
+        (item) =>
+          item.summaryPolicy === "required" && selection.selectedRefs.has(item.id) && !researchedRefs.has(item.id)
+      )
+      .map((item) => item.id)
+  );
+  const failedRefs = new Set([
+    ...research.filter((item) => item.status === "failed").map((item) => item.ref),
+    ...missingResearchRefs
+  ]);
+  const effectiveSelection = excludeSubscriptionResearchFailures(selection, failedRefs);
+  const effectiveResearch = research.filter(
+    (item) => item.status === "ok" && effectiveSelection.selectedRefs.has(item.ref)
+  );
+  return { effectiveSelection, effectiveResearch };
 }

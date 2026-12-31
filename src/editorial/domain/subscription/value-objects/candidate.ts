@@ -57,9 +57,3 @@ export type CandidatePresentationSections = {
   links: CandidateProject[];
   summaries: CandidateProject[];
 };
-
-export type EditorialSelectionDecision = {
-  ref: string;
-  selected: boolean;
-  reason: string;
-};

@@ -5,7 +5,7 @@ export type {
   Acquired,
   PullRequestDetails,
   RepositoryMetadata
-} from "./domain/item/index.js";
+} from "./domain/item/value-objects/item.js";
 export type {
   CredibilityMethod,
   CredibilityTier,
@@ -13,13 +13,13 @@ export type {
   ItemKind,
   ItemRouting,
   SignalType
-} from "./domain/item/index.js";
-export { resolveNewsCredibility } from "./domain/item/policies/news-credibility.js";
-export { addFeedSubscription } from "./domain/source/index.js";
+} from "./domain/item/value-objects/item.js";
+export { resolveNewsCredibility } from "./domain/item/services/news-credibility.js";
+export { addFeedSubscription } from "./domain/source/services/catalog.js";
 /** @internal */
 export { parseFeedSubscriptions, parseIndustrySources } from "./domain/source/adapters/catalog.js";
-export { listingPublicationType } from "./domain/source/policies/publication.js";
-export type { FeedSubscription, IndustrySource, WebPageSubscription } from "./domain/source/index.js";
+export { listingPublicationType } from "./domain/source/services/catalog.js";
+export type { FeedSubscription, IndustrySource, WebPageSubscription } from "./domain/source/services/catalog.js";
 export {
   GitHubActivity,
   GitHubCatalog,
@@ -38,25 +38,23 @@ export { decodeIndustryJson } from "./infra/models/industry-feeds.js";
 export { SourceCatalogStoreLive } from "./infra/repository/source-catalog-file.js";
 export { SearchBudgetRepositoryLive } from "./infra/repository/search-budget-file.js";
 export { isSearchFailure } from "./domain/search/adapters/search-failure.js";
-export {
-  editionRotation,
-  NewsSearchError,
-  selectQueryIds,
-  shareSearchBudget,
-  type MergedSearchSource,
-  type NativeSearchReceipt,
-  type NewsSearchInput,
-  type ProviderFallback,
-  type SearchFallback,
-  type SearchHitFields,
-  type SearchInput,
-  type SearchPage,
-  type SearchResult,
-  type SearchSourcePolicy,
-  type SearchUsage
-} from "./domain/search/index.js";
+export { NewsSearchError } from "./domain/search/errors/search-error.js";
+export { editionRotation, selectQueryIds, shareSearchBudget } from "./domain/search/services/query-selection.js";
+export type {
+  MergedSearchSource,
+  NativeSearchReceipt,
+  NewsSearchInput,
+  ProviderFallback,
+  SearchFallback,
+  SearchHitFields,
+  SearchInput,
+  SearchPage,
+  SearchResult,
+  SearchSourcePolicy,
+  SearchUsage
+} from "./domain/search/value-objects/search-page.js";
 /** @internal */
-export type { NewsSearchResult } from "./domain/search/index.js";
+export type { NewsSearchResult } from "./domain/search/value-objects/search-page.js";
 export { instantSchema } from "./application/services/cache-request.js";
 export { searchBudgetDefaults } from "./application/services/budget-defaults.js";
 export { SearchBudgetRepository, SearchProvider } from "./application/ports.js";
@@ -66,14 +64,11 @@ export { searchWithRetry } from "./application/services/with-retry.js";
 /** @internal */
 export { withBudget, type BudgetDriver } from "./application/services/with-budget.js";
 /** @internal */
-export {
-  cacheablePage,
-  presentCachedPage,
-  SearchBudget,
-  type BudgetLimits,
-  type BudgetState,
-  type CachedPage
-} from "./domain/budget/index.js";
+export { cacheablePage, presentCachedPage } from "./domain/budget/services/budget.js";
+/** @internal */
+export { SearchBudget } from "./domain/budget/aggregates/search-budget.js";
+/** @internal */
+export type { BudgetLimits, BudgetState, CachedPage } from "./domain/budget/value-objects/budget.js";
 export {
   shouldFallbackOnSourceOutage,
   withFallback,

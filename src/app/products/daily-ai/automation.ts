@@ -1,6 +1,7 @@
+import { dailyAiEditorialPolicy } from "../../../editorial/index.js";
 import { automationPresentationForText } from "../../render/automation.js";
 import type { PresentedAutomationTemplate } from "../shared/tool.js";
-import { dailyAiEditorialPolicy, RSS_SUMMARY_DAILY_AI_TOOL_ID } from "./tool.js";
+import { RSS_SUMMARY_DAILY_AI_TOOL_ID } from "./tool.js";
 
 export const RSS_SUMMARY_DAILY_AI_AUTOMATION_ID = "rss-summary/daily-ai-digest";
 

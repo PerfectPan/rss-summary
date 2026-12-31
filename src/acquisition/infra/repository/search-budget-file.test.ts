@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { presentCachedPage } from "../../domain/budget/index.js";
-import { cacheKey, type BudgetLimits, type CacheRequest } from "../../domain/budget/index.js";
+import { cacheKey, presentCachedPage } from "../../domain/budget/services/budget.js";
+import type { BudgetLimits, CacheRequest } from "../../domain/budget/value-objects/budget.js";
 import { loadSearchBudget, saveSearchBudget, sha256 } from "./search-budget-file.js";
 
 const fixtureUrl = new URL("../../../../tests/fixtures/state/news-search.json", import.meta.url);

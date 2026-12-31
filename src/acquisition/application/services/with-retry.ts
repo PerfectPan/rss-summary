@@ -1,7 +1,8 @@
 import { Clock, Duration, Effect, Random, Schedule } from "effect";
 
 import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
-import type { NewsSearchError, SearchInput, SearchPage } from "../../domain/search/index.js";
+import type { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type { SearchInput, SearchPage } from "../../domain/search/value-objects/search-page.js";
 
 const searchRetryLimit = 3;
 const retryBaseMs = 250;

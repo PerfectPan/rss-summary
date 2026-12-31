@@ -2,9 +2,14 @@ import { resolve } from "node:path";
 import { Schema } from "effect";
 
 import { withBudget, type BudgetedSearch } from "../../application/services/with-budget.js";
-import { cacheablePage, normalizeHttpProvider, presentCachedPage } from "../../domain/budget/index.js";
-import { validateBudgetOptions, type BudgetLimits } from "../../domain/budget/index.js";
-import type { SearchInput, SearchPage } from "../../domain/search/index.js";
+import {
+  cacheablePage,
+  normalizeHttpProvider,
+  presentCachedPage,
+  validateBudgetOptions
+} from "../../domain/budget/services/budget.js";
+import type { BudgetLimits } from "../../domain/budget/value-objects/budget.js";
+import type { SearchInput, SearchPage } from "../../domain/search/value-objects/search-page.js";
 import { pageRepresentable, rawPageSchema, toCachedPage } from "../models/news-search.js";
 import { loadSearchBudget, saveSearchBudget, sha256, withSearchBudgetLock } from "../repository/search-budget-file.js";
 

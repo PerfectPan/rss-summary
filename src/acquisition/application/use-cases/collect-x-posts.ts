@@ -4,14 +4,14 @@ import { boundedInteger, omitUndefined } from "../../../kernel/index.js";
 import { calendarDayAtOffset } from "../../../kernel/time.js";
 import type { GrokAccountsRequest, GrokProcessRequest, XAccountBatchResult } from "../ports.js";
 import { isSearchFailure } from "../../domain/search/adapters/search-failure.js";
-import {
-  NewsSearchError,
-  type NativeSearchReceipt,
-  type SearchInput,
-  type SearchPage,
-  type SearchUsage
-} from "../../domain/search/index.js";
-import type { BudgetUsage } from "../../domain/budget/index.js";
+import { NewsSearchError } from "../../domain/search/errors/search-error.js";
+import type {
+  NativeSearchReceipt,
+  SearchInput,
+  SearchPage,
+  SearchUsage
+} from "../../domain/search/value-objects/search-page.js";
+import type { BudgetUsage } from "../../domain/budget/value-objects/budget.js";
 import { searchBudgetDefaults } from "../services/budget-defaults.js";
 import { instantSchema } from "../services/cache-request.js";
 import type { BudgetedSearch } from "../services/with-budget.js";

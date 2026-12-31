@@ -5,9 +5,10 @@ import {
   industryArrayErrorMessage,
   parseFeedSubscriptionItems,
   parseIndustrySourceItems,
-  type DecodedSourceItem
+  type DecodedSourceItem,
+  type FeedSubscription,
+  type IndustrySource
 } from "../services/catalog.js";
-import type { FeedSubscription, IndustrySource } from "../value-objects/subscription.js";
 
 const rawArraySchema = Schema.Array(Schema.Unknown);
 const rawRecordSchema = Schema.Struct({

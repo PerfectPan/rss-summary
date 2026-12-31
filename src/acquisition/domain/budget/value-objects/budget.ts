@@ -1,10 +1,28 @@
-import type { SearchPage, SearchSourcePolicy, SearchResult, SearchUsage } from "../../search/index.js";
+import type {
+  SearchPage,
+  SearchResult,
+  SearchSourcePolicy,
+  SearchUsage
+} from "../../search/value-objects/search-page.js";
+import type { CacheEntry } from "../entities/cache-entry.js";
 
 export type BudgetLimits = {
   dailyLimit: number;
   monthlyLimit: number;
   timezoneOffset: string;
   cacheTtlMs: number;
+};
+
+/**
+ * The aggregate's persisted snapshot. Prior days stay in `daily` so a rollback
+ * cannot reopen a spent allowance; `cache` holds the entity entries, saved with
+ * the aggregate as a whole.
+ */
+export type BudgetState = {
+  version: 1;
+  timezoneOffset: string;
+  daily: Record<string, number>;
+  cache: Record<string, CacheEntry>;
 };
 
 export type BudgetUsage = {
@@ -38,20 +56,3 @@ export type Reservation = {
   usage: BudgetUsage;
   cached?: SearchPage & { searchUsage: SearchUsage };
 };
-
-/** @internal */
-export function cacheKeyMaterial(request: CacheRequest): string {
-  return JSON.stringify([
-    request.provider,
-    request.query,
-    request.count,
-    request.day,
-    request.sinceDay,
-    request.sourcePolicy,
-    ...(request.window ? [request.window.since, request.window.until] : [])
-  ]);
-}
-
-export function cacheKey(request: CacheRequest, hash: HashText): string {
-  return hash(cacheKeyMaterial(request));
-}

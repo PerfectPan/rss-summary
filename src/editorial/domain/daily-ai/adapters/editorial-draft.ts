@@ -1,12 +1,10 @@
 import { Schema } from "effect";
 
 import { decodeArrayWith, decodeEntryWith, decodeOptionalString, decodeStringItems } from "../../../lib/decode.js";
-import {
-  validateEditorialDraftEntries,
-  type DecodedDailyAiDraft,
-  type DecodedDailyAiDraftItem
-} from "../policies/editorial-draft.js";
-import type { DailyAiEditorialValidation, DailyAiEvidence } from "../value-objects/daily-ai.js";
+import { buildDailyAiDigestFromDraft } from "../services/digest.js";
+import { validateEditorialDraftEntries } from "../services/editorial-draft.js";
+import type { DecodedDailyAiDraft, DecodedDailyAiDraftItem } from "../services/editorial-draft.js";
+import type { DailyAiDigest, DailyAiEditorialValidation, DailyAiEvidence } from "../value-objects/digest.js";
 
 const rawItemSchema = Schema.Struct({
   category: Schema.optionalKey(Schema.Unknown),
@@ -27,6 +25,7 @@ function decodeDraftItem(value: unknown): DecodedDailyAiDraftItem {
   }));
 }
 
+/** @internal */
 export function decodeDailyAiDraft(value: unknown): DecodedDailyAiDraft {
   const decoded = decodeArrayWith(value, decodeDraftItem);
   return decoded.kind === "invalid" ? decoded : { kind: "array", items: decoded.entries };
@@ -35,4 +34,10 @@ export function decodeDailyAiDraft(value: unknown): DecodedDailyAiDraft {
 /** @internal */
 export function validateEditorialDraft(value: unknown, evidence: DailyAiEvidence[]): DailyAiEditorialValidation {
   return validateEditorialDraftEntries(decodeDailyAiDraft(value), evidence);
+}
+
+export function buildDailyAiDigest(inputEvidence: DailyAiEvidence[], options: { draft?: unknown } = {}): DailyAiDigest {
+  return buildDailyAiDigestFromDraft(inputEvidence, {
+    draft: options.draft === undefined ? undefined : decodeDailyAiDraft(options.draft)
+  });
 }

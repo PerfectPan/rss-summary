@@ -4,9 +4,9 @@ import { Effect } from "effect";
 
 import { collectIndustrySources, RssFeed, WebPage } from "../../../acquisition/index.js";
 import { researchKeyForCandidate } from "../../../integrations/shared/index.js";
-import type { CandidateProject } from "../../../editorial/index.js";
+import { auditReasonWhenFiltered, runAuditCounts, type CandidateProject } from "../../../editorial/index.js";
 import { isWithinEventWindow, resolveEventWindow } from "../../../kernel/index.js";
-import { auditReasonWhenFiltered, runAuditCounts, runAuditDecisions, scoreAcquiredCandidates } from "./candidates.js";
+import { runAuditDecisions, scoreAcquiredCandidates } from "./candidates.js";
 import {
   DiagnosticsStore,
   FeedStateStore,
