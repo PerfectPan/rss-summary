@@ -66,18 +66,19 @@ Source vocabulary is banned across all business, policy, and technical module la
 
 The user's relationship to a source determines the product (GitHub Home is personalized subscriptions; public GitHub Repository Search and Hacker News discovery are intentionally absent):
 
-| Product               | Sources                                                                | State                                                       |
-| --------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **My subscriptions**  | GitHub Home + `feeds.json` personal blogs                              | `.state/feed-state.json`                                    |
-| **Industry frontier** | curated official RSS/Atom + verified pages in `industry-feeds.json`    | `.state/industry-state.json`                                |
-| **Noon/evening news** | rotating event-intent queries in `news-topics.json`                    | operational search budget + raw cache                       |
-| **Daily AI Digest**   | subscribed X accounts (Grok) + non-paper `industry-feeds.json` sources | delivery receipt + local diagnostics + shared search budget |
+| Product               | Sources                                                             | State                                                       |
+| --------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **My subscriptions**  | GitHub Home + `feeds.json` personal blogs                           | `.state/feed-state.json`                                    |
+| **Industry frontier** | curated official RSS/Atom + verified pages in `industry-feeds.json` | `.state/industry-state.json`                                |
+| **Noon/evening news** | rotating event-intent queries in `news-topics.json`                 | operational search budget + raw cache                       |
+| **Daily AI Digest**   | X accounts, Hub models and non-paper `industry-feeds.json` sources  | delivery receipt + local diagnostics + shared search budget |
 
 ```mermaid
 flowchart LR
   Personal["GitHub Home + personal feeds"] --> Collect["collect with per-source status"]
   Official["official RSS/Atom + verified pages"] --> Collect
   X["X accounts via Grok"] --> Collect
+  Models["Hugging Face model catalog"] --> Collect
   Collect --> Window["calendar window"]
   Window --> Rank["rank + explain"]
   Rank --> State["only-new / research state"]
@@ -114,10 +115,11 @@ Collection excludes GitHub Home and personal RSS feeds (the shared env loader `l
 
 ### Daily AI Digest (`daily-ai-digest`)
 
-Independent from `morning-feed-digest`, covering `[occurrence - 24h, occurrence)` without broad news search. It merges two independent failure domains (fails overall only if no collector yields usable evidence; config/program errors never degrade):
+Independent from `morning-feed-digest`, covering `[occurrence - 24h, occurrence)` without broad news search. It combines three sources. Collection fails when none produces usable evidence. Configuration and programming errors still propagate.
 
 - **Subscribed X accounts**: `DAILY_AI_X_HANDLES` (default list in [configuration.md](../reference/configuration.md)) collected via account-scoped Grok search with author attribution (`@handle 称`), "Grok 整理" provenance, and `unverified` tier (no repetitive `未独立核验` suffix; current posts about old events are not new announcements); shares the news search budget/cache (see [News search budget](../reference/news-search-budget.md)).
-- **Official first-party sources**: `industry-feeds.json` excluding arXiv and sources tagged `Papers` or `Academic` before collection.
+- **Official first-party sources** use `industry-feeds.json`, including main-branch commits from `openai/math`. Collection excludes arXiv and sources tagged `Papers` or `Academic`.
+- **Model discovery** makes one public [Hub models API](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.list_models) request for the top 200 repositories by trending score. The list can miss new or less popular models and pre-release pages. Each public, enabled repository contributes at most one `aggregator` item. Use the creation time if it is in the window, otherwise use an in-window modification and identify it as an update. These timestamps describe repository activity. Claims about launch dates, open weights or licensing need separate evidence. A gated repository carries an access warning. Only structured metadata enters the draft.
 
 Evidence normalizes exact UTC-midnight RSS/Atom stamps to `12:00:00Z` (matching web-page date-only handling under the `+08:00` 09:10 window) and merges exact URL/title duplicates. In Rivus `collect` → `render`, the Agent selects, translates/summarizes, and assigns one of seven categories (`概览/要闻`, `额度重置`, `模型发布`, `开发生态`, `产品应用`, `行业动态`, `技术与洞察`) without a fixed item count (omitting version-only releases; prioritizing `@thsottiaux` reset updates while skipping unrelated chit-chat; single-line headline style targeting 20–35 chars within the 90-char limit; an explicit empty array is valid). `render` validates `{category, headline, refs, reason?}` (`reason` max 240 chars, diagnostics-only) per item so a bad entry never discards valid siblings; a nonempty or malformed draft with no valid item returns `DAILY_AI_DRAFT_VALIDATION_FAILED` for bounded retry against the executor's in-memory snapshot (no title fallback or code-side keyword inference; snapshot eviction, restart, or re-rendering after success re-collects). Each event renders one primary inline source badge (`official` > `authoritative` > `aggregator` > `unverified`, then valid URL, then `refs` order) while keeping all cited `refs` in audit and idempotent delivery receipts (committed only after successful delivery).
 

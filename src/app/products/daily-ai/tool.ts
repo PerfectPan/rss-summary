@@ -21,7 +21,7 @@ export const dailyAiToolDescriptor: Pick<
   "description" | "digest" | "idempotency" | "inputSchema" | "risk" | "version"
 > = {
   description: "Generate a source-grounded Daily AI Digest for the rolling 24 hours before the occurrence",
-  digest: "sha256:rss-summary-generate-daily-ai-digest-v10",
+  digest: "sha256:rss-summary-generate-daily-ai-digest-v11",
 
   idempotency: "none",
   inputSchema: {
@@ -58,7 +58,7 @@ export const dailyAiToolDescriptor: Pick<
     type: "object"
   },
   risk: "observe",
-  version: "1.6.0"
+  version: "1.7.0"
 };
 
 export type RivusDailyAiToolResult =
@@ -72,6 +72,7 @@ export type RivusDailyAiToolResult =
       sourceAudit: {
         xAccounts: DailyAiDigestResult["sourceAudit"]["xAccounts"];
         xSession?: DailyAiDigestResult["sourceAudit"]["xSession"];
+        huggingFace?: DailyAiDigestResult["sourceAudit"]["huggingFace"];
         industry?: Pick<NonNullable<DailyAiDigestResult["sourceAudit"]["industry"]>, "counts" | "sources">;
       };
       editorialContract: {
@@ -144,6 +145,7 @@ export function createRivusDailyAiDigestExecutor(
         sourceAudit: omitUndefined({
           xAccounts: collected.sourceAudit.xAccounts,
           xSession: collected.sourceAudit.xSession,
+          huggingFace: collected.sourceAudit.huggingFace,
           industry: collected.sourceAudit.industry
             ? {
                 counts: collected.sourceAudit.industry.counts,

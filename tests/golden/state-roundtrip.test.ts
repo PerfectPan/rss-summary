@@ -144,6 +144,7 @@ describe("state fixtures", () => {
       })
     );
     process.env.DAILY_AI_X_HANDLES = "ClaudeDevs";
+    process.env.DAILY_AI_HF_MODELS = "0";
     process.env.X_ACCOUNT_POSTS_PER_FETCH = "1";
     process.env.NEWS_SEARCH_MODE = "grok";
     installIndustryFetch();

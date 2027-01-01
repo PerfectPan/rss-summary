@@ -104,9 +104,10 @@ DEEPSEEK_API_KEY=
 # DEEPSEEK_SEARCH_MONTHLY_LIMIT=420 # 0..1000000 on DeepSeek's own ledger.
 # DEEPSEEK_SEARCH_STATE_FILE=.state/deepseek-search.json # Defaults beside NEWS_SEARCH_STATE_FILE.
 
-# --- Daily AI X Collection ---
-# Comma-separated handles; explicit empty disables X. Shares NEWS_GROK_* and NEWS_SEARCH_* ledger.
-# DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax
+# --- Daily AI ---
+# DAILY_AI_HF_MODELS=1 # Set to 0 to skip the public Hugging Face model catalog. Independent of industry feeds and X.
+# Comma-separated handles. An explicit empty value disables X. Shares NEWS_GROK_* and NEWS_SEARCH_* ledger.
+# DAILY_AI_X_HANDLES=ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax,SpaceXSI,elonmusk
 # X_ACCOUNT_POSTS_PER_FETCH=10 # 1..50 per account fetch (aligned with x_keyword_search 10-post cap; not an editorial item limit).
 
 # --- Video Research (Summarize) ---

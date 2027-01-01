@@ -467,11 +467,12 @@ describe("app/config/env daily-ai and video variables", () => {
     ]
   };
 
-  it("defaults DAILY_AI_X_HANDLES to the eight curated AI accounts and treats empty as disabled", async () => {
+  it("defaults DAILY_AI_X_HANDLES to the curated AI accounts and treats empty as disabled", async () => {
     const xAccounts = vi.fn<(_value: { handles: string[] }) => Promise<XAccountPosts>>(
       async (_value: { handles: string[] }): Promise<XAccountPosts> => ({ posts: [], audit: [] })
     );
-    await generateDailyAiDigest({ occurrence }, { env: {}, industry: async () => official, xAccounts });
+    const env = { DAILY_AI_HF_MODELS: "0" };
+    await generateDailyAiDigest({ occurrence }, { env, industry: async () => official, xAccounts });
     expect(xAccounts.mock.calls[0]?.[0]).toMatchObject({
       handles: [
         "ClaudeDevs",
@@ -481,20 +482,22 @@ describe("app/config/env daily-ai and video variables", () => {
         "Sam_McCandlish",
         "OfficialLoganK",
         "mitchellh",
-        "Shijie_MiniMax"
+        "Shijie_MiniMax",
+        "SpaceXSI",
+        "elonmusk"
       ]
     });
 
     await generateDailyAiDigest(
       { occurrence },
-      { env: { DAILY_AI_X_HANDLES: "" }, industry: async () => official, xAccounts }
+      { env: { ...env, DAILY_AI_X_HANDLES: "" }, industry: async () => official, xAccounts }
     );
     expect(xAccounts.mock.calls[1]?.[0]).toMatchObject({ handles: [] });
 
     await generateDailyAiDigest(
       { occurrence },
       {
-        env: { DAILY_AI_X_HANDLES: " ClaudeDevs, @OpenAI " },
+        env: { ...env, DAILY_AI_X_HANDLES: " ClaudeDevs, @OpenAI " },
         industry: async () => official,
         xAccounts
       }

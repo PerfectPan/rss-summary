@@ -89,6 +89,11 @@
     "tags": ["Releases"]
   },
   {
+    "name": "OpenAI Math Commits",
+    "url": "https://github.com/openai/math/commits/main.atom",
+    "tags": ["Research", "Mathematics"]
+  },
+  {
     "name": "Claude Code Releases",
     "url": "https://github.com/anthropics/claude-code/releases.atom",
     "tags": ["Releases"]

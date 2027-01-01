@@ -6,6 +6,7 @@ import type { XAccountPosts } from "../../../acquisition/index.js";
 import { requestUrl } from "../../../../tests/support/request-url.js";
 
 const occurrence = "2026-08-11T01:00:00.000Z";
+const withoutModels = { DAILY_AI_HF_MODELS: "0" };
 /** One in-window official item, served for the DeepMind Research feed. */
 const OFFICIAL_RSS = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
@@ -68,6 +69,56 @@ function officialDocument(): IndustryBriefDocument {
 }
 
 describe("Daily AI subscriptions", () => {
+  it("can render catalog evidence alone when both X and official feeds are empty", async () => {
+    const record = {
+      id: "example-lab/Model",
+      createdAt: "2026-08-10T04:00:00Z",
+      lastModified: "2026-08-10T05:00:00Z",
+      private: false,
+      gated: false,
+      disabled: false
+    };
+    vi.stubGlobal("fetch", async () => Response.json([record]));
+    try {
+      const result = await generateDailyAiDigest(
+        { occurrence },
+        {
+          env: { DAILY_AI_X_HANDLES: "" },
+          industry: async () => ({ generatedAt: occurrence, candidates: [] }),
+          draft: [
+            {
+              category: "开发生态",
+              headline: "Example Lab 在 Hugging Face 新建模型仓库",
+              refs: ["hf:example-lab/Model"]
+            }
+          ]
+        }
+      );
+      expect(result.sourceAudit.huggingFace).toMatchObject({ status: "ok", acceptedCount: 1 });
+      expect(result.deliveryReceipt.evidenceIds).toEqual(["hf:example-lab/Model"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps first-party evidence when the model catalog fails without using X search", async () => {
+    const request = vi.fn<typeof fetch>(async () => new Response(null, { status: 429 }));
+    vi.stubGlobal("fetch", request);
+    try {
+      const result = await generateDailyAiDigest(
+        { occurrence },
+        { env: { DAILY_AI_X_HANDLES: "" }, industry: async () => officialDocument() }
+      );
+      expect(request).toHaveBeenCalledOnce();
+      expect(result.sourceAudit.huggingFace).toMatchObject({ status: "failed", error: "HTTP 429" });
+      expect(result.warnings).toEqual(["Hugging Face 模型列表暂不可用"]);
+      expect(result.evidence.map(({ id }) => id)).toEqual(["official:rss-1"]);
+      expect(result.sourceAudit.xAccounts).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("excludes paper sources before fetching while retaining official research sources", async () => {
     const sources = [
       { name: "arXiv AI", url: "https://rss.arxiv.org/rss/cs.AI", tags: [] },
@@ -104,6 +155,7 @@ describe("Daily AI subscriptions", () => {
         {
           xAccounts: emptyAccounts,
           env: {
+            ...withoutModels,
             INDUSTRY_SOURCES: JSON.stringify(sources),
             RSS_FEEDS: "[]",
             INDUSTRY_STATE_FILE: "/nonexistent/daily-ai-paper-filter-test.json"
@@ -126,7 +178,7 @@ describe("Daily AI subscriptions", () => {
   it("uses one rolling window for official sources and the default Daily AI X accounts", async () => {
     const xAccounts = vi.fn<() => Promise<XAccountPosts>>(emptyAccounts);
     const industry = vi.fn<() => Promise<IndustryBriefDocument>>(async () => officialDocument());
-    const env = { FEED_TIMEZONE_OFFSET: "+08:00" };
+    const env = { ...withoutModels, FEED_TIMEZONE_OFFSET: "+08:00" };
     const result = await generateDailyAiDigest({ occurrence }, { env, xAccounts, industry });
     const window = { since: "2026-08-10T01:00:00.000Z", until: occurrence };
     expect(xAccounts).toHaveBeenCalledExactlyOnceWith(
@@ -140,7 +192,9 @@ describe("Daily AI subscriptions", () => {
           "Sam_McCandlish",
           "OfficialLoganK",
           "mitchellh",
-          "Shijie_MiniMax"
+          "Shijie_MiniMax",
+          "SpaceXSI",
+          "elonmusk"
         ]
       },
       { env, now: undefined }
@@ -158,6 +212,7 @@ describe("Daily AI subscriptions", () => {
         { occurrence },
         {
           env: {
+            ...withoutModels,
             DAILY_AI_X_HANDLES: "",
             NEWS_SEARCH_MODE: "invalid",
             DAILY_AI_NEWS_MAX_QUERIES: "32"
@@ -183,7 +238,7 @@ describe("Daily AI subscriptions", () => {
     const result = await generateDailyAiDigest(
       { occurrence },
       {
-        env: { DAILY_AI_X_HANDLES: " ClaudeDevs, @Jason_Young1231 " },
+        env: { ...withoutModels, DAILY_AI_X_HANDLES: " ClaudeDevs, @Jason_Young1231 " },
         xAccounts,
         industry: async () => officialDocument()
       }
@@ -204,7 +259,7 @@ describe("Daily AI subscriptions", () => {
     const result = await generateDailyAiDigest(
       { occurrence },
       {
-        env: {},
+        env: withoutModels,
         industry: async () => officialDocument(),
         xAccounts: async () => ({
           posts: [
@@ -226,7 +281,7 @@ describe("Daily AI subscriptions", () => {
     const result = await generateDailyAiDigest(
       { occurrence },
       {
-        env: {},
+        env: withoutModels,
         industry: async () => officialDocument(),
         xAccounts: async () => ({ posts: [], audit })
       }
@@ -240,7 +295,7 @@ describe("Daily AI subscriptions", () => {
     const result = await generateDailyAiDigest(
       { occurrence },
       {
-        env: {},
+        env: withoutModels,
         industry: async () => ({ generatedAt: occurrence, candidates: [] }),
         xAccounts: async () => ({ posts: [post("only", "2026-08-10T03:00:00Z")], audit: [] })
       }
@@ -253,7 +308,7 @@ describe("Daily AI subscriptions", () => {
       generateDailyAiDigest(
         { occurrence },
         {
-          env: {},
+          env: withoutModels,
           industry: async () => ({ generatedAt: occurrence, candidates: [] }),
           xAccounts: emptyAccounts
         }
@@ -266,7 +321,7 @@ describe("Daily AI subscriptions", () => {
       generateDailyAiDigest(
         { occurrence },
         {
-          env: { DAILY_AI_X_HANDLES: "invalid/query" },
+          env: { ...withoutModels, DAILY_AI_X_HANDLES: "invalid/query" },
           industry: async () => officialDocument()
         }
       )
@@ -277,7 +332,7 @@ describe("Daily AI subscriptions", () => {
     const result = await generateDailyAiDigest(
       { occurrence },
       {
-        env: {},
+        env: withoutModels,
         xAccounts: emptyAccounts,
         industry: async () => ({
           ...officialDocument(),

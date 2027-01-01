@@ -2,6 +2,7 @@ import { runPluginEffect } from "../../runtime.js";
 import { buildIndustryDocument, type IndustryBriefDocument } from "../shared/industry.js";
 import { createDailyAiDeliveryReceipt, type DailyAiDeliveryReceipt } from "../../../delivery/index.js";
 import { collectXAccountPosts, type XAccountPosts } from "../../../integrations/grok/index.js";
+import { collectHubModels, type HubModelCollection } from "../../../integrations/hugging-face/index.js";
 import {
   buildDailyAiDigest,
   industryEvidence,
@@ -25,6 +26,7 @@ export type DailyAiDigestResult = DailyAiDigest & {
   sourceAudit: {
     xAccounts: XAccountPosts["audit"];
     xSession?: XAccountPosts["session"];
+    huggingFace?: HubModelCollection["audit"];
     industry?: NonNullable<IndustryBriefDocument["audit"]>;
   };
   deliveryReceipt: DailyAiDeliveryReceipt;
@@ -63,7 +65,7 @@ async function defaultIndustry(window: DailyAiWindow, env: NodeJS.ProcessEnv): P
 }
 
 const defaultDailyAiXHandles =
-  "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax";
+  "ClaudeDevs,OpenAIDevs,thsottiaux,bcherny,Sam_McCandlish,OfficialLoganK,mitchellh,Shijie_MiniMax,SpaceXSI,elonmusk";
 
 function parseInput(value: unknown): { occurrence: string } {
   const record = requireToolInput(value, "Daily AI");
@@ -91,25 +93,33 @@ export async function generateDailyAiDigest(
     ((value: Parameters<typeof collectXAccountPosts>[0], options: Parameters<typeof collectXAccountPosts>[1]) =>
       runPluginEffect(collectXAccountPosts(value, options)))
   )({ ...window, handles }, { env, now: dependencies.now });
-  const official = await (dependencies.industry ?? defaultIndustry)(window, env);
+  const [official, models] = await Promise.all([
+    (dependencies.industry ?? defaultIndustry)(window, env),
+    env.DAILY_AI_HF_MODELS === "0" ? undefined : collectHubModels(since, until)
+  ]);
   const evidence = xPostEvidence(xAccounts.posts)
-    .concat(industryEvidence(official.candidates))
+    .concat(industryEvidence(official.candidates), models?.evidence ?? [])
     .filter(({ publishedAt }) => isWithinDailyAiWindow(Date.parse(publishedAt), since, until));
   const digest = buildDailyAiDigest(evidence, { draft: dependencies.draft });
   if (digest.evidence.length === 0) {
-    throw new Error("Daily AI digest has no usable evidence from subscribed X accounts or official sources.");
+    throw new Error("Daily AI digest has no usable evidence from subscribed X accounts, official sources or models.");
   }
   const failedOfficial = official.audit?.sources.filter(({ status }) => status !== "ok") ?? [];
+  const warnings =
+    failedOfficial.length > 0 ? [`部分官方来源暂不可用：${failedOfficial.map(({ name }) => name).join("、")}`] : [];
+  if (models?.audit.status === "failed") {
+    warnings.push("Hugging Face 模型列表暂不可用");
+  }
   return {
     ...digest,
     day,
     windowLabel,
     generatedAt: (dependencies.now ?? (() => new Date()))().toISOString(),
-    warnings:
-      failedOfficial.length > 0 ? [`部分官方来源暂不可用：${failedOfficial.map(({ name }) => name).join("、")}`] : [],
+    warnings,
     sourceAudit: omitUndefined({
       xAccounts: xAccounts.audit,
       xSession: xAccounts.session,
+      huggingFace: models?.audit,
       industry: official.audit
     }),
     deliveryReceipt: createDailyAiDeliveryReceipt(
