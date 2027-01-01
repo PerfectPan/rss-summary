@@ -4,7 +4,7 @@ Daily AI's X account subscriptions, noon news, and evening news share one persis
 
 ## Request plan & provider pricing
 
-- **Grok default**: 1 CLI attempt per configured X account (default list in [configuration.md](configuration.md)) + 1 noon + 1 evening per day before cache hits or manual runs. Limits count CLI attempts, not native X calls or dollar caps.
+- **Grok default**: Each uncached X account consumes one reservation even when a single CLI session handles all accounts. The [default list](configuration.md) uses 10 reservations, plus one per news edition. Without cache hits or extra runs that totals 12 per day, 360 in 30 days, and 372 in 31 days. The default monthly cap of 360 can leave the last day uncovered. The model catalog and Atom feeds use no search budget.
 - **Doubao / hybrid / combined**: up to `NEWS_SEARCH_MAX_QUERIES` per noon and evening run; non-Grok defaults stay below Volcengine's [500 requests/month free allowance](https://docs.volcengine.com/docs/ark/agent-plan-personal-search?lang=zh) ([paid pricing](https://docs.volcengine.com/docs/87772/2272951): ¥0.020/request). Deployments mixing non-Grok news with Grok X accounts should set explicit shared `NEWS_SEARCH_*` limits so all callers enforce the same cap.
 - **DeepSeek**: separate ledger ([pricing](https://api-docs.deepseek.com/guides/search/) $0.75 per 1,000 successful requests). Because the API may not bill failed calls while local accounting stays conservative, the ledger counts every reserved attempt.
 

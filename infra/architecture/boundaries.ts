@@ -31,6 +31,7 @@ const integrationServices = [
   "github",
   "glm",
   "grok",
+  "hugging-face",
   "rss",
   "video",
   "web-page"

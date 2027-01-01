@@ -9,6 +9,7 @@ import {
   executeTool,
   grokInvocationCount,
   installFetch,
+  jsonResponse,
   matchSnapshot,
   readTree,
   registerPlugin,
@@ -41,6 +42,19 @@ async function installDailyAi(executable: string): Promise<void> {
     })
   );
   installFetch((url) => {
+    if (url.startsWith("https://huggingface.co/api/models?")) {
+      return jsonResponse([
+        {
+          id: "example-lab/Example-1",
+          createdAt: publishedAt,
+          lastModified: publishedAt,
+          private: false,
+          disabled: false,
+          gated: false,
+          pipeline_tag: "text-generation"
+        }
+      ]);
+    }
     if (url === INDUSTRY_FEED_URL) {
       return textResponse(INDUSTRY_ATOM, 200, "application/atom+xml");
     }

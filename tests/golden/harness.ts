@@ -21,6 +21,7 @@ import { resetUuid } from "./uuid-sequence.js";
 const snapshotDir = fileURLToPath(new URL("./__snapshots__/", import.meta.url));
 
 const managedEnv = [
+  "DAILY_AI_HF_MODELS",
   "DAILY_AI_X_HANDLES",
   "DEEPSEEK_API_KEY",
   "DEEPSEEK_SEARCH_BASE_URL",
