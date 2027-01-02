@@ -195,6 +195,7 @@ const acquisitionDomainLayout: LayerLayout = {
 export const boundaries: BoundaryManifest = {
   root,
   manifestPath: "infra/architecture/boundaries.ts",
+  testBoundaries: true,
   packages: {
     "rss-summary": {
       folder: ".",
