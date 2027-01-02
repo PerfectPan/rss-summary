@@ -412,18 +412,45 @@ const boundaryCases: readonly Case[] = [
     "context-dependency"
   ),
 
-  // Sibling tests reaching integrations are exempt in vp lint
-  allowed(
-    "integration sibling test may import sibling integration",
+  // testBoundaries: tests outside a context must import that context through index.ts
+  rejects(
+    "integration sibling test rejects deep import into sibling integration",
     PKG,
     "src/integrations/glm/search/provider.test.ts",
-    'import { parseGrokSearchStream as grokProbe } from "../../grok/search/mapper.js";\nexport const suiteProbe = grokProbe;\n'
+    'import { parseGrokSearchStream as grokProbe } from "../../grok/search/mapper.js";\nexport const suiteProbe = grokProbe;\n',
+    "test-boundary"
   ),
   allowed(
-    "module sibling test may import integration file",
+    "integration sibling test allows facade import of sibling integration",
+    PKG,
+    "src/integrations/glm/search/provider.test.ts",
+    'import { normalizeProvider as grokFacadeProbe } from "../../grok/index.js";\nexport const facadeProbe = grokFacadeProbe;\n'
+  ),
+  rejects(
+    "module sibling test rejects deep import into integration",
     PKG,
     "src/editorial/domain/news/services/news-funnel.test.ts",
-    'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n'
+    'import { buildGrokXAccountAudit as grokAuditProbe } from "../../../../integrations/grok/audit.js";\nexport const testProbe = grokAuditProbe;\n',
+    "test-boundary"
+  ),
+  allowed(
+    "module sibling test allows facade import of integration",
+    PKG,
+    "src/editorial/domain/news/services/news-funnel.test.ts",
+    'import { collectXAccountPosts as grokFacadeProbe } from "../../../../integrations/grok/index.js";\nexport const facadeProbe = grokFacadeProbe;\n'
+  ),
+  rejects(
+    "root tests directory rejects deep import into context internals",
+    PKG,
+    fresh("tests/support/probe.ts"),
+    'import { withBudget } from "../../src/acquisition/application/services/with-budget.js";\nexport const suiteProbe = withBudget;\n',
+    "test-boundary"
+  ),
+  allowed(
+    "root tests directory allows facade import of context",
+    PKG,
+    fresh("tests/support/probe.ts"),
+    'import { collectRssFeeds } from "../../src/acquisition/index.js";\nexport const suiteProbe = collectRssFeeds;\n'
   ),
 
   // Stage 4 stricter boundaries: context-kind (extension & technical), entry purity/exports, entries, syntax, globals, render, product->rivus
